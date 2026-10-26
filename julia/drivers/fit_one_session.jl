@@ -10,41 +10,7 @@ using NPZ
 using Statistics
 
 const WORKERS = 4
-const PROFILES = Dict(
-    "demo" => (
-        motifs = 10,
-        l1 = 0.30,
-        smooth = 0.10,
-        F_lr = 2.0,
-        F_lr_decay = 0.996,
-        decorr = 0.16,
-        iterations = 150,
-        snippets = 150,
-        snippet_length = 200,
-    ),
-    "single" => (
-        motifs = 15,
-        l1 = 0.65,
-        smooth = 0.30,
-        F_lr = 2.0,
-        F_lr_decay = 0.996,
-        decorr = 0.16,
-        iterations = 300,
-        snippets = 300,
-        snippet_length = 200,
-    ),
-    "dyadic" => (
-        motifs = 15,
-        l1 = 0.40,
-        smooth = 0.15,
-        F_lr = 2.0,
-        F_lr_decay = 0.997,
-        decorr = 0.10,
-        iterations = 300,
-        snippets = 350,
-        snippet_length = 200,
-    ),
-)
+include(joinpath(@__DIR__, "profiles.jl"))
 
 
 function usage()
@@ -90,22 +56,6 @@ function parse_cli(args)
     )
 end
 
-
-function load_features(path)
-    isfile(path) || error("Feature file not found: $path")
-    data = Float64.(npzread(path))
-    ndims(data) == 2 || error("Expected a 2-D feature matrix")
-    if size(data, 1) ∉ (16, 27) && size(data, 2) in (16, 27)
-        data = permutedims(data)
-    end
-    size(data, 1) in (16, 27) ||
-        error("Expected shape (16,T) or (27,T); got $(size(data))")
-    all(isfinite, data) || error("Input contains NaN or Inf")
-
-    data ./= max.(std(data, dims = 2), 1e-3)
-    data ./= max(quantile(abs.(data[:]), 0.99), 1e-6)
-    return data
-end
 
 
 function main()

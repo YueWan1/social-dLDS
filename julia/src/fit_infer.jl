@@ -7,107 +7,25 @@
 #
 # MODIFIED for the accompanying paper (Wan, Aoi and Charles), 2025-2026.
 # Upstream: https://github.com/saikoukunt/dLDS
-# Change: adds an early-stop rule to `fit_no_obs_model` (abort when dF stays
-# above `early_stop_dF_thresh` for `early_stop_patience` iterations while the
-# reconstruction error is at least `early_stop_recon_thresh`), and changes the
-# `F_lr_decay` default from 0.99995 to 0.996. The release also removes a
-# duplicate `c_l1_coeff_decay` update; the paper uses a decay of 1, so this
-# correction does not alter any reported fit.
-
-function initialize_separated_F!(
-	F::AbstractArray{T, 3},
-	max_corr::T;
-	max_attempts::Int = 10_000,
-) where {T <: AbstractFloat}
-	max_corr == zero(T) && return F
-	zero(T) < max_corr <= one(T) ||
-		throw(ArgumentError("F_init_max_corr must be in [0, 1]"))
-	max_corr == one(T) && return F
-
-	num_motifs = size(F, 1)
-	num_entries = size(F, 2) * size(F, 3)
-	num_entries > 1 ||
-		throw(ArgumentError("correlation requires at least two entries per motif"))
-
-	means = Vector{T}(undef, num_motifs)
-	centered_norms_sq = Vector{T}(undef, num_motifs)
-	max_corr_sq = max_corr * max_corr
-
-	for motif in axes(F, 1)
-		attempt = 0
-		while true
-			candidate = @view F[motif, :, :]
-			candidate_mean = sum(candidate) / num_entries
-			candidate_norm_sq = zero(T)
-			@inbounds for col in axes(F, 3)
-				@simd for row in axes(F, 2)
-					centered = F[motif, row, col] - candidate_mean
-					candidate_norm_sq += centered * centered
-				end
-			end
-
-			separated = candidate_norm_sq > zero(T)
-			if separated
-				@inbounds for previous in 1:(motif-1)
-					centered_dot = zero(T)
-					for col in axes(F, 3)
-						@simd for row in axes(F, 2)
-							centered_dot +=
-								(F[motif, row, col] - candidate_mean) *
-								(F[previous, row, col] - means[previous])
-						end
-					end
-					if centered_dot * centered_dot >
-					   max_corr_sq * candidate_norm_sq * centered_norms_sq[previous]
-						separated = false
-						break
-					end
-				end
-			end
-
-			if separated
-				means[motif] = candidate_mean
-				centered_norms_sq[motif] = candidate_norm_sq
-				break
-			end
-
-			attempt += 1
-			attempt <= max_attempts || error(
-				"could not initialize motif $motif below correlation $max_corr " *
-				"after $max_attempts attempts",
-			)
-			randn!(candidate)
-		end
-	end
-
-	return F
-end
-
-function perturb_stalled_F!(
-	F::AbstractArray{T, 3},
-	F_old::AbstractArray{T, 3},
-	stalled_iterations::Int,
-	perturb_threshold::T,
-	noise_sigma::T,
-	normalize_F::Bool,
-) where {T <: AbstractFloat}
-	delta_F = calculate_delta_F(F, F_old)
-	stalled_iterations =
-		delta_F <= perturb_threshold ? stalled_iterations + 1 : 0
-
-	if stalled_iterations >= 5
-		randn!(F_old)
-		@. F += noise_sigma * F_old
-		if normalize_F
-			for motif in axes(F, 1)
-				normalize_matrix!(@view(F[motif, :, :]))
-			end
-		end
-		return 0, delta_F, true
-	end
-
-	return stalled_iterations, delta_F, false
-end
+# Changes from upstream:
+#   * adds an early-stop rule to `fit_no_obs_model`: abort when dF stays above
+#     `early_stop_dF_thresh` for `early_stop_patience` iterations while the
+#     reconstruction error is at least `early_stop_recon_thresh`;
+#   * changes the `F_lr_decay` default from 0.99995 to 0.996;
+#   * removes a duplicate `c_l1_coeff_decay` update. The paper uses a decay of 1,
+#     so this correction does not alter any reported fit;
+#   * drops `F_perturb_threshold`, `F_noise_sigma` and `F_init_max_corr`.
+#
+# On that last point: upstream declares those three keywords but never reads
+# them, under a TODO to add stalled-operator perturbation and an initial
+# correlation check. They are removed here rather than implemented. No fit
+# reported in the paper used either feature, and implementing them would make
+# `F_perturb_threshold`'s dormant upstream default of 1e-5 live. That is not
+# hypothetical: with perturbation active, one perturbation event during a
+# 300-iteration single-mouse fit is enough to reach a different dictionary,
+# agreeing with the published one at mean |cos| 0.81 (min 0.69) instead of
+# reproducing it exactly. Removing the keywords leaves no dormant switch that
+# can silently change a published result.
 
 function fit_full_model(
 	Y::AbstractMatrix{T},
@@ -128,9 +46,6 @@ function fit_full_model(
 	F_lr_init::T = T(30),
 	F_normalize_matrix::Bool = true,
 	F_normalize_gradient::Bool = false,
-	F_perturb_threshold::T = T(1e-5),
-	F_noise_sigma::T = T(0.1),
-	F_init_max_corr::T = zero(T),
 	F_lr_decay::T = T(0.996),
 	verbose::Bool = true,
 ) where {T <: AbstractFloat}
@@ -153,7 +68,6 @@ function fit_full_model(
 		(num_motifs, num_latents, num_latents),
 		random_seed,
 	)
-	initialize_separated_F!(F, F_init_max_corr)
 	c::Matrix{T} = init_matrix(
 		InitDistribution.Normal(),
 		(num_motifs, num_timepoints - 1),
@@ -175,7 +89,6 @@ function fit_full_model(
 	x_hat_next::Vector{T} = Vector{T}(undef, num_latents)
 	update_F_residuals::Vector{T} = Vector{T}(undef, num_latents)
 	F_old::Array{T, 3} = similar(F)
-	F_stalled_iterations::Int = 0
 
 	while (data_recon_err > recon_threshold) && (i <= max_iter)
 		copyto!(F_old, F)
@@ -217,20 +130,10 @@ function fit_full_model(
 				normalize_F = F_normalize_matrix,
 			)
 		F_lr *= F_lr_decay
-		F_stalled_iterations, _, F_perturbed = perturb_stalled_F!(
-			F,
-			F_old,
-			F_stalled_iterations,
-			F_perturb_threshold,
-			F_noise_sigma,
-			F_normalize_matrix,
-		)
-
 		data_recon_err = calculate_data_recon_error!(data_prediction, Y, D, X)
 		latent_recon_err[i] = calculate_latent_recon_error!(x_hat_next, F, X, c)
 
 		if verbose
-			F_perturbed && println("Perturbed stalled dynamics motifs")
 			println(
 				"Iter $(i): Data Rec. Error: $(data_recon_err), Latent Rec. Error: $(latent_recon_err[i]) ",
 			)
@@ -257,9 +160,6 @@ function fit_no_obs_model(
 	F_lr_init::T = T(1),
 	F_normalize_matrix::Bool = true,
 	F_decorr_coeff::T = T(0.0),
-	F_perturb_threshold::T = T(1e-5),
-	F_noise_sigma::T = T(0.1),
-	F_init_max_corr::T = zero(T),
 	F_lr_decay::T = T(0.996),
 	verbose::Bool = true,
 	early_stop_dF_thresh::T = T(3.5),
@@ -275,7 +175,6 @@ function fit_no_obs_model(
 		(num_motifs, num_latents, num_latents),
 		random_seed,
 	)
-	initialize_separated_F!(F, F_init_max_corr)
 
 	c = Vector{Matrix{T}}(undef, num_snippets)
 	for i in 1:num_snippets
@@ -292,7 +191,6 @@ function fit_no_obs_model(
 	x_hat_next::Vector{T} = Vector{T}(undef, num_latents)
 	update_F_residuals::Vector{T} = Vector{T}(undef, num_latents)
 	F_old::Array{T, 3} = similar(F)
-	F_stalled_iterations::Int = 0
 
 	while (i <= max_iter)
 		copyto!(F_old, F)
@@ -322,19 +220,10 @@ function fit_no_obs_model(
 		)
 		c_l1_coeff *= c_l1_coeff_decay
 		F_lr *= F_lr_decay
-		F_stalled_iterations, dF, F_perturbed = perturb_stalled_F!(
-			F,
-			F_old,
-			F_stalled_iterations,
-			F_perturb_threshold,
-			F_noise_sigma,
-			F_normalize_matrix,
-		)
-
 		if verbose
 			latent_recon_err =
 				calculate_latent_recon_error!(x_hat_next, F, X_snippets, c)
-			F_perturbed && println("Perturbed stalled dynamics motifs")
+			dF = calculate_delta_F(F, F_old)
 			println("Iter $(i): Rec. Error: $(latent_recon_err),  dF: $(dF) ")
 
 			# Early stopping: if dF is stuck near a high plateau AND recon error

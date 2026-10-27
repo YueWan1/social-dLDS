@@ -59,7 +59,11 @@ bash reproduce.sh fit-one \
 ```
 
 This command runs one seed for one session and writes `Fs.npy`, `cs.npy` and
-`params.txt`. The workflow was validated with Julia 1.12.1, including a small
+`params.txt`; add `--profile single` or `--profile dyadic` for the paper's
+hyperparameters (the default `demo` profile is for checking an install). The
+paper's own fits use the other drivers: `fit-joint` (single-mouse dictionary),
+`fit-loso` and `consensus` (dyadic F_30), `infer` (dyadic coefficients); see
+[`julia/README.md`](julia/README.md). The workflow was validated with Julia 1.12.1, including a small
 fit/inference run. See
 [`julia/README.md`](julia/README.md).
 
@@ -79,13 +83,15 @@ with the commands in step 1. After the required inputs are present, run:
 
 ```bash
 python -m pip install -e '.[moseq]'  # required by three MoSeq-rendering panels
-bash reproduce.sh analysis
-bash reproduce.sh figures
+bash reproduce.sh statistics   # plots/statistics -> out/statistics/<figure>/*.json
+bash reproduce.sh figures      # plots/figures and figures/ -> out/figures, out/fig0N
+bash reproduce.sh audit        # drawing rules on every supplementary piece
+bash reproduce.sh test         # convention tests and the regression of every statistic
 ```
 
-Analyses and figures are written under `out/`; tracked values in `derived/`
-remain unchanged. See the [`analysis index`](analysis/README.md) and
-[`figure index`](docs/FIGURE_INDEX.md).
+Statistics and figures are written under `out/`; tracked values in `derived/`
+remain unchanged. See the [`figure index`](docs/FIGURE_INDEX.md) and the
+function-level [`code reference`](docs/CODE_REFERENCE.md).
 
 The initial-submission archive does not include the paper's keypoint-MoSeq
 `results.h5` files or cleaned keypoint arrays. Batch commands mark the affected
@@ -100,12 +106,15 @@ permanent Zenodo release, not the initial Google Drive archive. It requires
 
 ```text
 features/       public-data download, conversion and FEATURE16/27
-julia/          dLDS implementation and one-session example
-analysis/       statistics and null tests reported in the paper
-figures/        published main/supplementary data panels
+julia/          dLDS implementation and the drivers of every fit (single session, joint, LOSO, consensus, inference)
+dlds_release/   the Methods as a Python package, one module per section (keypoints, features, frames, operators,
+                readout, nulls, geometry, refits; dyadic and single datasets; plotting/ for drawing only)
+plots/          statistics/ (compute, write json) and figures/ (draw from json) for each figure; audit_figures.py
+figures/        main-figure scripts of the August release, being rewritten into plots/ one figure at a time
+analysis/       two August scripts still in use (syllable selectivity for Fig 6; the F_30 consensus check)
+tests/          convention tests on synthetic data and the regression of every statistic against tests/reference/
 derived/        small canonical values used by published panels
-dlds_release/   shared path and plotting helpers
-docs/           data availability and figure index
+docs/           data availability, figure index, code reference
 scripts/        environment checks
 ```
 

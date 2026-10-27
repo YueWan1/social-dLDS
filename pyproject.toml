@@ -21,6 +21,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The tests also run as plain scripts (python tests/test_conventions.py); pytest is optional.
+test = ["pytest"]
 # Three figure panels read keypoint-MoSeq outputs. Keep this optional because
 # the dependency stack is large; the released figure workflow only needs CPU.
 moseq = [

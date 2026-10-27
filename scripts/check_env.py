@@ -43,9 +43,11 @@ else:
 print()
 
 print("package modules")
-for mod in ("dlds_release.paths", "dlds_release.plotting",
-            "dlds_release.empirical_wireframe", "dlds_release.lds_topchain",
-            "dlds_release.kpms_clip_video_frames"):
+for mod in ("dlds_release.paths", "dlds_release.keypoints", "dlds_release.features", "dlds_release.dyadic",
+            "dlds_release.single", "dlds_release.frames", "dlds_release.operators", "dlds_release.readout",
+            "dlds_release.nulls", "dlds_release.geometry", "dlds_release.refits", "dlds_release.plotting",
+            "dlds_release.plotting.style", "dlds_release.plotting.panels", "dlds_release.plotting.empirical_wireframe",
+            "dlds_release.plotting.lds_topchain", "dlds_release.kpms_clip_video_frames"):
     try:
         importlib.import_module(mod)
         print("  OK      %s" % mod)

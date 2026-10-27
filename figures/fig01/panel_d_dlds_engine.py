@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
-from dlds_release.lds_topchain import draw_top_chain, chain_halfwidth
+from dlds_release.plotting.lds_topchain import draw_top_chain, chain_halfwidth
 from dlds_release.paths import out_dir, single_fit_dir
 
 RUN = single_fit_dir()

@@ -70,7 +70,7 @@ function main()
         error("Output exists; choose a new directory or pass --overwrite")
     mkpath(cfg.output)
 
-    addprocs(max(0, WORKERS - nworkers()); exeflags = "--project=$(PROJECT_ROOT)")
+    addprocs(max(0, WORKERS - (nprocs() - 1)); exeflags = "--project=$(PROJECT_ROOT)")
     Distributed.remotecall_eval(Main, workers(), :(using DLDS))
 
     operators = fit_no_obs_model(

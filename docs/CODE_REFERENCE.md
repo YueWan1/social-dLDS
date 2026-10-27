@@ -1,0 +1,397 @@
+# Code reference (function level)
+
+The Python package `dlds_release/` is the Methods written as code: one module per section, each convention written once.
+Statistics scripts (`plots/statistics/`) import only these modules; figure scripts (`plots/figures/`) add `dlds_release.plotting`,
+which no statistic imports. The Julia model and the drivers of every fit are in `julia/` (section at the end).
+
+| Methods section | module |
+|---|---|
+| Dataset and preprocessing | `paths`, `keypoints`, the dataset modules `dyadic` and `single` |
+| Egocentric interaction feature encoding | `features` |
+| Decomposed linear dynamical system | `julia/` (model, fits); `refits` (re-fitted dictionaries) |
+| Analysis Frames, Active frames and phases | `frames` |
+| Reading the operators block by block, Geometry tests | `operators` |
+| Pose read-out and its test (V1) | `readout` |
+| Null methodology and significance reporting, Behavior enrichment | `nulls` |
+| (two-animal configurations, angles) | `geometry` |
+
+Run any script from the repository root with the package on the path (or use `bash reproduce.sh statistics | figures | audit |
+test`):
+
+```bash
+PYTHONPATH=$PWD python3 plots/statistics/S2_dictionary_robustness.py
+PYTHONPATH=$PWD python3 plots/figures/S2_dictionary_robustness.py
+```
+
+Statistics scripts write `out/statistics/<figure>/*.json`; figure scripts read those files and write one pdf per piece to
+`out/figures/<figure>/`, plus `<figure>_preview.pdf`, the pieces assembled at the printed size.
+
+---
+
+## `dlds_release/paths.py` — where the data are (from the August release, unchanged)
+
+| name | what it gives |
+|---|---|
+| `REPO`, `ROOT`, `RAW_ROOT`, `RESULTS_ROOT`, `OUT`, `DERIVED` | repository, data root, third-party source data, analysis results (default `ROOT/dLDS/results`), regenerated output, small artefacts shipped in git. Each root is read from an environment variable, then `paths.yml`, then a default. |
+| `require(path, what)` | returns `path` if it exists, otherwise raises with the step that produces it (download, conversion, feature build) |
+| `results_path(*parts)` | a path under `RESULTS_ROOT`, not created |
+| `dyadic_cs_dir()` | directory of the published dyadic coefficients (`cs_mouseNNN.npy`, 69 sessions) and `F_universal.npy` |
+| `dyadic_dictionary()` | the published dyadic dictionary F̄30 (15 × 27 × 27), from `derived/dyadic/` when shipped |
+| `single_fit_dir()`, `single_dictionary()` | the single-mouse joint fit (5 sessions) and its dictionary (15 × 16 × 16) |
+| `moseq_results(dataset)` | keypoint-MoSeq `results.h5` of the published fits (`'single'`: κ = 5000; `'dyadic'`: κ = 3 × 10⁴) |
+| `feature27_dir()`, `feature16_dir()`, `preprocessed_dir()` | model inputs (dyadic 27-D, single-mouse 16-D) and cleaned CalMS21 keypoints |
+| `out_dir(*parts)` | creates and returns a directory under `OUT` |
+
+---
+
+## `dlds_release/keypoints.py` — cleaning of the CalMS21 keypoints
+
+| function | what it does |
+|---|---|
+| `CONF_THRESHOLD`, `BAD_FRAME_FRACTION` | 0.5 and 0.6 |
+| `qc_confidence(keypoints, scores, label)` | low-confidence samples (score < 0.5) of each keypoint interpolated linearly in time, held at the ends; the frames with > 60% low-confidence samples flagged (and their labels interpolated when given). Moved unchanged from `features/build_feature27_dyadic.py`, which now imports it |
+| `smooth_keypoints_simple(keypoints, sigma)` | Gaussian smoothing in time (`mode='nearest'`); the model input uses sigma 2, the figures sigma 1 |
+
+---
+
+## `dlds_release/features.py` — Egocentric interaction feature encoding: state layout and the observation map D
+
+| name | value / what it does |
+|---|---|
+| `SELF`, `DIST`, `DIRC` | slices 0:14, 14:25, 25:27 of the 27-D dyadic state (resident pose, eleven inter-animal distances, intruder direction) |
+| `INPUT` | 0:25, SELF and DIST: the input columns of every read-out row |
+| `BLOCKS`, `BLOCK_PAIRS` | the three blocks by name; the nine (target, source) pairs in row-major order, SELF←SELF first |
+| `DIST_NAMES`, `DIST_ORDER` | the eleven distances in feature order (centroid, nose, ears, neck, hips, tail base pairs; resident nose to intruder head, body, tail) and the fixed display order of every distance plot (centroid, then tail to nose, then nose to intruder) |
+| `SELF_PARTS`, `SINGLE_PARTS` | the seven SELF keypoints (nose … tail base) and the eight single-mouse keypoints (spine4 … left ear), each (forward, left) |
+| `normalise(y)` | x = D⁻¹y: divide each dimension by its temporal s.d. (ddof 1, floor 10⁻³), then the whole session by the 99th percentile of \|x\| (floor 10⁻⁶); one D per session, as in the fits (`julia/drivers/profiles.jl`) |
+| `pixels_per_unit(y)` | the diagonal of D for one session: px per normalised unit, per dimension |
+
+---
+
+## `dlds_release/dyadic.py` — the CalMS21 dataset: what is on disk and how to read it
+
+The state layout and `normalise` / `pixels_per_unit` are re-exported from `features` (so `dyadic.SELF` works).
+
+| name | value / what it does |
+|---|---|
+| `SUBSTRATE`, `GEOMETRY`, `SOCIAL`, `PARTNER_OF`, `UNUSED`, `ENGAGED`, `FAMILY` | operator families of Fig 4d, by operator number (f_k is array slot k − 1): substrate 2 3 6; geometry 4 11 10; social 9 15; f_7, f_8 read through f_4, f_15; unused 1 5 12 13 14 |
+| `REFITS`, `refit_dir(rel)` | the 14 re-fitted dictionaries of Supp. Figs S1c and S2: `(kind, seed, relative cs directory)`, kind `all_frames` (seeds 1, 2) or `snippets` (seeds 1–5, 7–11, 14, 15); the full path of one (its `F_universal.npy` sits next to the coefficients) |
+| `LABELS`, `ATTACK`, `INVESTIGATION`, `MOUNT`, `OTHER` | CalMS21 label codes 0–3 |
+| `dictionary(cs_dir=None)` | the 15 operators: F̄30 by default, or the dictionary of a re-fit (cached) |
+| `sessions()` | the 69 session ids with coefficients (mouse036, 96 frames, is not among them) |
+| `coefficients(sid, cs_dir=None)` | (15, T − 1) coefficients of one session; column t is the step x_t → x_{t+1} |
+| `absent(sid)`, `present(sid, n)` | per-frame flag, resident removed from the cage (video-based detection; 2,079 frames in all); per-transition flag, the resident in view on both frames t and t + 1 |
+| `labels_next(sid, n)` | raw CalMS21 label of the frame each step produces (t + 1), one per transition |
+| `features_raw(sid)` | (27, T) model input in px before normalisation (cached) |
+| `self_px()` | median over sessions of the SELF px-per-unit factors; used to draw poses in px. The neck-y dimension is identically zero in the egocentric frame and is set to 0 |
+| `transitions()` | **the one entry point to the pooled dyadic data** (cached; `frames.table`): `sids`, `n`, `bounds`, `session`, `valid` = `present`, `labels` (t + 1), `XI` / `XO` (normalised SELF on the input / produced frame), `X27` (the whole normalised state on the input frame), `separation` (mean of the eleven distances on the input frame, px) |
+| `pooled_coefficients(cs_dir=None)` | (15, N) coefficients of all sessions, aligned with `transitions()` |
+
+---
+
+## `dlds_release/single.py` — the single-mouse dataset
+
+| name | what it is / does |
+|---|---|
+| `FORWARD_HOLD`, `STRONG_TURN`, `WEAK_TURN`, `OPERATORS` | 14, 2, 6. **Single-mouse operators are named by their array slot** (f_14 = Fs[14]); the dyadic dictionary names f_k = F[k − 1] |
+| `READOUT_KIND` | prediction type per operator for `readout`: f_14 `eig1`, f_2 and f_6 `eig2` |
+| `dictionary()` | (15, 16, 16) operators |
+| `sessions()` | the five sessions that pass tracking QC |
+| `coefficients(sid)` | (15, T − 1); column t is the step x_t → x_{t+1} |
+| `features_raw(sid)` | (16, T) egocentric pose in px |
+| `transitions()` | the transition table (`frames.table`): `sids`, `n`, `bounds`, `session`, `valid` (all True), `XI` / `XO` (normalised pose on the input / produced frame) |
+| `pooled_coefficients()` | (15, N) aligned with `transitions()` |
+| `pose_px()` | median over sessions of the px-per-unit factors |
+
+---
+
+## `dlds_release/frames.py` — Analysis Frames, Active frames and phases (both datasets)
+
+| name | value / what it does |
+|---|---|
+| `THRESHOLD` | 0.0: an operator is active when its coefficient is exactly non-zero; its phases are c > 0 and c < 0 (both datasets; 2026-10-26) |
+| `POSE_FRAME` | `"next"`: poses (and labels) are read on the produced frame x_{t+1} |
+| `MIN_FRAMES`, `MAX_FRAC` | 500 and 0.95: a phase is read and tested only with at least 500 frames and when it covers at most 95% of the valid frames (otherwise its mean pose is the mean pose: single-mouse f_14⁺, 99.3%) |
+| `table(sids, n, valid, **per_session)` | pools per-session arrays into one transition table aligned with the pooled coefficients: `sids`, `n`, `bounds`, `session`, `valid` and every keyword array concatenated along its last axis |
+
+---
+
+## `dlds_release/operators.py` — Reading the operators block by block, Geometry tests
+
+| name | what it does |
+|---|---|
+| `READ_ROWS`, `READ_DIRC`, `READ_PARTNER`, `read_blocks(m)` | the block pairs the text reads for each operator (solid boxes of S1b), the DIRC rows of f_9 / f_15 (dashed), f_7 / f_8 through their partners' rows; all of them for one operator |
+| `block_profile(Fm)` | block-pair profile π: mean \|entry\| of each of the nine blocks, normalised to sum 1 (Methods, Eq. supp_block_profile) |
+| `leading_directions(B, kind)` | `eig1` / `eig2`: real parts of the one / two leading eigenvectors of a square block (by \|λ\|), with the eigenvalues; `row`: leading left singular vector of a rectangular row, with the singular values |
+| `row_svd(M, m_hat)` | leading singular triple of a read-out row, v₁ signed so that its SELF part points along the unit mean pose (u₁ carries the sign) |
+| `output_share(B, c, X_in, valid, thr)` | η₁: share of a block's output on its active frames along its leading left singular vector, Σ(u₁·W_t)² / Σ\|W_t\|², W_t = c_t B x_t; the check of a rank-one reading (S4a, S5 caption; replaces σ₁²/Σσ²) |
+| `level_form(c, sg, y, present, bounds, min_frames)` | Pearson r between c(t) σ₁ v₁·x_t and u₁·x_{t+1} on the active present frames, per session (≥ 50 frames) and pooled; c may be shifted (S5c) |
+| `rigid_rotation(pose, disp, pivot)` | how well a rigid rotation explains a keypoint displacement field (page plane, px): pivot and largest displacement, angle and R² of a rotation about the neck, R² about a free pivot (Supp. Note S3) |
+
+---
+
+## `dlds_release/readout.py` — Pose read-out and its test (V1), both datasets
+
+| function | what it does |
+|---|---|
+| `predict(vectors, d_pos)` | d_pred (Eq. core_dpred): each direction signed along the positive phase's measured deviation; one direction → itself, two → unit(s₁v₁ + s₂v₂) |
+| `readout(B, kind, c, XI, XO, valid, thr, frame)` | both phases of one operator: mean pose on the phase frames (c > thr / c < −thr, valid only; produced frame by default), d_emp = phase mean − mean input pose over valid transitions, d_pred (from `operators.leading_directions`), and V1 = \|cos(d_pred, d_emp)\| per phase (Eq. core_v1_axis) |
+| `test(B, kind, c, XI, XO, valid, bounds, thr, frame, n_shift, seed, min_frames)` | V1 per phase against per-session circular shifts of c: in every replicate the phase means, the signs and d_pred are recomputed (phase sums for all shifts by `nulls.shifted_sums`); returns obs, null, p (upper), z, n per phase |
+| `plane(B, kind, ro, c, XO, valid, thr, n_show, seed, min_frames)` | display data for the leading-plane panels (S3a, S4b): the plane of the two leading eigen-directions or left singular vectors, first axis signed along the positive phase; up to 2,200 active frames (random, seed 0) projected on it with their c; projected d_pred and the read-out's directions; per phase: n, \|cos\|, angle, in-plane share, norm and projected unit d_emp; r(\|c\|, \|projection on d_pred\|) |
+| `summary(B, kind, c, XI, XO, valid, bounds, thr, frame, X_in, n_shift, seed)` | **everything a read-out figure shows for one operator**, json-ready, plus the `readout` dict: kind; spectrum; n and share of valid frames per phase; `plane`; `test` for each phase within `frames.MIN_FRAMES` / `MAX_FRAC`; for a row with `X_in`, `operators.output_share`. Used by the S3 and S4 statistics |
+
+---
+
+## `dlds_release/nulls.py` — null models, p values and enrichment, written once
+
+| function | what it does |
+|---|---|
+| `N_SHIFT`, `SEED` | defaults 1,000 replicates and seed 0 |
+| `session_lags(bounds, n_shift, seed)` | one lag per session per replicate, uniform on the non-zero lags 1..T − 1, drawn for **every** session in a fixed order. Any two statistics computed with the same seed therefore see the same shifts |
+| `p_upper(obs, null)`, `p_lower(obs, null)` | Monte Carlo p = (b + 1)/(N + 1), b = number of null values ≥ obs (upper) or ≤ obs (lower) |
+| `z_score(obs, null)` | (obs − null mean)/null s.d., s.d. with ddof = 1 |
+| `shift_series(x, bounds, lags_i)` | one replicate: every session's slice of a pooled series (coefficients, an indicator, labels) rotated by its lag, `np.roll(x, lag)`; every function here shifts in this direction |
+| `shifted_sums(X, mask, bounds, lags)` | sums of the columns of X over a mask shifted per session, observed (lag 0) and for every replicate, from one FFT cross-correlation per session (used by `readout.test`) |
+| `statistic_null(stat, x, bounds, n_shift, seed)` | general per-session circular-shift null: `stat` recomputed on `shift_series(x, ...)` for each replicate. For read-out tests (pose \|cos\|, Pearson r of a drive) where the coefficient series is shifted and the statistic recomputed |
+| `label_enrichment(active, reference, labels, bounds, ...)` | **the one enrichment implementation.** E_b = P(label b \| active ∧ reference) / P(label b \| reference) for each label, with the reference set either all present transitions or the near ones. Null: the active indicator shifted per session against the unshifted reference set and labels; counts for all shifts from one FFT cross-correlation per session. `drop` leaves one session out. Returns `enrichment`, `null_mean`, `null_sd`, `p_upper`, `p_lower` per label |
+| `permutation_p(stat, M, n_perm, rng)` | stat(M) against random permutations of the entries of M; returns observed value, null mean, upper p (Supp. Fig. S1b) |
+
+---
+
+## `dlds_release/geometry.py` — vector and angle helpers; two-animal geometry in each animal's frame (Fig 5e/f, S6c)
+
+Keypoints cleaned with sigma 1; read on the produced frame t + 1, aligned with `dyadic.transitions()`. Resident frame: origin at the
+mean of nose, neck, hips and tail base, x from tail base to neck, y to the left. Intruder frame: origin at its centroid, x from the
+centroid to its neck.
+
+| function | what it does |
+|---|---|
+| `GROUPS`, `heading_group(h)` | the four relative-heading groups (same heading \|h\| < 45°, faces left 45–135°, opposite \|h\| > 135°, faces right) |
+| `keypoints(sid)` | (2, 2, 7, T) cleaned keypoints of one session |
+| `geometry()` | **the one entry point** (cached): per transition the resident and intruder shapes in their own frames (px), the intruder centre in the resident frame, the resident centre in the intruder frame, the relative heading and its group |
+| `resultant(a)` | mean resultant length R and circular mean of angles |
+| `resident_centred(geo, idx)` | one group of frames: the resident's mean shape, the intruder's mean shape at the group's mean position and circular-mean heading, the intruder centres, bearing R (position R) and heading R |
+| `unit(v)`, `line_angle(a, b)` | v / \|v\|; the acute angle between the lines along two vectors (deg) |
+| `wrap(a)`, `wrap_deg(a)`, `line_distance_deg(a, b)` | angles wrapped to (−π, π] or (−180, 180]; the angle between two axes ignoring direction |
+| `to_page(v14)`, `points_to_page(xy)` | egocentric (forward, left) → page coordinates: the resident faces up, its left on the left (a rotation, so angles keep their sense) |
+| `to_frame(v, angle)`, `rotation(h)` | rotate vectors into a frame; a 2-D rotation matrix |
+
+---
+
+## `dlds_release/refits.py` — Re-fitted dictionaries (Supp. Fig. S2)
+
+| function | what it does |
+|---|---|
+| `P_FLOOR`, `MIN_NEAR`, `OTHER_P` | 1/1001, 500 near frames, 0.01 |
+| `functions(F, C, tr, lat_thr)` | the five functions looked for in one dictionary, each on its own: forward hold, distance gate (and the near frames it defines), bend substrate (thresholds calibrated on F̄30), bearing compass, attack- and mount-specific phases (`nulls.label_enrichment` on the near frames, other labels p ≥ 0.01, leave-top-session-out p ≤ 0.01); also the largest near investigation enrichment |
+
+---
+
+## `dlds_release/plotting/` — everything that draws (figure scripts only)
+
+`plotting/__init__.py` keeps `load_font` (a portable font for the PIL-drawn clip frames of `kpms_clip_video_frames`); the Fig 1
+and Fig 3 diagram helpers of the August release live here too (`lds_topchain`, `empirical_wireframe`).
+
+---
+
+## `dlds_release/plotting/style.py` — printed size and type
+
+| name | what it is / does |
+|---|---|
+| `TEXTWIDTH_MM`, `TEXTHEIGHT_MM` | 130.7 mm and 194.2 mm, the text block of the journal template; every composite is 130.7 mm wide |
+| `MIN_PT`, `BASE_PT` | 6.5 pt floor for every text item (mathematical sub/superscripts excepted), 7 pt body |
+| `FAMILY_COLOUR` | Fig 4d family colours for data marks |
+| `OPERATOR_COLOUR` | f_4 orange, f_11 purple, f_10 brown: the geometry operators side by side (Fig 5b, S5) |
+| `use()` | matplotlib defaults: font sizes, line widths, TrueType fonts in pdf |
+| `figure(width_mm, height_mm)` | a figure of exactly that printed size |
+| `small_text(fig)` | every visible text item below `MIN_PT` |
+| `save(fig, path, width_mm, height_mm)` | writes the piece as pdf at its exact size (no tight bounding box); **refuses** to write if any text is below `MIN_PT` or the size is wrong |
+| `family_colour(m)` | Fig 4d family colour of f_m for data marks; lighter shades for f_7 / f_8; grey for unused operators (moved from `dyadic`) |
+
+---
+
+## `dlds_release/plotting/labels.py` — what the figures write, and how
+
+Every word and number format on a figure comes from here (user 2026-10-27). Rules: (1) every number carries its symbol or words
+saying what it is (`|cos| = 0.97`, `d_emp⁺: 98% in plane`; a column header counts); (2) notation as in the manuscript: operators
+bold italic (`\mathbfit{f}_m`, the manuscript's `\bm{f}_m`), a phase as a superscript sign (f_m⁺, f_m⁻), vectors bold italic, true
+minus signs; (3) |cos|, r, λ, σ with two decimals, fold enrichment one decimal and ×, shares as whole percents followed by what
+they are a share of, p three decimals with `<` at the floor of the test; (4) the words for a quantity are fixed here; (5) text black.
+
+| function | what it writes |
+|---|---|
+| `op(m)`, `phase(m, sign)` | **f**_m, **f**_m⁺ / **f**_m⁻ |
+| `D_PRED`, `D_EMP`, `d_emp(sign)`, `vec(name, k)`, `vec_part(name, k, part)`, `COS_PRED_EMP` | **d**_pred, **d**_emp, **d**_emp⁺ / **d**_emp⁻, **u**_k / **v**_k, **v**_{4,s}, \|cos(**d**_pred, **d**_emp)\| |
+| `MEAN_POSE`, `UNIFORM`, `block(m)` | x̄^SELF, **1**, **M**_m |
+| `R(v, of)` | `bearing R = 0.90`, a mean resultant length |
+| `p_text(p, floor)`, `p_label(p, floor)` | `.009`, `<.001`, `2.0×10⁻⁴`; `p = .009`, `p < .001` (moved here from `panels`) |
+| `cos(v)`, `r(v, of, kind)`, `R_ABSC_PROJ`, `z(v)` | `|cos| = 0.97`; `r = 0.88`, `r(|c|, |proj|) = 0.88`, `median r = 0.97`, `pooled r = 0.95`; `z = 24.7` |
+| `angle(a, b, deg)`, `angle_to(a, deg)` | `∠(v_{4,s}, x̄) = 4°`, the acute angle between two vectors; `v_{4,d}: 2°` when the panel title names the reference |
+| `fold(v)`, `share(v, of)` | `3.7×`; `5% of attack` |
+| `in_plane(v, sign)`, `output_on(v, name, k, sep)` | `d_emp⁺: 98% in plane`; `98% of output on u₁` (one or two lines) |
+| `eigenvalue(k, v)`, `singular_value(k, v)` | `λ₁ = +0.90`; `σ₁ = 0.93` |
+| `not_tested(n, frac)` | why a phase has no test: `on 99% of frames, not tested` / `47 frames, not tested` / `no frames` |
+
+---
+
+## `dlds_release/plotting/panels.py` — drawing primitives used by every figure
+
+| function | what it does |
+|---|---|
+| `axes_mm(fig, W, H, x, y, w, h)` | axes placed in mm from the bottom left of a W × H mm piece |
+| `letter(fig, W, H, x, y, s)` | the panel letter, lowercase bold 8 pt, top-left anchored: the only bold text in a figure (`LETTER_PT`) |
+| `heading(fig, W, H, x, y, s, ha)` | a plot or group title in the keypoint-MoSeq style: what the plot shows, lowercase start, regular weight, centred over its plots |
+| `text(fig, W, H, x, y, s, size=None, ...)` | black text at a position in mm (default 6.5 pt) |
+| `operator_matrix(ax, M, vmax=None, row_labels=False)` | one operator or one block of it on a symmetric RdBu_r scale; SELF / DIST / DIRC edges drawn from the matrix shape (27 × 27, 11 × 25, ...); optional SELF / DIST / DIRC row labels |
+| `readout_cells(cells, K, xbar)` | converts normalised `pose`, `d_emp`, `u_row` of each read-out cell to page coordinates in px; the prediction is drawn along K·u_row at the length of the measured deviation |
+| `readout_box(cells, mean_xy)` | one common box (half width, bottom, top in px) for a set of cells, so all skeletons share one scale |
+| `draw_readout(ax, cell, mean_xy, box)` | one read-out: mean pose dashed grey, resident pose, prediction (green), measurement (red) |
+| `histogram(ax, values, line, text, xlim, n_bins, xticks, line_colour, colour)` | values on a fixed range with one marked value (vertical line) and an optional label; with a label, bars and line keep to the lower half; no y tick labels (S5e: per-session r with its median) |
+| `null_histogram(ax, null, obs, text, ...)` | `histogram` for a null: grey bars, the observed value in red (S3, S4) |
+| `distance_lines(ax, profiles, names, order)` | unit vectors' weights on the eleven distances in `DIST_ORDER`, one line each (open markers dashed for an output vector), against the uniform 1/√11 (dotted) (S5b) |
+| `density(ax, H, xedges, yedges, line, line_colour)` | a 2-D histogram of frames (grey, log counts) with a least-squares line (S5f) |
+| `outline_block(ax, rows, cols, colour)` | a box around one block of a matrix drawn by `operator_matrix` (S5a) |
+| `eigenvalues(ax, values, used)` | eigenvalues of a square block in the complex plane with the unit circle; the `used` leading ones green, the rest grey (S4a) |
+| `singular_values(ax, s, used=1)` | singular values of a rectangular block as bars; the `used` leading ones green (S4a) |
+| `eigenplane_cloud(ax, points, c, d_pred, axes_vectors, phases, lim, labels=True)` | active frames of one operator in its leading plane: dots coloured by c (coolwarm), leading directions grey (`AXIS_GREY`), d_pred green, unit d_emp of each phase dark red (+) / navy (−) (`PHASE_COLOUR`); `labels=False` leaves the arrows unlabelled for one `arrow_key` per row |
+| `arrow_key(fig, W, H, x, y, items)` | one row of short coloured arrows with black labels, placed in mm (the key of S3b and S4b) |
+| `preview(out_pdf, rows)` | assembles the pieces into one page at the printed size (a guide for the Illustrator composite) |
+
+---
+
+## `dlds_release/plotting/skeleton.py` — the resident skeleton
+
+| name | what it is / does |
+|---|---|
+| `PARTS`, `BONES` | the seven SELF keypoints (`features.SELF_PARTS`) and the bones drawn |
+| `RESIDENT`, `EMPIRICAL`, `PREDICTED`, `MEAN_POSE`, `INTRUDER`, `INTRUDER_DOT` | colours: resident blue, measured deviation red, prediction green, mean pose grey (dashed), intruder orange, the intruder's centre on each frame light orange |
+| `ARROW_GAIN` | arrows drawn × 1.25 (stated in captions) |
+| `to_page`, `points_to_page` | page coordinates, re-exported from `geometry` |
+| `draw_pose(ax, pose_xy, ...)` | bones and keypoints of one pose; dashed for the mean pose |
+| `draw_arrows(ax, pose_xy, field_xy, colour, ...)` | one arrow per keypoint (× `ARROW_GAIN`); arrows shorter than 2.5 px drawn as a ring |
+
+---
+
+## `dlds_release/plotting/readout_pieces.py` — the pieces of the pose read-out figures (S3, S4)
+
+One column per operator, drawn from `readout.summary` entries; a figure script only chooses the operators, the column geometry and
+the piece sizes, so S3 and S4 are drawn by the same code.
+
+| function | what it draws |
+|---|---|
+| `Columns(x0, size, gap)` | column geometry in mm (`x(j)`, `centre(j)`); S3 uses 31 mm plots, S4 19.5 mm |
+| `spectra(st, ops, cols, path, letter, heading, H, y)` | eigenvalues in the complex plane (`panels.eigenvalues`, λ of the used ones) or singular values (`panels.singular_values`, σ₁ and the output share on u₁) |
+| `planes(st, ops, cols, path, letter, heading, H, y, key_x)` | leading-plane clouds on one axis range (`panels.eigenplane_cloud`, unlabelled arrows, one `arrow_key` on the line under the heading); axes named along v₁/u₁ and v₂/u₂ (y named once per kind of plane); below each, the in-plane share of each d_emp and, for two-phase operators, r(\|c\|, \|proj\|) |
+| `nulls(st, ops, cols, path, letter, heading, n_shift, H)` | per phase \|cos\| and p against the null (`panels.null_histogram`), +c on the top row and −c below; a phase without a test says why (`labels.not_tested`) |
+
+---
+
+Other modules from the August release (`plotting.py`, `kpms_clip_video_frames.py`, `empirical_wireframe.py`,
+`lds_topchain.py`) serve the single-mouse figures and will be reviewed with Figs 1–3.
+
+---
+
+## Scripts ported so far
+
+### `plots/statistics/S1_operator_selection.py` → `out/statistics/S1/operator_selection.json`
+Activation rate of the 15 operators on present transitions (c exactly non-zero; the \|c\| > 0.05 rates only check that the top ten
+agree), the gap between the tenth and the eleventh rate, the block-pair profile of the ten engaged operators, and the share of π in
+the blocks the text reads, tested by `nulls.permutation_p` (10,000 permutations, seed 20261021, one generator in row order).
+
+| function | role |
+|---|---|
+| `boxes(m)` | the blocks read for f_m (for f_7 / f_8, their partner's) |
+| `shuffle_test(Fm, keys, rng)` | share of π in those blocks and its permutation p |
+| `main()` | computes and writes the json |
+
+### `plots/statistics/S1_refit_f8_f15.py` → `out/statistics/S1/refit_f8_f15.json`
+In each of the 14 re-fits, the operator j whose \|c\| time course best matches \|c_15\|, and r(j, \|c_15\|), r(j, \|c_15\| + \|c_8\|),
+r(j, \|c_15\| + \|c_k\|) for the best other k (present transitions, pooled frames).
+
+| function | role |
+|---|---|
+| `zscore_rows(X, mask)` | rows centred and scaled to unit norm on the masked columns (dot product = Pearson r) |
+| `main()` | computes and writes the json |
+
+### `plots/statistics/S2_dictionary_robustness.py` → `out/statistics/S2/dictionary_robustness.json`
+Functional recurrence in F̄30 and the 14 re-fits (`refits.functions`; criteria in `refits.py` and in Methods) and the cells of Supp. Fig. S2.
+
+| function | role |
+|---|---|
+| `cell(F, C, tr, near, k, sg, b, test)` | one phase for the figure: matrix with the phase made positive, `readout.readout` on the SELF row (`row`), enrichment, coverage of the near label frames |
+| `main()` | runs all 15 dictionaries, picks F̄30's f_15+ / f_9+ and the four re-fits (of those with both units) whose weaker unit has the largest pose \|cos\|, writes counts, per-dictionary details and cells |
+
+### `plots/figures/S1_operator_selection.py` → `out/figures/S1/`
+`piece_a` activation rate (50 × 45 mm), `piece_b` coupling profile with share and p (78 × 45 mm), `piece_c_left` DIST rows of f_4
+and f_7 (63 × 37 mm), `piece_c_right` re-fit correlations (62 × 37 mm); `main` writes the pieces and `S1_preview.pdf`.
+
+### `plots/figures/S2_dictionary_robustness.py` → `out/figures/S2/`
+`piece(st, behaviour, ...)` one row of five dictionaries: matrix with enrichment and null mean above, read-out skeleton below with
+\|cos\| and coverage (130.7 × 54 mm); `main` writes `S2a.pdf` (attack), `S2b.pdf` (mount) and `S2_preview.pdf`.
+
+### `plots/statistics/S3_single_readout.py` → `out/statistics/S3/single_readout.json`
+`readout.summary` for f_14 (`eig1`), f_2 and f_6 (`eig2`) on the 16 × 16 operators (c exactly non-zero, produced frame, 1,000
+shifts, seed 0); f_14⁺ covers 99.3% of frames (above `MAX_FRAC`) and is not tested. `main()` writes the json.
+
+### `plots/figures/S3_single_readout.py` → `out/figures/S3/`
+`readout_pieces.planes` (S3a, 130.7 × 59 mm) and `readout_pieces.nulls` (S3b, 130.7 × 50 mm) for f_14, f_2, f_6 with 31 mm columns;
+`main` writes the pieces and `S3_preview.pdf`.
+
+### `plots/statistics/S4_dyadic_readout.py` → `out/statistics/S4/dyadic_readout.json`
+For f_2, f_6 (`eig2`) and f_3 (`eig1`) on SELF←SELF, and f_9, f_15 (`row`) on the SELF output row f[SELF, SELF+DIST] (14 × 25):
+`readout.summary` (present frames, c exactly non-zero, produced frame, 1,000 shifts, seed 0), with the SELF-row output share. Not
+drawn: the DIRC-row output share (2 × 25), σ₁²/Σσ², cos(d_emp⁺, d_emp⁻) for the rows, `operators.rigid_rotation` of the f_2 / f_6
+phases (Supp. Note S3). `block(F, m, kind)` returns the read-out block; `main()` writes the json.
+
+### `plots/figures/S4_dyadic_readout.py` → `out/figures/S4/`
+`readout_pieces.spectra` (S4a, 130.7 × 35 mm), `planes` (S4b, 130.7 × 47 mm) and `nulls` (S4c, 130.7 × 50 mm) for f_2, f_3, f_6,
+f_9, f_15 with 19.5 mm columns; `main` writes the pieces and `S4_preview.pdf`.
+
+### `plots/statistics/S5_geometry_readout.py` → `out/statistics/S5/geometry_readout.json`
+For f_4 (DIST rows) and f_11, f_10 (DIRC rows): the read-out block M_k = f_k[rows, SELF∪DIST] itself, its singular values,
+σ₁²/Σσ², `operators.output_share`, the singular vectors (`operators.row_svd`: v signed so that v_s·m̂ > 0), the angles of v_s to the mean pose and of v_d
+and −u_4 to the uniform vector, and the level form (pooled r of c σ vᵀx_t against uᵀx_{t+1} as a 2-D histogram with the
+least-squares line; per-session r and median; `operators.level_form`, null by `nulls.statistic_null`). The gate: shares of 'other' and social labels per
+|c_4| bin with the median separation, and the shares quoted in the text. Angles by `geometry.line_angle`.
+
+### `plots/figures/S5_geometry_readout.py` → `out/figures/S5/`
+`piece_ab` the v_s skeletons (a) and the distance weights (b) (130.7 × 40 mm), `piece_c` the pooled level form (130.7 × 33 mm),
+`piece_d` the gate plot with a right axis (80 × 37 mm); `main` writes the pieces and `S5_preview.pdf`. The read-out blocks are not
+drawn (user 2026-10-27); their output shares are in the json and the caption.
+
+### `plots/statistics/S6_negative_bends_f9_headings.py` → `out/statistics/S6/negative_bends_f9_headings.json`
+a, b: `readout.readout` of f_2 and f_6 (SELF←SELF, `eig2`), the negative phase's mean pose, d_emp, −d_pred and |cos|. c: f_9⁺ on the
+near frames (present, c_4 = 0) in the four heading groups (`geometry.geometry`, `resident_centred`): share, n, bearing and heading R,
+label enrichment over the near frames, mean shapes and up to 3,000 intruder centres per group.
+
+### `plots/figures/S6_negative_bends_f9_headings.py` → `out/figures/S6/`
+`piece_ab` the two negative bends with `panels.draw_readout` (64 × 38 mm), `piece_c` the four heading groups (130.7 × 48 mm); `main`
+writes the pieces and `S6_preview.pdf`.
+
+### `plots/audit_figures.py`
+Checks the written pieces of every figure (or the ones named) from the pdf text: the panel letters found (single lowercase bold at
+`LETTER_PT`), any other bold text (mathematical bold symbols excepted), any text that is not black, the smallest text size, and the
+printed size. Run after drawing; every piece of S1–S6 passes (2026-10-27).
+
+---
+
+## `julia/drivers/` — every fit of the paper
+
+| driver | what it does |
+|---|---|
+| `profiles.jl` | hyperparameters (`demo`, `single`, `dyadic`); `load_features` (the same D⁻¹ as `features.normalise`); `session_name` (`FEATURE27_mouse001.npy` → `mouse001`); `fit_dictionary` (with a retry at learning rates 0.2, 0.1, 0.05 on non-finite operators); `infer_coefficients`; `timed`, `parse_options`, `parse_ids` |
+| `fit_one_session.jl` | one session, one seed (teaching example) |
+| `fit_joint_sessions.jl` | one dictionary fitted jointly to several sessions, then their coefficients: the single-mouse dictionary (`--profile single`, five sessions in the order of `derived/single_mouse/params.txt`) |
+| `fit_loso.jl` | dyadic fold k: fit on every other session (ascending order), infer train and held-out coefficients; resumable |
+| `consensus.jl` | F̄30 from folds 001–030: sign-align to the first fold, then mean and s.d. |
+| `infer_coefficients.jl` | coefficients of every session for a fixed dictionary (the 69 dyadic files) |
+
+---
+
+## `tests/`
+
+| file | what it checks |
+|---|---|
+| `test_conventions.py` | the Methods on synthetic data with known answers (normalisation, transition tables, p formula, circular shifts against brute force, enrichment against counting, EVD / SVD read-outs, η₁, level form, rigid rotation, V1 on a planted direction, angles); seconds, no data |
+| `test_regression.py` | every statistics script rerun from the data into a temporary output root and compared with `tests/reference/` (relative 10⁻⁹); about a minute |
+

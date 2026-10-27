@@ -12,7 +12,10 @@ Usage:
       [--seed 0] [--profile demo|single|dyadic] [--workers 12] [--overwrite]
 
 To reproduce the paper's single-mouse dictionary, pass the five QC-pass
-FEATURE16 files with `--profile single`.
+FEATURE16 files with `--profile single`, in the order of
+derived/single_mouse/params.txt (the order sets the random snippet draws).
+Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
+cs_mouse001.npy, cs_<sid>.npy) and params.txt.
 """
 
 import Pkg
@@ -81,22 +84,6 @@ function parse_cli(args)
 end
 
 
-session_name(path) = replace(basename(path), r"\.npy$" => "")
-
-
-"""Run `work`, report how long it took, and return its value.
-
-A joint fit over a full recording takes minutes to hours, so each stage reports
-its own cost as soon as it finishes rather than only at the end. The line is
-flushed immediately so that it is readable while the fit is still running, and
-so that a stage can be located in time afterwards.
-"""
-function timed(name, work)
-    elapsed = @elapsed value = work()
-    @printf("[timing] %-20s %10.3f s\n", name, elapsed)
-    flush(stdout)
-    return value
-end
 
 
 function main()
@@ -127,7 +114,7 @@ function main()
     mkpath(cfg.output)
 
     timed("start_workers", function ()
-        addprocs(max(0, cfg.workers - nworkers());
+        addprocs(max(0, cfg.workers - (nprocs() - 1));
                  exeflags = "--project=$(PROJECT_ROOT)")
         Distributed.remotecall_eval(Main, workers(), :(using DLDS))
     end)
@@ -139,33 +126,12 @@ function main()
 
     # The reported cost includes Julia's first-call compilation, which is what
     # the run actually pays; it is not amortised away by a warm-up fit.
-    operators = timed("fit_dictionary", () -> fit_no_obs_model(
-        sessions,
-        hp.motifs;
-        samples_per_snippet = hp.snippet_length,
-        num_snippets = hp.snippets,
-        random_seed = cfg.seed,
-        max_iter = hp.iterations,
-        c_l1_coeff = hp.l1,
-        c_smooth_coeff = hp.smooth,
-        F_lr_init = hp.F_lr,
-        F_lr_decay = hp.F_lr_decay,
-        F_decorr_coeff = hp.decorr,
-    ))
-    all(isfinite, operators) || error("Fit produced non-finite operators")
+    operators = timed("fit_dictionary", () -> fit_dictionary(sessions, hp; seed = cfg.seed))
 
     # Coefficients are inferred for every frame of every session, in parallel
     # across sessions. Dictionary learning only ever saw sampled snippets, so
     # this pass is what produces the trajectories the analyses consume.
-    coefficients = [
-        Matrix{Float64}(undef, hp.motifs, size(data, 2) - 1) for data in sessions
-    ]
-    timed("infer_coefficients", () -> update_c_parallel!(
-        coefficients, sessions, operators;
-        smooth_coeff = hp.smooth, l1_coeff = hp.l1,
-    ))
-    all(all(isfinite, c) for c in coefficients) ||
-        error("Inference produced non-finite coefficients")
+    coefficients = timed("infer_coefficients", () -> infer_coefficients(sessions, operators, hp))
 
     timed("save", function ()
         npzwrite(outputs[1], operators)

@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
+from dlds_release.keypoints import BAD_FRAME_FRACTION, CONF_THRESHOLD, qc_confidence, smooth_keypoints_simple  # shared with the figures
 from dlds_release.paths import RAW_ROOT, results_path
 
 
@@ -32,7 +33,6 @@ HEAD = [PART_INDEX[name] for name in ("left_ear", "nose", "right_ear", "neck")]
 BODY = [PART_INDEX[name] for name in ("neck", "left_hip", "tail_base", "right_hip")]
 RAW_NPY_DIR = RAW_ROOT / "calms21_npy"
 RAW_STEM = "annotator-id_0__task1_train_mouse{tag}_task1_annotator1__{field}.npy"
-CONF_THRESHOLD, BAD_FRAME_FRACTION = 0.5, 0.6
 
 
 def build_pair_features_27(
@@ -91,50 +91,6 @@ def build_pair_features_27(
     if features.shape != (27, frames):
         raise RuntimeError(f"Expected (27, T), got {features.shape}")
     return features
-
-
-def qc_confidence(
-    keypoints: np.ndarray,
-    scores: np.ndarray,
-    label: np.ndarray | None = None,
-    conf_thresh: float = CONF_THRESHOLD,
-    bad_frac: float = BAD_FRAME_FRACTION,
-) -> tuple[np.ndarray, np.ndarray | None, np.ndarray]:
-    """Interpolate low-confidence samples and return the majority-bad frame mask."""
-    clean = keypoints.astype(float).copy()
-    bad_mask = (scores < conf_thresh).mean(axis=(0, 1)) > bad_frac
-    time = np.arange(keypoints.shape[-1])
-
-    for mouse in range(2):
-        for part in range(7):
-            bad = scores[mouse, part] < conf_thresh
-            good = ~bad
-            if bad.any() and good.sum() >= 2:
-                for xy in range(2):
-                    clean[mouse, xy, part, bad] = np.interp(
-                        time[bad], time[good], clean[mouse, xy, part, good]
-                    )
-
-    if label is None:
-        return clean, None, bad_mask
-    label_clean = np.asarray(label).copy()
-    good = ~bad_mask
-    if bad_mask.any() and good.sum() >= 2:
-        label_clean[bad_mask] = np.rint(
-            np.interp(time[bad_mask], time[good], label_clean[good].astype(float))
-        ).astype(label_clean.dtype)
-    return clean, label_clean, bad_mask
-
-
-def smooth_keypoints_simple(
-    keypoints: np.ndarray, sigma: float | None = 2.0
-) -> np.ndarray:
-    """Gaussian-smooth ``(2, 2, 7, T)`` keypoints along time."""
-    if keypoints.shape[:3] != (2, 2, 7):
-        raise ValueError(f"Expected (2, 2, 7, T), got {keypoints.shape}")
-    if sigma is None or sigma <= 0:
-        return keypoints.copy()
-    return gaussian_filter1d(keypoints, sigma=sigma, axis=-1, mode="nearest")
 
 
 def _raw_path(mouse_id: int, field: str) -> Path:

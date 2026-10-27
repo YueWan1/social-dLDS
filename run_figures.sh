@@ -154,26 +154,23 @@ fig06() {
     run_if_available moseq_dyadic figures/fig06/panel_e_decoder_ladders.py
 }
 
+# Supplementary Figs S1-S6: each figure script draws its pieces from the json that plots/statistics wrote ('reproduce.sh
+# statistics' first); every piece has its printed size and is placed at 100 % in the composite.
 supp() {
-    run figures/supp/s1_matched_pipeline_null.py
-    run figures/supp/s4_operator_selection.py
-    run figures/supp/s5_loso_stability.py
-    run figures/supp/s6_pose_readout.py
-    run figures/supp/s6_geometry_readout.py
-    run figures/supp/s7_selectivity_tie.py
-    run figures/supp/s8_tracked_gate.py
-    run_if_available moseq_dyadic figures/supp/s9_decoder_4class.py
+    local script
+    for script in plots/figures/S*.py; do
+        run "$script"
+    done
 }
 
-# Figure 3 and Supplementary S6 have scripted composition. The other main
+# Figure 3 has scripted composition. The other main
 # layouts were assembled in Illustrator; this release regenerates their
 # data-derived source panels, not typography-only assembly fragments.
 assemble() {
     local build_dir
     build_dir="$(mktemp -d)"
     local fig03_out="$OUT_ROOT/fig03"
-    local supp_out="$OUT_ROOT/supp"
-    mkdir -p "$fig03_out" "$supp_out"
+    mkdir -p "$fig03_out"
     local -a fig03_inputs=(
         "$fig03_out/fig3a_shared_space.pdf"
         "$fig03_out/fig3b_syll21_3d.pdf"
@@ -203,31 +200,6 @@ assemble() {
             || { echo "    FAILED: fig03_compose.tex"; failed+=(fig03_compose.tex); }
         if [ -f "$build_dir/fig03_compose.pdf" ]; then
             cp "$build_dir/fig03_compose.pdf" "$fig03_out/fig03_compose.pdf"
-        fi
-    fi
-    local -a s6_inputs=(
-        "$supp_out/dyadic_fig2a_matrix_pose_refined.pdf"
-        "$supp_out/dyadic_supp_pose_alignment_nulls.pdf"
-        "$supp_out/dyadic_supp_crossblock_validation_refined.pdf"
-    )
-    local missing_s6=0
-    for input in "${s6_inputs[@]}"; do
-        [ -f "$input" ] || missing_s6=1
-    done
-    if [ "$missing_s6" -eq 1 ]; then
-        echo "    FAILED: figures/supp/compose_s6.tex (panel inputs are absent from $supp_out)"
-        failed+=(figures/supp/compose_s6.tex)
-    else
-        echo "--> pdflatex figures/supp/compose_s6.tex"
-        pdflatex -interaction=nonstopmode -halt-on-error \
-            -jobname=SUPP_dyadic_readout_v2 \
-            -output-directory="$build_dir" \
-            "\\def\\PanelRoot{\\detokenize{$supp_out/}}\\input{figures/supp/compose_s6.tex}" \
-            >/dev/null \
-            || { echo "    FAILED: compose_s6.tex"; failed+=(supp_s6); }
-        if [ -f "$build_dir/SUPP_dyadic_readout_v2.pdf" ]; then
-            cp "$build_dir/SUPP_dyadic_readout_v2.pdf" \
-                "$supp_out/SUPP_dyadic_readout_v2.pdf"
         fi
     fi
     rm -rf "$build_dir"

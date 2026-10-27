@@ -57,9 +57,15 @@ Usage: bash reproduce.sh <target> [target options]
   features-single    build the published 16-D single-mouse features
   features-dyadic    build the published 27-D dyadic features
   features           run both feature builders
-  fit-one            fit one feature file and write Fs.npy + cs.npy
-  analysis           recompute downstream statistics and null tests
+  fit-one            fit one feature file and write Fs.npy + cs.npy (teaching example)
+  fit-joint          fit one dictionary jointly to several sessions (the single-mouse dictionary)
+  fit-loso           leave-one-session-out folds of the dyadic dictionary
+  consensus          build F_30 from LOSO folds 001-030
+  infer              infer the coefficients of every session for a fixed dictionary
+  statistics         recompute the statistics behind the figures (plots/statistics, then analysis/)
   figures [targets]  redraw panels; targets are fig01..fig06, supp, assemble
+  audit              check the drawing rules on every written piece (plots/audit_figures.py)
+  test               convention tests (synthetic, seconds) and the regression of every statistic (needs the data)
 
 Environment overrides: PYTHON, JULIA, SOCIAL_DLDS_ROOT,
 SOCIAL_DLDS_RAW_ROOT, SOCIAL_DLDS_RESULTS_ROOT, SOCIAL_DLDS_OUT.
@@ -103,21 +109,37 @@ case "$target" in
     fit-one)
         "$JULIA" --project=julia julia/drivers/fit_one_session.jl "$@"
         ;;
-    analysis)
+    fit-joint)
+        "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl "$@"
+        ;;
+    fit-loso)
+        "$JULIA" --project=julia julia/drivers/fit_loso.jl "$@"
+        ;;
+    consensus)
+        "$JULIA" --project=julia julia/drivers/consensus.jl "$@"
+        ;;
+    infer)
+        "$JULIA" --project=julia julia/drivers/infer_coefficients.jl "$@"
+        ;;
+    statistics|analysis)
         configure_matplotlib
         [ $# -eq 0 ] || {
-            echo "'analysis' takes no options; run an individual script to customize it." >&2
+            echo "'statistics' takes no options; run an individual script to customize it." >&2
             exit 2
         }
-        "$PYTHON" analysis/operator_screening.py
-        "$PYTHON" figures/supp/s6_pose_readout.py
-        "$PYTHON" figures/supp/s6_geometry_readout.py
-        "$PYTHON" analysis/f4_distance_deciles.py
-        run_optional preprocessed_res_kp analysis/f9_foreshortening.py
-        "$PYTHON" analysis/signed_selectivity.py
+        for script in plots/statistics/*.py; do
+            echo "--> $script"
+            "$PYTHON" "$script"
+        done
         run_optional moseq_dyadic analysis/syllable_selectivity.py
-        "$PYTHON" analysis/geometry_gating.py
         "$PYTHON" analysis/loso_stability.py
+        ;;
+    audit)
+        "$PYTHON" plots/audit_figures.py "$@"
+        ;;
+    test)
+        "$PYTHON" tests/test_conventions.py
+        "$PYTHON" tests/test_regression.py
         ;;
     figures)
         configure_matplotlib

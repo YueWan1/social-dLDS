@@ -11,7 +11,7 @@ from mpl_toolkits.mplot3d import Axes3D  # noqa
 import seaborn as sns
 from math import gcd
 
-from dlds_release.empirical_wireframe import empirical_occupancy_wireframe, draw_empirical_wireframe
+from dlds_release.plotting.empirical_wireframe import empirical_occupancy_wireframe, draw_empirical_wireframe
 from dlds_release.paths import feature16_dir, moseq_results, out_dir, single_fit_dir
 
 RUN = single_fit_dir()

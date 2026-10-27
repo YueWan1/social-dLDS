@@ -25,7 +25,7 @@ I15, I9 = 14, 8  # F_30's attack- and mount-specific slots (f_15, f_9)
 def cell(F, C, tr, near, k, sg, b, test):
     """one dictionary's phase for the operator panels: matrix (phase made positive), pose read-out, enrichment and coverage"""
     Fk, ck = F[k] * sg, C[k] * sg
-    r = readout.readout(Fk[dy.SELF, dy.INPUT], "row", ck, tr.XI, tr.XO, tr.present, frames.THRESHOLD, frames.POSE_FRAME)
+    r = readout.readout(dy.readout_block(Fk, "row"), "row", ck, tr.XI, tr.XO, tr.present, frames.THRESHOLD, frames.POSE_FRAME)
     on_near = tr.present & (ck > 0) & near
     return dict(op=k + 1, sign=sg, F=Fk.tolist(), pose=r["+"]["mean"].tolist(), d_emp=r["+"]["d_emp"].tolist(),
                 u_row=r["d_pred"].tolist(), cos=r["+"]["cos"], n=r["+"]["n"],

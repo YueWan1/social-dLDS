@@ -4,7 +4,8 @@ Operators: f_k is array slot k - 1 of the dictionary (f_4 = F[3]); the published
 folds 001-030; REFITS lists the 14 re-fitted dictionaries of Supp. Figs S1c and S2.  Families (Fig 4d): substrate f_2 f_3 f_6,
 geometry f_4 f_11 f_10, social f_9 f_15; f_7 and f_8 are read through f_4 and f_15; f_1 f_5 f_12 f_13 f_14 are unused.
 State layout, normalisation: features.py (re-exported here).  Frames: frames.py; transitions() is the table every dyadic statistic
-uses (present transitions, labels on the produced frame).  The near frames are the present transitions with c_4 = 0.
+uses (present transitions, labels on the produced frame).  The near frames are the present transitions with c_4 = 0 (near()).
+Pose read-out (Supp. Fig. S4): READOUT_KIND names how each read operator is read and readout_block() gives the matrix it is read from.
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ SUBSTRATE, GEOMETRY, SOCIAL = (2, 3, 6), (4, 11, 10), (9, 15)
 PARTNER_OF = {7: 4, 8: 15}
 UNUSED = (1, 5, 12, 13, 14)
 ENGAGED = SUBSTRATE + GEOMETRY + SOCIAL + tuple(PARTNER_OF)
+# Supp. Fig. S4: the bends by the two leading eigenvectors of SELF<-SELF, the hold by the leading one, the social operators by the
+# leading left singular vector of their SELF output row (inputs SELF u DIST)
+READOUT_KIND = {2: "eig2", 3: "eig1", 6: "eig2", 9: "row", 15: "row"}
 FAMILY = {**{m: "substrate" for m in SUBSTRATE}, **{m: "geometry" for m in GEOMETRY}, **{m: "social" for m in SOCIAL}}
 
 _STAMP = "M15_l1_0.4_smooth_0.15_Flr_2.0_FlrDecay_0.997_decorr_0.1_D27_iter300_snips350/infer_l1_0.4_smooth_0.15"
@@ -62,6 +66,20 @@ def present(sid: int, n_transitions: int) -> np.ndarray:
     """Transitions t -> t + 1 with the resident in view on both frames."""
     a = absent(sid)
     return ~(a[:n_transitions] | a[1:n_transitions + 1])
+
+
+def readout_block(Fm: np.ndarray, kind: str) -> np.ndarray:
+    """the matrix an operator's pose read-out uses (readout.py): SELF<-SELF for 'eig1' / 'eig2', the SELF row (inputs SELF u DIST)
+    for 'row'"""
+    return Fm[SELF, INPUT] if kind == "row" else Fm[SELF, SELF]
+
+
+def mars_keypoints(sid: int):
+    """The MARS keypoints of one session as tracked: (T, mouse, xy, keypoint) px, mouse 0 the resident, keypoints in SELF order, and
+    their confidences (T, mouse, keypoint)."""
+    kp = np.load(paths.require(paths.results_path("calms21_raw", f"mouse{sid:03d}_keypoints.npy"), "feature27")).astype(float)
+    sc = np.load(paths.require(paths.results_path("calms21_raw", f"mouse{sid:03d}_scores.npy"), "feature27"))
+    return kp, sc
 
 
 LABELS = ("attack", "investigation", "mount", "other")  # CalMS21 codes 0..3
@@ -108,6 +126,19 @@ def transitions():
                       XI=XI, XO=XO, X27=X27, separation=sep)
     tr.present = tr.valid
     return tr
+
+
+def near(C: np.ndarray) -> np.ndarray:
+    """the near frames: present transitions on which f_4 is silent (c_4 = 0); C = pooled_coefficients()"""
+    return transitions().present & (C[3] == 0)
+
+
+@lru_cache(maxsize=None)
+def intruder_bearing() -> np.ndarray:
+    """per transition, the intruder's bearing on the produced frame, atan2(DIRC y, DIRC x) of the model input (rad; + = the resident's
+    left)"""
+    tr = transitions()
+    return np.concatenate([np.arctan2(*features_raw(s)[DIRC, 1:k + 1][::-1]) for s, k in zip(tr.sids, tr.n)])
 
 
 def pooled_coefficients(cs_dir=None) -> np.ndarray:

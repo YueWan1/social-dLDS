@@ -85,8 +85,9 @@ with the commands in step 1. After the required inputs are present, run:
 python -m pip install -e '.[moseq]'  # required by three MoSeq-rendering panels
 bash reproduce.sh statistics   # plots/statistics -> out/statistics/<figure>/*.json
 bash reproduce.sh figures      # plots/figures and figures/ -> out/figures, out/fig0N
-bash reproduce.sh audit        # drawing rules on every supplementary piece
+bash reproduce.sh audit        # drawing rules on every piece in the new form (S1-S6, Fig 6)
 bash reproduce.sh test         # convention tests and the regression of every statistic
+                               # (SOCIAL_DLDS_SLOW_TESTS=1 adds the Fig 6f decoding, about 15 min)
 ```
 
 Statistics and figures are written under `out/`; tracked values in `derived/`
@@ -108,10 +109,11 @@ permanent Zenodo release, not the initial Google Drive archive. It requires
 features/       public-data download, conversion and FEATURE16/27
 julia/          dLDS implementation and the drivers of every fit (single session, joint, LOSO, consensus, inference)
 dlds_release/   the Methods as a Python package, one module per section (keypoints, features, frames, operators,
-                readout, nulls, geometry, refits; dyadic and single datasets; plotting/ for drawing only)
+                readout, nulls, geometry, refits, timecourse, decoding; dyadic and single datasets, syllables for the
+                dyadic keypoint-MoSeq fit; plotting/ for drawing only)
 plots/          statistics/ (compute, write json) and figures/ (draw from json) for each figure; audit_figures.py
-figures/        main-figure scripts of the August release, being rewritten into plots/ one figure at a time
-analysis/       two August scripts still in use (syllable selectivity for Fig 6; the F_30 consensus check)
+figures/        main-figure scripts of the August release (Figs 1-5), being rewritten into plots/ one figure at a time
+analysis/       an August script still in use (the F_30 consensus check)
 tests/          convention tests on synthetic data and the regression of every statistic against tests/reference/
 derived/        small canonical values used by published panels
 docs/           data availability, figure index, code reference

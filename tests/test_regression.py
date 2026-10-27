@@ -1,10 +1,11 @@
-"""Every statistics script, rerun from the data, against the accepted outputs in tests/reference/ (Supp. Figs S1-S6).
+"""Every statistics script, rerun from the data, against the accepted outputs in tests/reference/ (Supp. Figs S1-S6, Fig 6).
 
 Needs the data (paths.yml or the SOCIAL_DLDS_* variables); a script whose inputs are missing is reported as skipped.  The scripts
 write into a temporary output root, never into out/.  Numbers must agree to 1e-9 (relative); everything else exactly.  When a
 change of method is intended, rerun `bash reproduce.sh statistics` and copy out/statistics/<figure>/*.json into tests/reference/.
 
-Run with `pytest tests/test_regression.py` or `python tests/test_regression.py` (about two minutes).
+Run with `pytest tests/test_regression.py` or `python tests/test_regression.py` (about two minutes).  Scripts marked
+'# regression: slow' (the Fig 6f decoding, about 15 minutes) run only with SOCIAL_DLDS_SLOW_TESTS=1.
 """
 
 import json
@@ -43,6 +44,9 @@ def run_all():
     with tempfile.TemporaryDirectory() as out:
         env = {**os.environ, "SOCIAL_DLDS_OUT": out, "PYTHONPATH": str(REPO)}
         for script in sorted((REPO / "plots" / "statistics").glob("*.py")):
+            if "# regression: slow" in script.read_text() and os.environ.get("SOCIAL_DLDS_SLOW_TESTS") != "1":
+                results[script.name] = ("skipped", ["slow; set SOCIAL_DLDS_SLOW_TESTS=1 to include it"])
+                continue
             p = subprocess.run([sys.executable, str(script)], env=env, cwd=REPO, capture_output=True, text=True)
             if p.returncode != 0:
                 results[script.name] = ("skipped" if "not found" in p.stderr.lower() or "missing" in p.stderr.lower() else "failed",

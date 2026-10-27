@@ -54,9 +54,24 @@ def vec_part(name, k, part) -> str:
     return f"$\\mathbfit{{{name}}}_{{{k},{part}}}$"
 
 
-def block(m) -> str:
-    """the read-out block M_m (result_6, Eq. general)"""
-    return f"$\\mathbf{{M}}_{{{m}}}$"
+def coef(m) -> str:
+    """the coefficient c_m"""
+    return f"$c_{{{m}}}$"
+
+
+def coef_dev(m) -> str:
+    """c_m minus its mean over the analysed frames"""
+    return f"$c_{{{m}}} - \\bar{{c}}_{{{m}}}$"
+
+
+def coef_abs(m) -> str:
+    return f"$|c_{{{m}}}|$"
+
+
+def seconds(t, unit=True) -> str:
+    """a time tick: '−2 s', '+1', with a true minus"""
+    v = f"{t:+g}".replace("-", MINUS)
+    return f"{v} s" if unit else v
 
 
 MEAN_POSE = r"$\bar{\mathbfit{x}}^{\rm SELF}$"
@@ -107,11 +122,6 @@ def z(v) -> str:
 def angle_to(a, deg) -> str:
     """'v_4,d: 2°', when the panel title names what the angle is measured against"""
     return f"{a}: {deg:.0f}°"
-
-
-def angle(a, b, deg) -> str:
-    """'∠(v_4,s, x̄) = 4°': the acute angle between two vectors (normalised space)"""
-    return f"$\\angle$({a}, {b}) = {deg:.0f}°"
 
 
 def fold(v) -> str:

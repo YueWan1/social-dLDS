@@ -127,11 +127,16 @@ case "$target" in
             echo "'statistics' takes no options; run an individual script to customize it." >&2
             exit 2
         }
+        # a script that needs an artifact which is not distributed says so in a '# requires: <artifact>' line and is skipped without it
         for script in plots/statistics/*.py; do
             echo "--> $script"
-            "$PYTHON" "$script"
+            requires="$(sed -n 's/^# requires: *//p' "$script" | head -n 1)"
+            if [ -n "$requires" ]; then
+                run_optional "$requires" "$script"
+            else
+                "$PYTHON" "$script"
+            fi
         done
-        run_optional moseq_dyadic analysis/syllable_selectivity.py
         "$PYTHON" analysis/loso_stability.py
         ;;
     audit)

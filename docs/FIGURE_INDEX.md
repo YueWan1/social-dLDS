@@ -19,7 +19,7 @@ bash reproduce.sh figures
 | Figure 3 | `fig03 assemble` | Panels a–d | Scripted in `figures/fig03/compose.tex` |
 | Figure 4 | `fig04` | Panels b and d | Manual; panel a is a representative source-frame montage and panel c is a schematic |
 | Figure 5 | `fig05` | Eleven data subpanels | Manual |
-| Figure 6 | `fig06` | Panels a–e | Manual |
+| Figure 6 | – | Panels a–f (new form, below) | Manual |
 
 Manual means that the scripts regenerate the data-derived source panels placed
 in the published layout; they do not reproduce panel letters or
@@ -38,6 +38,7 @@ Each supplementary figure has one statistics script (computes, writes `out/stati
 | S4 dyadic read-outs | `plots/statistics/S4_dyadic_readout.py` | `plots/figures/S4_dyadic_readout.py` | S4a, S4b, S4c |
 | S5 geometry operators | `plots/statistics/S5_geometry_readout.py` | `plots/figures/S5_geometry_readout.py` | S5ab, S5c, S5d |
 | S6 negative bends, f_9+ headings | `plots/statistics/S6_negative_bends_f9_headings.py` | `plots/figures/S6_negative_bends_f9_headings.py` | S6ab, S6c |
+| Fig 6 temporal dynamics (main) | `plots/statistics/F6_bouts.py`, `F6_pulses_events.py`; with the keypoint-MoSeq results `F6_syllables.py`, `F6_decoding.py` (slow) | `plots/figures/F6_temporal_dynamics.py`, `F6_video_frames.py` (needs the CalMS21 videos) | F6a, F6b_top, F6b_bottom, F6c_top, F6c_bottom, F6d, F6e, F6e_photos, F6f |
 
 ```bash
 bash reproduce.sh statistics      # every statistics script
@@ -45,5 +46,5 @@ bash reproduce.sh figures supp    # every supplementary figure
 bash reproduce.sh audit           # drawing rules on every piece
 ```
 
-The main figures (fig01..fig06 above) are still the August scripts; they are being rewritten in the same statistics / figure
-form, one figure at a time.
+Figure 6 is in the new form (the August `figures/fig06/` scripts, which drew an older Figure 6, are removed); fig01..fig05 above are still the August
+scripts and are being rewritten in the same statistics / figure form, one figure at a time.

@@ -45,8 +45,7 @@ def piece_a(st, out):
     ax.set_ylabel(r"frames with $c_m\neq0$ (%)")
     ax.axvline(9.5, color="black", lw=0.7, ls="--")
     ax.text(9.8, 30, lb.fold(st["gap_rank10_rank11"]), fontsize=style.BASE_PT, ha="left", va="center")
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    pn.despine(ax)
     style.save(fig, out / "S1a.pdf", W, H)
 
 
@@ -126,8 +125,7 @@ def piece_c_right(refit, out):
     ax.set_ylim(0.25, 0.9)
     ax.set_yticks([0.3, 0.5, 0.7, 0.9])
     ax.set_ylabel("$r$ with re-fit operator")
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    pn.despine(ax)
     ax.plot([], [], "o", ms=3.3, mfc="white", mec=SOCIAL, mew=0.9, label="$|c_{15}|$")
     ax.plot([], [], "o", ms=3.3, color=SOCIAL, label="$|c_{15}|+|c_8|$")
     ax.plot([], [], marker="_", ms=6, mew=1.3, ls="", color=GREY, label="$|c_{15}|+|c_k|$, best other $k$")

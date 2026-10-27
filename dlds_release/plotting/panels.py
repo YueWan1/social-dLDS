@@ -8,9 +8,8 @@ labels.py.  All text is black; colour is kept for data
   operator_matrix                one operator (or a block of one) on a symmetric RdBu_r scale with thin block edges
   readout_cells / readout_box    pose read-outs in px (mean pose, measured deviation, SELF-row prediction) and one common box
   draw_readout                   one read-out cell: mean pose dashed grey, resident pose, prediction (green), measurement (red)
+  despine                        remove the top and right frame lines of a plot
   histogram / null_histogram     values on a fixed range with one marked value and a label; a null with the observed value
-  distance_lines                 unit vectors' weights on the eleven distances, one line each, against the uniform vector
-  density / outline_block        a 2-D histogram of frames with a least-squares line; a box around one block of a matrix
   eigenvalues / singular_values  the spectrum of a read-out block (eigenvalues in the complex plane / singular values as bars), the
                                  values the reading uses in green
   eigenplane_cloud               an operator's active frames in its leading plane with d_pred and the measured deviations
@@ -30,6 +29,12 @@ BLOCK_EDGES = {27: (13.5, 24.5), 25: (13.5,), 14: (), 11: (), 2: ()}  # SELF | D
 def axes_mm(fig, W, H, x, y, w, h, **kw):
     """axes at (x, y) mm from the bottom left of a W x H mm piece"""
     return fig.add_axes([x / W, y / H, w / W, h / H], **kw)
+
+
+def despine(ax, sides=("top", "right")):
+    """remove these frame lines of a plot (by default the top and the right one)"""
+    for side in sides:
+        ax.spines[side].set_visible(False)
 
 
 def letter(fig, W, H, x, y, s):
@@ -114,51 +119,12 @@ def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(
     ax.set_xticks(list(xticks))
     ax.set_xticklabels([f"{t:g}" for t in xticks])
     ax.set_yticks([])
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    despine(ax)
 
 
 def null_histogram(ax, null, obs, text, **kw):
     """a circular-shift (or permutation) null with the observed value in red (the axis is labelled 'null count' once per row)"""
     histogram(ax, null, obs, text, **kw)
-
-
-def distance_lines(ax, profiles, names, order, uniform=True):
-    """weights of unit vectors on the eleven distances, one line each, in the fixed display order (dyadic.DIST_ORDER), against the
-    uniform vector 1 / sqrt(11) (black dashed).  profiles: [(weights, colour, label, dashed), ...]"""
-    x = np.arange(11)
-    for w, colour, label, dashed in profiles:
-        ax.plot(x, np.asarray(w)[list(order)], color=colour, lw=1.0, ls=(0, (3, 1.5)) if dashed else "-", marker="o", ms=2.2,
-                mfc="white" if dashed else colour, mec=colour, mew=0.7, label=label)
-    if uniform:
-        ax.axhline(1 / np.sqrt(11), color=BLACK, lw=0.6, ls=(0, (2, 2)), zorder=0)
-    ax.set_xlim(-0.5, 10.5)
-    ax.set_xticks(x)
-    ax.set_xticklabels([names[i] for i in order], rotation=90)
-    ax.tick_params(axis="x", length=0, pad=1.2)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-
-
-def density(ax, H, xedges, yedges, line=None, line_colour=BLACK):
-    """a 2-D histogram of frames (grey, log counts) with an optional least-squares line (slope, intercept)"""
-    from matplotlib.colors import LogNorm
-    H = np.asarray(H, float)
-    ax.pcolormesh(xedges, yedges, np.where(H > 0, H, np.nan), cmap="Greys", norm=LogNorm(vmin=1, vmax=H.max()), rasterized=True)
-    if line is not None:
-        x = np.array([xedges[0], xedges[-1]])
-        ax.plot(x, line[0] * x + line[1], color=line_colour, lw=1.0)
-    ax.set_xlim(xedges[0], xedges[-1])
-    ax.set_ylim(yedges[0], yedges[-1])
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-
-
-def outline_block(ax, rows, cols, colour, lw=1.0):
-    """a box around matrix block [rows, cols] (slices) drawn by operator_matrix"""
-    from matplotlib.patches import Rectangle
-    ax.add_patch(Rectangle((cols.start - 0.5, rows.start - 0.5), cols.stop - cols.start, rows.stop - rows.start, fill=False,
-                           edgecolor=colour, lw=lw, zorder=5))
 
 
 def eigenvalues(ax, values, used, lim=1.15):
@@ -176,8 +142,7 @@ def eigenvalues(ax, values, used, lim=1.15):
     ax.set_aspect("equal")
     ax.set_xticks([-1, 0, 1])
     ax.set_yticks([-1, 0, 1])
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    despine(ax)
 
 
 def singular_values(ax, s, used=1):
@@ -190,8 +155,7 @@ def singular_values(ax, s, used=1):
     ax.set_xticks([1, 5, 10] + ([s.size] if s.size > 11 else []))
     ax.set_yticks([0, 0.5, 1])
     ax.set_yticklabels(["0", "0.5", "1"])
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    despine(ax)
 
 
 def preview(out_pdf, rows, gap_mm=3.0, width_mm=style.TEXTWIDTH_MM):
@@ -257,5 +221,4 @@ def eigenplane_cloud(ax, points, c, d_pred, axes_vectors=(), phases=None, lim=No
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
     ax.set_aspect("equal")
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
+    despine(ax)

@@ -22,6 +22,35 @@ COL = style.OPERATOR_COLOUR
 GATE = {"other": "#6b6b6b", "social": "#1f4e79", "separation": COL[4]}
 
 
+def distance_lines(ax, profiles, names, order, uniform=True):
+    """weights of unit vectors on the eleven distances, one line each, in the fixed display order (dyadic.DIST_ORDER), against the
+    uniform vector 1 / sqrt(11) (black dashed).  profiles: [(weights, colour, label, dashed), ...]"""
+    x = np.arange(11)
+    for w, colour, label, dashed in profiles:
+        ax.plot(x, np.asarray(w)[list(order)], color=colour, lw=1.0, ls=(0, (3, 1.5)) if dashed else "-", marker="o", ms=2.2,
+                mfc="white" if dashed else colour, mec=colour, mew=0.7, label=label)
+    if uniform:
+        ax.axhline(1 / np.sqrt(11), color=pn.BLACK, lw=0.6, ls=(0, (2, 2)), zorder=0)
+    ax.set_xlim(-0.5, 10.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels([names[i] for i in order], rotation=90)
+    ax.tick_params(axis="x", length=0, pad=1.2)
+    pn.despine(ax)
+
+
+def density(ax, H, xedges, yedges, line=None, line_colour=pn.BLACK):
+    """a 2-D histogram of frames (grey, log counts) with an optional least-squares line (slope, intercept)"""
+    from matplotlib.colors import LogNorm
+    H = np.asarray(H, float)
+    ax.pcolormesh(xedges, yedges, np.where(H > 0, H, np.nan), cmap="Greys", norm=LogNorm(vmin=1, vmax=H.max()), rasterized=True)
+    if line is not None:
+        x = np.array([xedges[0], xedges[-1]])
+        ax.plot(x, line[0] * x + line[1], color=line_colour, lw=1.0)
+    ax.set_xlim(xedges[0], xedges[-1])
+    ax.set_ylim(yedges[0], yedges[-1])
+    pn.despine(ax)
+
+
 def piece_ab(st, out):
     W, H = style.TEXTWIDTH_MM, 40.0
     fig = style.figure(W, H)
@@ -51,7 +80,7 @@ def piece_ab(st, out):
         profiles.append((v / np.linalg.norm(v), COL[m], lb.angle_to(lb.vec_part("v", m, "d"), e["angle_vd_uniform"]), False))
     bx = pn.axes_mm(fig, W, H, 60.0, 10.5, 41.0, 23.0)
     pn.heading(fig, W, H, 60.0 + 41.0 / 2, H - 0.6, "distance weights, angle to uniform")
-    pn.distance_lines(bx, profiles, st["dist_names"], st["dist_order"])
+    distance_lines(bx, profiles, st["dist_names"], st["dist_order"])
     bx.set_ylim(0.15, 0.45)
     bx.set_yticks([0.2, 0.3, 0.4])
     bx.set_ylabel("weight", labelpad=1)
@@ -70,7 +99,7 @@ def piece_c(st, out):
         e = st["operators"][key]
         lf = e["level_form"]
         ax = pn.axes_mm(fig, W, H, cols.x(j) + 8.5, 8.3, 27.0, 16.0)
-        pn.density(ax, lf["hist"], lf["xedges"], lf["yedges"], lf["line"], line_colour=COL[m])
+        density(ax, lf["hist"], lf["xedges"], lf["yedges"], lf["line"], line_colour=COL[m])
         pn.text(fig, W, H, cols.centre(j), 25.2, f"{lb.op(m)}: {lb.r(lf['pooled_r'])}, {lb.z(lf['z_pooled'])}", ha="center", va="bottom")
         neg = "-" if lf["flip"] < 0 else ""
         ax.set_xlabel(f"${neg}c_{{{m}}}\\,\\sigma_{{{m}}}\\,\\mathbfit{{v}}_{{{m}}}^{{\\top}}\\mathbfit{{x}}_t$", labelpad=1)
@@ -100,13 +129,13 @@ def piece_d(st, out):
     ax.tick_params(axis="x", pad=1.5)
     ax.set_xlabel("$|c_4|$", labelpad=1)
     ax.set_xlim(-0.4, len(x) - 0.6)
-    ax.spines["top"].set_visible(False)
+    pn.despine(ax, ("top",))
     rx = ax.twinx()
     rx.plot(x, [b["median_separation"] for b in g["bins"]], "--s", color=GATE["separation"], ms=2.2, lw=0.9, label="separation")
     rx.set_ylim(0, 700)
     rx.set_yticks([0, 300, 600])
     rx.set_ylabel("separation (px)", labelpad=1)
-    rx.spines["top"].set_visible(False)
+    pn.despine(rx, ("top",))
     hs = ax.get_legend_handles_labels()[0] + rx.get_legend_handles_labels()[0]
     ls = ax.get_legend_handles_labels()[1] + rx.get_legend_handles_labels()[1]
     ax.legend(hs, ls, frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(-0.02, 1.0), handlelength=1.6, handletextpad=0.4,

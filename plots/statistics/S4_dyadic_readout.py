@@ -34,20 +34,13 @@ from dlds_release import dyadic as dy, frames, nulls, operators as op, paths, re
 from dlds_release.geometry import to_page, unit
 from dlds_release.features import SELF_PARTS
 
-OPERATORS = {2: "eig2", 3: "eig1", 6: "eig2", 9: "row", 15: "row"}
-
-
-def block(F, m, kind):
-    return F[m - 1][dy.SELF, dy.SELF] if kind != "row" else F[m - 1][dy.SELF, dy.INPUT]
-
-
 def main():
     tr = dy.transitions()
     F, C = dy.dictionary(), dy.pooled_coefficients()
     thr, frame = frames.THRESHOLD, frames.POSE_FRAME
     res = {}
-    for m, kind in OPERATORS.items():
-        B, c = block(F, m, kind), C[m - 1]
+    for m, kind in dy.READOUT_KIND.items():
+        B, c = dy.readout_block(F[m - 1], kind), C[m - 1]
         entry, ro = readout.summary(B, kind, c, tr.XI, tr.XO, tr.present, tr.bounds, thr, frame,
                                     X_in=tr.X27[dy.INPUT] if kind == "row" else None)
         entry["op"] = m

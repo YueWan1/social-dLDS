@@ -17,7 +17,7 @@ import json
 
 import numpy as np
 
-from dlds_release import dyadic as dy, frames, geometry as gm, paths, readout
+from dlds_release import dyadic as dy, frames, geometry as gm, nulls, paths, readout
 
 N_DOTS = 3000
 
@@ -27,26 +27,27 @@ def main():
     F, C = dy.dictionary(), dy.pooled_coefficients()
     out = dict(self_px=dy.self_px().tolist(), bends={}, headings={})
     for m in (2, 6):
-        ro = readout.readout(F[m - 1][dy.SELF, dy.SELF], "eig2", C[m - 1], tr.XI, tr.XO, tr.present, frames.THRESHOLD, frames.POSE_FRAME)
+        kind = dy.READOUT_KIND[m]
+        ro = readout.readout(dy.readout_block(F[m - 1], kind), kind, C[m - 1], tr.XI, tr.XO, tr.present, frames.THRESHOLD, frames.POSE_FRAME)
         out["xbar"] = ro["mean_input"].tolist()
         out["bends"][f"f_{m}"] = dict(op=m, sign=-1, n=ro["-"]["n"], cos=ro["-"]["cos"], pose=ro["-"]["mean"].tolist(),
                                       d_emp=ro["-"]["d_emp"].tolist(), u_row=(-ro["d_pred"]).tolist())
         print(f"f_{m}-: n {ro['-']['n']:,}, |cos| {ro['-']['cos']:.3f}")
     geo = gm.geometry()
-    near = tr.present & (C[3] == 0)
-    mount_near = np.mean(tr.labels[near] == dy.MOUNT)
+    near = dy.near(C)
     phase = near & (C[8] > 0)
     rng = np.random.default_rng(0)
-    out["headings"] = dict(op=9, sign=1, n=int(phase.sum()), mount_fold_phase=float(np.mean(tr.labels[phase] == dy.MOUNT) / mount_near),
+    out["headings"] = dict(op=9, sign=1, n=int(phase.sum()), mount_fold_phase=float(nulls.enrichment(tr.labels, phase, near)[dy.MOUNT]),
                            groups=[])
     print(f"f_9+ near: n {phase.sum():,}, mount {out['headings']['mount_fold_phase']:.2f}x the near frames")
     for g, name in enumerate(gm.GROUPS):
-        idx = np.flatnonzero(phase & (geo.group == g))
+        group = phase & (geo.group == g)
+        idx = np.flatnonzero(group)
+        folds = nulls.enrichment(tr.labels, group, near)
         cell = gm.resident_centred(geo, idx)
         dots = cell["dots"][np.sort(rng.choice(idx.size, min(N_DOTS, idx.size), replace=False))]
         e = dict(name=name, n=int(idx.size), share=idx.size / phase.sum(), position_R=cell["position_R"], heading_R=cell["heading_R"],
-                 mount_fold=float(np.mean(tr.labels[idx] == dy.MOUNT) / mount_near),
-                 label_folds=[float(np.mean(tr.labels[idx] == k) / np.mean(tr.labels[near] == k)) for k in range(4)],
+                 mount_fold=float(folds[dy.MOUNT]), label_folds=folds.tolist(),
                  resident=cell["resident"].tolist(), intruder=cell["intruder"].tolist(), dots=dots.round(1).tolist(),
                  intruder_centre=cell["dots"].mean(0).tolist())
         out["headings"]["groups"].append(e)

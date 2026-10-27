@@ -146,12 +146,11 @@ fig04() {
 # One run emits exactly the eleven placed sub-panels.
 fig05() { run figures/fig05/make_all_panels.py; }
 
+# Figure 6: the data pieces from the json of plots/statistics/F6_*.py ('reproduce.sh statistics' first; e and f need the keypoint-MoSeq
+# syllables); d and the photographs of e need the CalMS21 videos.
 fig06() {
-    run figures/fig06/panel_a_behavior_composition.py
-    run figures/fig06/panel_b_signed_selectivity.py
-    run figures/fig06/panel_c_operator_gate.py
-    run_if_available moseq_dyadic figures/fig06/panel_d_coverage_curve.py
-    run_if_available moseq_dyadic figures/fig06/panel_e_decoder_ladders.py
+    run_if_available moseq_dyadic plots/figures/F6_temporal_dynamics.py
+    run_if_available calms21_videos plots/figures/F6_video_frames.py
 }
 
 # Supplementary Figs S1-S6: each figure script draws its pieces from the json that plots/statistics wrote ('reproduce.sh

@@ -5,7 +5,7 @@ Run with `pytest tests/` or `python tests/test_conventions.py`.
 
 import numpy as np
 
-from dlds_release import features, frames, geometry, nulls, operators, readout
+from dlds_release import decoding, features, frames, geometry, nulls, operators, readout, timecourse
 
 RNG = np.random.default_rng(0)
 
@@ -68,6 +68,7 @@ def test_label_enrichment_matches_counting():
     for b in range(4):
         expected = np.mean(labels[active & reference] == b) / np.mean(labels[reference] == b)
         assert np.isclose(e[b], expected)
+    assert np.allclose(nulls.enrichment(labels, active, reference), e)  # the ratio alone agrees with the null version
 
 
 # ---- operators: reading a matrix -----------------------------------------------------------------------------------------------
@@ -130,6 +131,65 @@ def test_angles_and_page_coordinates():
     assert np.allclose(geometry.to_page(v), geometry.points_to_page(v.reshape(7, 2)))
     assert list(geometry.heading_group(np.radians([0, 90, 180, -90]))) == [0, 1, 2, 3]
 
+
+
+# ---- timecourse: bouts, pulses, events -------------------------------------------------------------------------------------------
+def test_bouts_need_length_and_a_clean_window():
+    lab = np.zeros(300, int)
+    lab[100:130] = 2  # 30 transitions
+    lab[200:210] = 2  # too short
+    pres = np.ones(300, bool)
+    assert timecourse.bouts(lab, pres, 2) == [(100, 130)]
+    pres[185] = False  # inside the +/- 2 s window of the first bout
+    assert timecourse.bouts(lab, pres, 2) == []
+
+
+def test_average_and_majority_side():
+    A = np.array([[1.0, 2.0, np.nan], [3.0, 4.0, 5.0], [5.0, 6.0, 9.0]])
+    m = timecourse.average(A)
+    assert m["mean"] == [3.0, 4.0, 7.0] and np.isclose(m["sem"][0], 2 / np.sqrt(3)) and np.isclose(m["sem"][2], np.std([5, 9], ddof=1) / np.sqrt(2))
+    bearing = np.array([0.3, 0.2, -0.1, 0.4, -0.2, -0.3])
+    assert timecourse.majority_side(bearing, 0, 4) == 1 and timecourse.majority_side(bearing, 2, 6) == -1
+    assert timecourse.majority_side(bearing, 1, 3) == 0  # a tie
+
+
+def test_gate_times():
+    c4 = -np.ones(300)
+    c4[85:150] = 0.0  # the gate closes 15 transitions before onset 100 and reopens 20 after offset 130
+    g = timecourse.gate(c4, 100, 130)
+    assert np.isclose(g["close"], -15 / 30) and np.isclose(g["reopen"], 20 / 30) and g["closed_all"]
+
+
+def test_pulses_trough_to_trough():
+    t = np.arange(200)
+    c = np.clip(np.sin(2 * np.pi * t / 18), 0, None) * 0.2  # one pulse every 0.6 s, silent half the time
+    p = timecourse.pulses(c, np.ones(200, bool))
+    assert p and all(np.isclose((b - a) / 30, 0.6) and c[pk] == c[a:b + 1].max() for a, pk, b in p)
+    ph = timecourse.landmark_phase(*p[0])
+    assert ph[0] == 0 and ph[-1] == 1 and ph[p[0][1] - p[0][0]] == 0.5
+
+
+def test_events_need_a_peak_and_the_frame_set():
+    c = np.zeros(100)
+    c[40:45] = [0.01, 0.06, 0.2, 0.05, 0.01]
+    c[70:72] = [0.02, 0.03]  # below the peak threshold
+    inside = np.ones(100, bool)
+    assert timecourse.events(c, inside, inside) == [(40, 45, 42)]
+    inside[44] = False
+    assert timecourse.events(c, inside, np.ones(100, bool)) == []
+
+
+# ---- decoding ------------------------------------------------------------------------------------------------------------------
+def test_greedy_minimum_order_and_tie_rule():
+    def ladder(per_op):
+        ev = lambda ops: (np.mean([per_op[o] for o in ops], 0), np.ones(3))
+        return decoding.greedy_minimum(ev, candidates=tuple(per_op), first=10)
+    spread = {2: np.full(3, 0.70), 3: np.array([0.45, 0.55, 0.65]), 10: np.full(3, 0.56)}  # f_10 within one s.d. of f_3
+    rungs, note = ladder(spread)
+    assert [g["op"] for g in rungs] == [10, 3, 2] and note
+    clear = {2: np.full(3, 0.70), 3: np.full(3, 0.40), 10: np.full(3, 0.56)}  # f_3 clearly lowest: no tie
+    rungs, note = ladder(clear)
+    assert [g["op"] for g in rungs] == [3, 10, 2] and note is None
 
 if __name__ == "__main__":
     tests = [(k, f) for k, f in sorted(globals().items()) if k.startswith("test_")]

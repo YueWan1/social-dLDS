@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 
-from dlds_release.paths import moseq_results, preprocessed_dir
+from dlds_release.paths import RAW_ROOT, moseq_results, preprocessed_dir
 
 
 KNOWN_ARTIFACTS = {
@@ -13,6 +13,7 @@ KNOWN_ARTIFACTS = {
     "moseq_dyadic",
     "preprocessed_res_kp",
     "preprocessed_kp_clean",
+    "calms21_videos",
 }
 
 
@@ -26,6 +27,8 @@ def available(name: str) -> bool:
             return moseq_results("single").is_file()
         if name == "moseq_dyadic":
             return moseq_results("dyadic").is_file()
+        if name == "calms21_videos":
+            return any((RAW_ROOT / "calms21" / "task1_videos_mp4" / "train").glob("mouse*_task1_annotator1.mp4"))
 
         root = preprocessed_dir()
         if name == "preprocessed_res_kp":

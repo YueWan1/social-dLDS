@@ -114,6 +114,10 @@ _PROVENANCE = {
         "not currently distributed; exact MoSeq-dependent panels require the "
         "paper results.h5 (see docs/DATA_AVAILABILITY.md)"
     ),
+    "calms21_videos": (
+        "the CalMS21 task 1 videos (CaltechDATA) unpacked as "
+        "raw_data_root/calms21/task1_videos_mp4/train/mouseNNN_task1_annotator1.mp4; only Fig 6d/e photographs need them"
+    ),
     "feature27": (
         "bash features/fetch_calms21.sh; bash reproduce.sh convert-calms21; "
         "bash reproduce.sh features-dyadic"

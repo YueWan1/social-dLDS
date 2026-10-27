@@ -76,6 +76,13 @@ def shifted_sums(X, mask, bounds, lags):
     return obs, null
 
 
+def enrichment(labels, active, reference, n_labels=4):
+    """E_b(S) = P(label = b | S and B) / P(label = b | B) for every label b (Methods, Eq. enrichment), without a null; active and
+    reference are boolean per transition"""
+    a, r = labels[active & reference], labels[reference]
+    return np.array([np.mean(a == b) / np.mean(r == b) for b in range(n_labels)])
+
+
 def label_enrichment(active, reference, labels, bounds, n_labels=4, n_shift=N_SHIFT, seed=SEED, drop=None):
     """Enrichment of each label on the reference frames where ``active`` is on, against per-session circular shifts of ``active``.
 

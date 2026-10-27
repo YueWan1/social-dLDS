@@ -17,7 +17,6 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.text import Text  # noqa: E402
 
 TEXTWIDTH_MM = 130.7
-TEXTHEIGHT_MM = 194.2
 MIN_PT = 6.5
 BASE_PT = 7.0
 MM = 1 / 25.4
@@ -69,5 +68,5 @@ def save(fig, path: Path, width_mm: float, height_mm: float) -> Path:
 def family_colour(m: int) -> str:
     """Fig 4d family colour of f_m (dyadic) for data marks (bars, boxes, frames); f_7 / f_8 in a lighter shade of their partner's
     family, unused operators grey.  Text is always black."""
-    from ..dyadic import FAMILY
+    from ..data.dyadic import FAMILY
     return {7: "#9dd3c9", 8: "#f2b48f"}.get(m) or FAMILY_COLOUR[FAMILY.get(m, "unused")]

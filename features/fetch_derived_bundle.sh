@@ -56,7 +56,7 @@ command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 1; }
 
 resolve_dest() {
     if [ -n "$DEST_OVERRIDE" ]; then echo "$DEST_OVERRIDE"; return; fi
-    PYTHONPATH="$REPO" python3 -c 'from dlds_release.paths import ROOT; print(ROOT)'
+    PYTHONPATH="$REPO" python3 -c 'from dlds_release.data.paths import ROOT; print(ROOT)'
 }
 
 DEST="$(resolve_dest)"

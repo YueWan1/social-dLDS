@@ -43,11 +43,13 @@ else:
 print()
 
 print("package modules")
-for mod in ("dlds_release.paths", "dlds_release.keypoints", "dlds_release.features", "dlds_release.dyadic",
-            "dlds_release.single", "dlds_release.frames", "dlds_release.operators", "dlds_release.readout",
-            "dlds_release.nulls", "dlds_release.geometry", "dlds_release.refits", "dlds_release.plotting",
-            "dlds_release.plotting.style", "dlds_release.plotting.panels", "dlds_release.plotting.empirical_wireframe",
-            "dlds_release.plotting.lds_topchain", "dlds_release.kpms_clip_video_frames"):
+for mod in ("dlds_release.data.paths", "dlds_release.data.keypoints", "dlds_release.data.features", "dlds_release.data.dyadic",
+            "dlds_release.data.single", "dlds_release.data.frames", "dlds_release.methods.operators", "dlds_release.methods.readout",
+            "dlds_release.methods.nulls", "dlds_release.methods.geometry", "dlds_release.methods.timecourse", "dlds_release.methods.syllables",
+            "dlds_release.methods.decoding", "dlds_release.methods.refits", "dlds_release.plotting", "dlds_release.plotting.style",
+            "dlds_release.plotting.labels", "dlds_release.plotting.panels", "dlds_release.plotting.skeleton",
+            "dlds_release.plotting.readout_pieces", "dlds_release.plotting.empirical_wireframe",
+            "dlds_release.plotting.lds_topchain", "dlds_release.plotting.kpms_clip_video_frames"):
     try:
         importlib.import_module(mod)
         print("  OK      %s" % mod)
@@ -59,7 +61,7 @@ for mod in ("dlds_release.paths", "dlds_release.keypoints", "dlds_release.featur
         ok = False
 print()
 
-from dlds_release import paths
+from dlds_release.data import paths
 print("roots")
 print("  REPO :", paths.REPO)
 print("  ROOT :", paths.ROOT, "" if paths.ROOT.exists() else " <- DOES NOT EXIST (see paths.yml)")

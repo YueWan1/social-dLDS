@@ -13,7 +13,7 @@ JULIA="${JULIA:-julia}"
 export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
 
 resolve_path() {
-    "$PYTHON" -c "from dlds_release.paths import $1; print($1)"
+    "$PYTHON" -c "from dlds_release.data.paths import $1; print($1)"
 }
 
 export SOCIAL_DLDS_ROOT="${SOCIAL_DLDS_ROOT:-$(resolve_path ROOT)}"
@@ -62,7 +62,7 @@ Usage: bash reproduce.sh <target> [target options]
   fit-loso           leave-one-session-out folds of the dyadic dictionary
   consensus          build F_30 from LOSO folds 001-030
   infer              infer the coefficients of every session for a fixed dictionary
-  statistics         recompute the statistics behind the figures (plots/statistics, then analysis/)
+  statistics         recompute the statistics behind the figures (plots/statistics)
   figures [targets]  redraw panels; targets are fig01..fig06, supp, assemble
   audit              check the drawing rules on every written piece (plots/audit_figures.py)
   test               convention tests (synthetic, seconds) and the regression of every statistic (needs the data)
@@ -137,7 +137,6 @@ case "$target" in
                 "$PYTHON" "$script"
             fi
         done
-        "$PYTHON" analysis/loso_stability.py
         ;;
     audit)
         "$PYTHON" plots/audit_figures.py "$@"

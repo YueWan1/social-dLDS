@@ -10,11 +10,11 @@ Ported from the working-tree dLDS/pyscripts/supp_operator_selection_v4.py / _v5.
 Writes out/statistics/S1/operator_selection.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, nulls, operators as op, paths
+from dlds_release.data import dyadic as dy, paths
+
+from dlds_release.methods import nulls, operators as op
 
 THR, NPERM, SEED = 0.05, 10_000, 20261021
 ROWS = list(dy.SUBSTRATE + dy.GEOMETRY + dy.SOCIAL) + [7, 8]
@@ -43,12 +43,11 @@ def main():
                          solid=[f"{r}<-{s}" for r, s in op.READ_ROWS.get(m, [])], dashed=[f"{r}<-{s}" for r, s in op.READ_DIRC.get(m, [])],
                          partner=dy.PARTNER_OF.get(m), share=obs, null_mean=mu, p=p))
         print(f"f_{m:<3} boxes {len(op.read_blocks(m))}: share {obs:.3f}, null mean {mu:.3f}, p {p:.2e}")
-    out = paths.out_dir("statistics", "S1") / "operator_selection.json"
-    out.write_text(json.dumps(dict(
+    print(f"present transitions {n_pr:,} of {n_tot:,}; gap rank 10 / rank 11 = {gap:.2f}x")
+    paths.write_statistics("S1", "operator_selection", dict(
         present_transitions=n_pr, transitions=n_tot, activation_nonzero_pct=nz.tolist(), activation_abs_gt_005_pct=th.tolist(),
         order=[int(i) + 1 for i in order], gap_rank10_rank11=gap, vmax_99pct_abs_F=float(np.percentile(np.abs(F), 99)),
-        block_pairs=[f"{r}<-{s}" for r, s in dy.BLOCK_PAIRS], nperm=NPERM, seed=SEED, profile_rows=rows), indent=1))
-    print(f"present transitions {n_pr:,} of {n_tot:,}; gap rank 10 / rank 11 = {gap:.2f}x; wrote {out}")
+        block_pairs=[f"{r}<-{s}" for r, s in dy.BLOCK_PAIRS], nperm=NPERM, seed=SEED, profile_rows=rows), indent=1)
 
 
 if __name__ == "__main__":

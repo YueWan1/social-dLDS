@@ -5,7 +5,9 @@ Run with `pytest tests/` or `python tests/test_conventions.py`.
 
 import numpy as np
 
-from dlds_release import decoding, features, frames, geometry, nulls, operators, readout, timecourse
+from dlds_release.data import features, frames
+
+from dlds_release.methods import decoding, geometry, nulls, operators, readout, timecourse
 
 RNG = np.random.default_rng(0)
 

@@ -20,11 +20,11 @@ from .features import (BLOCK_PAIRS, BLOCKS, DIRC, DIST, DIST_NAMES, DIST_ORDER, 
 
 SUBSTRATE, GEOMETRY, SOCIAL = (2, 3, 6), (4, 11, 10), (9, 15)
 PARTNER_OF = {7: 4, 8: 15}
-UNUSED = (1, 5, 12, 13, 14)
-ENGAGED = SUBSTRATE + GEOMETRY + SOCIAL + tuple(PARTNER_OF)
 # Supp. Fig. S4: the bends by the two leading eigenvectors of SELF<-SELF, the hold by the leading one, the social operators by the
 # leading left singular vector of their SELF output row (inputs SELF u DIST)
 READOUT_KIND = {2: "eig2", 3: "eig1", 6: "eig2", 9: "row", 15: "row"}
+# result_6: each geometry operator is read through one output row (inputs SELF u DIST): f_4 its DIST row, f_11 and f_10 their DIRC row
+GEOMETRY_ROWS = {4: ("DIST", DIST), 11: ("DIRC", DIRC), 10: ("DIRC", DIRC)}
 FAMILY = {**{m: "substrate" for m in SUBSTRATE}, **{m: "geometry" for m in GEOMETRY}, **{m: "social" for m in SOCIAL}}
 
 _STAMP = "M15_l1_0.4_smooth_0.15_Flr_2.0_FlrDecay_0.997_decorr_0.1_D27_iter300_snips350/infer_l1_0.4_smooth_0.15"
@@ -99,9 +99,15 @@ def features_raw(sid: int) -> np.ndarray:
 
 
 @lru_cache(maxsize=None)
+def median_px() -> np.ndarray:
+    """(27,) median over sessions of the px-per-unit factors of the state (features.pixels_per_unit), to draw normalised vectors in px."""
+    return np.median([pixels_per_unit(features_raw(s)) for s in sessions()], 0)
+
+
+@lru_cache(maxsize=None)
 def self_px() -> np.ndarray:
-    """Median over sessions of the SELF px-per-unit factors (figures draw poses in px); the dead neck-y dimension is set to 0."""
-    k = np.median([pixels_per_unit(features_raw(s))[SELF] for s in sessions()], 0)
+    """median_px of the SELF dimensions (figures draw poses in px); the dead neck-y dimension is set to 0."""
+    k = median_px()[SELF].copy()
     k[k < 1.0] = 0.0
     return k
 
@@ -134,11 +140,34 @@ def near(C: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=None)
-def intruder_bearing() -> np.ndarray:
-    """per transition, the intruder's bearing on the produced frame, atan2(DIRC y, DIRC x) of the model input (rad; + = the resident's
-    left)"""
+def intruder_position(frame: str = "next") -> np.ndarray:
+    """(N, 2) per transition, the intruder's centre in the resident's egocentric frame from the DIRC features of the model input (px;
+    x forward, y to the resident's left), on the produced frame ('next') or the input frame ('input')"""
     tr = transitions()
-    return np.concatenate([np.arctan2(*features_raw(s)[DIRC, 1:k + 1][::-1]) for s, k in zip(tr.sids, tr.n)])
+    o = 1 if frame == "next" else 0
+    return np.concatenate([features_raw(s)[DIRC, o:k + o].T for s, k in zip(tr.sids, tr.n)])
+
+
+def intruder_bearing(frame: str = "next") -> np.ndarray:
+    """per transition, the intruder's bearing atan2(y, x) of intruder_position (rad; + = the resident's left)"""
+    p = intruder_position(frame)
+    return np.arctan2(p[:, 1], p[:, 0])
+
+
+@lru_cache(maxsize=None)
+def produced_state() -> np.ndarray:
+    """(27, N) the whole normalised state on the produced frame of every transition (transitions().XO is its SELF part)"""
+    tr = transitions()
+    return np.concatenate([normalise(features_raw(s))[:, 1:k + 1] for s, k in zip(tr.sids, tr.n)], 1)
+
+
+@lru_cache(maxsize=None)
+def mean_pose_direction() -> np.ndarray:
+    """m_hat: the unit mean SELF pose of the present transitions' input frames (orients the right singular vectors of a row,
+    operators.row_svd)"""
+    tr = transitions()
+    v = tr.X27[SELF][:, tr.present].mean(1)
+    return v / np.linalg.norm(v)
 
 
 def pooled_coefficients(cs_dir=None) -> np.ndarray:

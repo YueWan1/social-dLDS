@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dlds_release.paths import RAW_ROOT, results_path
+from dlds_release.data.paths import RAW_ROOT, results_path
 
 
 DATA_DIR = RAW_ROOT / "keypoint_moseq_zenodo_15171335/open_field_2D/videos"

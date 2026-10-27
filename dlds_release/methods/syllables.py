@@ -18,7 +18,9 @@ from functools import lru_cache
 import h5py
 import numpy as np
 
-from . import dyadic as dy, nulls, paths
+from ..data import dyadic as dy, paths
+
+from . import geometry as gm, nulls
 
 USAGE_MIN = 0.005
 Z_ENRICHED = 2.0
@@ -51,7 +53,7 @@ def on_transitions():
         z, h = _read(sid)
         assert z.size >= n + 1, sid
         Z.append(z[1:n + 1])
-        W.append(np.degrees((np.diff(h[:n + 1]) + np.pi) % (2 * np.pi) - np.pi) * FPS)
+        W.append(np.degrees(gm.wrap(np.diff(h[:n + 1]))) * FPS)
     return np.concatenate(Z), np.concatenate(W)
 
 

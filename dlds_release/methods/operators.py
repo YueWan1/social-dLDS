@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .features import BLOCK_PAIRS, BLOCKS
+from ..data.features import BLOCK_PAIRS, BLOCKS
 from .geometry import unit
 
 S, D, C = "SELF", "DIST", "DIRC"
@@ -54,6 +54,19 @@ def row_svd(M, m_hat):
     if v[:14] @ m_hat < 0:
         u, v = -u, -v
     return u, S_, v
+
+
+def output_axis(B, c, X_in, valid):
+    """the leading left singular vector u_1 of B signed by what the operator does: the mean output c_t B x_t over the positive phase's
+    valid frames projects positive on it (the prediction of a DIRC row, Fig 5c, d; the bearing axes of f_11 and f_10, Fig 5b)"""
+    u = np.linalg.svd(B)[0][:, 0]
+    m = valid & (c > 0)
+    return u if (c[m] * (B @ X_in[:, m])).mean(1) @ u >= 0 else -u
+
+
+def scalar_inputs(v, X_in):
+    """z = v_s . x^SELF and s = v_d . x^DIST for every frame (X_in: SELF u DIST rows), the two scalars a geometry row reads (result_6)"""
+    return v[:14] @ X_in[:14], v[14:] @ X_in[14:25]
 
 
 def output_share(B, c, X_in, valid, thr=0.0):

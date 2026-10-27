@@ -13,11 +13,11 @@ Ported from figure 5/panels_v2/make_fig5_skeletons_unified.py (substrate_f{2,6}_
 with the present mask on the input frame only).  Writes out/statistics/S6/negative_bends_f9_headings.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, frames, geometry as gm, nulls, paths, readout
+from dlds_release.data import dyadic as dy, frames, paths
+
+from dlds_release.methods import geometry as gm, nulls, readout
 
 N_DOTS = 3000
 
@@ -53,9 +53,7 @@ def main():
         out["headings"]["groups"].append(e)
         print(f"   {name:<13} n {e['n']:>6,} ({e['share']:.3f}); position R {e['position_R']:.2f}, heading R {e['heading_R']:.2f}; "
               + ", ".join(f"{dy.LABELS[k]} {e['label_folds'][k]:.2f}x" for k in range(4)) + " near")
-    path = paths.out_dir("statistics", "S6") / "negative_bends_f9_headings.json"
-    path.write_text(json.dumps(out))
-    print("wrote", path)
+    paths.write_statistics("S6", "negative_bends_f9_headings", out)
 
 
 if __name__ == "__main__":

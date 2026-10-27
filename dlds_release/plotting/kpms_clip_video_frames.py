@@ -34,7 +34,7 @@ import numpy as np
 import cv2
 from PIL import Image, ImageDraw
 
-from dlds_release.paths import RAW_ROOT, REPO, RESULTS_ROOT
+from dlds_release.data.paths import RAW_ROOT, REPO, RESULTS_ROOT
 from dlds_release.plotting import load_font
 
 # The cleaning rule applied here MUST be the one the fit actually saw, so the

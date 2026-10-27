@@ -26,13 +26,13 @@ Replaces the working-tree make_supp_dyadic_readout_v5.py (|c| > 0.05, input fram
 DIRC<-DIST level-form panel d, deleted by the user 2026-10-26).  Writes out/statistics/S4/dyadic_readout.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, frames, nulls, operators as op, paths, readout
-from dlds_release.geometry import to_page, unit
-from dlds_release.features import SELF_PARTS
+from dlds_release.data import dyadic as dy, frames, paths
+
+from dlds_release.methods import nulls, operators as op, readout
+from dlds_release.methods.geometry import to_page, unit
+from dlds_release.data.features import SELF_PARTS
 
 def main():
     tr = dy.transitions()
@@ -66,10 +66,8 @@ def main():
             print(f"  f_{m}{tag}: neck {r['pivot_px']:.1f} px of largest {r['largest_px']:.1f} px ({SELF_PARTS[r['largest']]}); rotation about the "
                   f"neck R2 {r['r2_pivot']:.2f} ({r['angle_deg']:+.1f} deg, + = toward the left); free pivot R2 {r['r2_free']:.2f}")
         res[f"f_{m}"] = entry
-    out = paths.out_dir("statistics", "S4") / "dyadic_readout.json"
-    out.write_text(json.dumps(dict(threshold=thr, frame=frame, n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_frames=frames.MIN_FRAMES,
-                                   max_frac=frames.MAX_FRAC, operators=res)))
-    print("wrote", out)
+    paths.write_statistics("S4", "dyadic_readout", dict(threshold=thr, frame=frame, n_shift=nulls.N_SHIFT, seed=nulls.SEED,
+                                                     min_frames=frames.MIN_FRAMES, max_frac=frames.MAX_FRAC, operators=res))
 
 
 if __name__ == "__main__":

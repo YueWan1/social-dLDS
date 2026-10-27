@@ -11,11 +11,11 @@ make_supp_single_geometry_dyadic_style.py (user 2026-10-26: per-phase statistic 
 1,000 replicates, exact non-zero).  Writes out/statistics/S3/single_readout.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import frames, nulls, paths, readout, single as sm
+from dlds_release.data import frames, paths, single as sm
+
+from dlds_release.methods import nulls, readout
 
 
 def main():
@@ -34,10 +34,9 @@ def main():
               + "; ".join(f"{k} angle {v['angle_deg']:.1f} in plane {v['in_plane']:.2f} |d| {v['norm']:.3f}" for k, v in pl["phases"].items())
               + f"; r(|c|, |proj|) {pl['corr_absc_absproj']:.2f}")
         res[f"f_{op}"] = entry
-    out = paths.out_dir("statistics", "S3") / "single_readout.json"
-    out.write_text(json.dumps(dict(threshold=frames.THRESHOLD, frame=frames.POSE_FRAME, n_shift=nulls.N_SHIFT, seed=nulls.SEED,
-                                   min_frames=frames.MIN_FRAMES, max_frac=frames.MAX_FRAC, operators=res)))
-    print("wrote", out)
+    paths.write_statistics("S3", "single_readout", dict(threshold=frames.THRESHOLD, frame=frames.POSE_FRAME, n_shift=nulls.N_SHIFT,
+                                                     seed=nulls.SEED, min_frames=frames.MIN_FRAMES, max_frac=frames.MAX_FRAC,
+                                                     operators=res))
 
 
 if __name__ == "__main__":

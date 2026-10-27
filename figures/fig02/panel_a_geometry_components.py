@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from dlds_release.paths import feature16_dir, out_dir, single_fit_dir
+from dlds_release.data.paths import feature16_dir, out_dir, single_fit_dir
 
 
 plt.rcParams.update(

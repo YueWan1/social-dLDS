@@ -69,9 +69,9 @@ published dLDS outputs. It affects the following exact-paper tasks:
 
 | Missing input | Affected tasks |
 | --- | --- |
-| Single-mouse `results.h5` | Figure 1c/e/f, Figure 2b, Figure 3, and Supplementary Figures S2–S3 |
-| Dyadic `results.h5` | Figure 4b, Figure 6e/f (`plots/statistics/F6_syllables.py`, `F6_decoding.py`), and Supplementary Figure S9 |
-| Cleaned CalMS21 keypoints | `analysis/f9_foreshortening.py` and Figure 4b |
+| Single-mouse `results.h5` | Figure 1c/e/f, Figure 2b and Figure 3 |
+| Dyadic `results.h5` | Figure 4b and Figure 6e/f (`plots/statistics/F6_syllables.py`, `F6_decoding.py`) |
+| Cleaned CalMS21 keypoints | Figure 4b |
 
 `reproduce.sh` and `run_figures.sh` report these tasks as `SKIP` when the
 optional inputs are absent and continue with the remaining analyses and panels.

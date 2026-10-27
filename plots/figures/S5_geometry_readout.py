@@ -10,11 +10,9 @@ The read-out blocks (rank one, result_6:12) are no longer drawn (user 2026-10-27
 Reads out/statistics/S5/geometry_readout.json (plots/statistics/S5_geometry_readout.py).  Writes out/figures/S5/.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, paths
 from dlds_release.plotting import labels as lb, panels as pn, readout_pieces as rp, skeleton as sk, style
 
 OPS = [("f_4", 4), ("f_11", 11), ("f_10", 10)]
@@ -144,7 +142,7 @@ def piece_d(st, out):
 
 
 def main():
-    st = json.loads((paths.out_dir("statistics", "S5") / "geometry_readout.json").read_text())
+    st = paths.read_statistics("S5", "geometry_readout")
     out = paths.out_dir("figures", "S5")
     piece_ab(st, out)
     piece_c(st, out)

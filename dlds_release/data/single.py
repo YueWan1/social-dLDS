@@ -13,7 +13,7 @@ from functools import lru_cache
 import numpy as np
 
 from . import frames, paths
-from .features import normalise, pixels_per_unit
+from .features import normalise
 
 FORWARD_HOLD, STRONG_TURN, WEAK_TURN = 14, 2, 6
 OPERATORS = (FORWARD_HOLD, STRONG_TURN, WEAK_TURN)
@@ -61,8 +61,3 @@ def transitions():
 def pooled_coefficients() -> np.ndarray:
     return np.concatenate([coefficients(s) for s in sessions()], 1)
 
-
-@lru_cache(maxsize=None)
-def pose_px() -> np.ndarray:
-    """median over sessions of the px-per-unit factors of the 16 pose dimensions"""
-    return np.median([pixels_per_unit(features_raw(s)) for s in sessions()], 0)

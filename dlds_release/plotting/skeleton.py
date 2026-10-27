@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..features import SELF_PARTS as PARTS
-from ..geometry import points_to_page, to_page  # noqa: F401  (page coordinates, re-exported for the figure scripts)
+from ..data.features import SELF_PARTS as PARTS
+from ..methods.geometry import points_to_page, to_page  # noqa: F401  (page coordinates, re-exported for the figure scripts)
 
 BONES = (("neck", "nose"), ("neck", "l_ear"), ("neck", "r_ear"), ("neck", "l_hip"), ("neck", "r_hip"), ("l_hip", "tail"), ("r_hip", "tail"))
 RESIDENT, EMPIRICAL, PREDICTED, MEAN_POSE = "#3b6ea8", "#d62728", "#1b9e77", "#9a9a9a"

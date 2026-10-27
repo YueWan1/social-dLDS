@@ -13,13 +13,12 @@ annotation frames; the event list gives the produced frame t + 1 of the peak tra
 --events S:F,S:F picks d's two events (default DEFAULT_EVENTS).  Reads out/statistics/F6/pulses_events.json.  Writes out/figures/F6/.
 """
 
-import json
 import sys
 
 import cv2
 import numpy as np
 
-from dlds_release import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, paths
 from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
 
 DEFAULT_EVENTS = ((34, 76), (2, 18115))
@@ -127,7 +126,7 @@ def photos(path, W=22.0, H=47.0, centre=25.0):
 
 
 def main():
-    ev = json.loads((paths.out_dir("statistics", "F6") / "pulses_events.json").read_text())["events"]["list"]
+    ev = paths.read_statistics("F6", "pulses_events")["events"]["list"]
     pick = DEFAULT_EVENTS
     if "--events" in sys.argv:
         pick = tuple(tuple(int(v) for v in e.split(":")) for e in sys.argv[sys.argv.index("--events") + 1].split(","))

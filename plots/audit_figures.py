@@ -13,7 +13,7 @@ import sys
 
 import fitz
 
-from dlds_release import paths
+from dlds_release.data import paths
 from dlds_release.plotting import panels as pn
 
 MM = 25.4 / 72

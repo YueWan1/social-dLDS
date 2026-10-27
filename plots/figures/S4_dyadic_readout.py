@@ -11,9 +11,7 @@
 Reads out/statistics/S4/dyadic_readout.json (plots/statistics/S4_dyadic_readout.py).  Writes out/figures/S4/.
 """
 
-import json
-
-from dlds_release import paths
+from dlds_release.data import paths
 from dlds_release.plotting import panels as pn, readout_pieces as rp
 
 OPS = [("f_2", 2), ("f_3", 3), ("f_6", 6), ("f_9", 9), ("f_15", 15)]
@@ -21,7 +19,7 @@ COLS = rp.Columns(x0=9.5, size=19.5, gap=5.6)
 
 
 def main():
-    st = json.loads((paths.out_dir("statistics", "S4") / "dyadic_readout.json").read_text())
+    st = paths.read_statistics("S4", "dyadic_readout")
     out = paths.out_dir("figures", "S4")
     rp.spectra(st["operators"], OPS, COLS, out / "S4a.pdf", "a", "spectrum of the read-out block")
     rp.planes(st["operators"], OPS, COLS, out / "S4b.pdf", "b", "active frames in the leading plane", H=47.0, y=17.0, key_x=37.0)

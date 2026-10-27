@@ -19,7 +19,9 @@ import json
 
 import numpy as np
 
-from dlds_release import decoding as dec, dyadic as dy, paths, syllables as syl
+from dlds_release.data import dyadic as dy, paths
+
+from dlds_release.methods import decoding as dec, syllables as syl
 
 N_PAIRED, PAIRED_SEED = 10000, 20261022
 BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
@@ -94,9 +96,7 @@ def main():
                   f"sessions higher {d['sessions_higher']:.0%}")
         for d in claims["steps"]:
             print(f"    +f{d['op']:<3} {d['diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]")
-    path = out_dir / "decoding.json"
-    path.write_text(json.dumps(out))
-    print("wrote", path)
+    paths.write_statistics("F6", "decoding", out)
 
 
 if __name__ == "__main__":

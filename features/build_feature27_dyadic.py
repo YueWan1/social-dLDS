@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-from dlds_release.keypoints import BAD_FRAME_FRACTION, CONF_THRESHOLD, qc_confidence, smooth_keypoints_simple  # shared with the figures
-from dlds_release.paths import RAW_ROOT, results_path
+from dlds_release.data.keypoints import BAD_FRAME_FRACTION, CONF_THRESHOLD, qc_confidence, smooth_keypoints_simple  # shared with the figures
+from dlds_release.data.paths import RAW_ROOT, results_path
 
 
 PARTS = (

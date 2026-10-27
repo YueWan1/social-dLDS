@@ -29,8 +29,8 @@ from matplotlib.collections import LineCollection
 from matplotlib.patches import Rectangle, ConnectionPatch
 from matplotlib.transforms import Bbox
 
-from dlds_release import kpms_clip_video_frames as kcv
-from dlds_release.paths import moseq_results, out_dir
+from dlds_release.plotting import kpms_clip_video_frames as kcv
+from dlds_release.data.paths import moseq_results, out_dir
 from keypoint_moseq.util import inverse_rigid_transform, filter_centroids_headings, np_io
 
 KPMS = moseq_results("single")

@@ -15,11 +15,11 @@ Ported from figure 5/panels_v2/make_fig56_onset_offset_raw_present.py (--minus-m
 (--c4 --present) and pyscripts/diag_gate_three_behaviours_present.py.  Writes out/statistics/F6/bouts.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, paths, timecourse as tc
+from dlds_release.data import dyadic as dy, paths
+
+from dlds_release.methods import timecourse as tc
 
 HALF_E = 30  # investigation windows +/- 1 s
 
@@ -98,9 +98,7 @@ def main():
         print(f"   gate: closed in bout {res['gate']['closed_share']:.3f}, closed throughout {res['gate']['closed_all']:.2f}, "
               f"reopenings {res['gate']['reopenings_per_s']:.3f}/s")
         out["behaviours"][name] = res
-    path = paths.out_dir("statistics", "F6") / "bouts.json"
-    path.write_text(json.dumps(out))
-    print("wrote", path)
+    paths.write_statistics("F6", "bouts", out)
 
 
 if __name__ == "__main__":

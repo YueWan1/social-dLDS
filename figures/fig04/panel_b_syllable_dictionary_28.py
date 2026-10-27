@@ -14,7 +14,7 @@ from matplotlib.collections import LineCollection
 # same code the baseline was fitted with.  Needs the optional `moseq` extra.
 from keypoint_moseq.util import get_typical_trajectories
 
-from dlds_release.paths import moseq_results, out_dir, preprocessed_dir
+from dlds_release.data.paths import moseq_results, out_dir, preprocessed_dir
 
 KPMS = moseq_results("dyadic")
 PRE_DIR = preprocessed_dir()

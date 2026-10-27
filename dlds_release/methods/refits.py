@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import dyadic as dy, nulls
+from ..data import dyadic as dy
+
+from . import nulls
 from .geometry import line_distance_deg, wrap_deg
 
 P_FLOOR, MIN_NEAR, OTHER_P = 1 / 1001, 500, 0.01

@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from dlds_release.paths import moseq_results, out_dir
+from dlds_release.data.paths import moseq_results, out_dir
 
 
 KPMS = moseq_results("single")

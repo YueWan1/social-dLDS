@@ -9,9 +9,7 @@ The recurrence counts over the 14 re-fits (forward hold, bend, gate, compass, at
 out/statistics/S2/dictionary_robustness.json ("counts").  Writes out/figures/S2/.
 """
 
-import json
-
-from dlds_release import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, paths
 from dlds_release.plotting import labels as lb, panels as pn, style
 
 F30 = r"$\bar{\mathbf{F}}_{30}$"
@@ -46,7 +44,7 @@ def piece(st, behaviour, letter, heading, out, name):
 
 
 def main():
-    st = json.loads((paths.out_dir("statistics", "S2") / "dictionary_robustness.json").read_text())
+    st = paths.read_statistics("S2", "dictionary_robustness")
     out = paths.out_dir("figures", "S2")
     piece(st, "attack", "a", f"attack-specific phase of {F30} and of four re-fitted dictionaries", out, "S2a.pdf")
     piece(st, "mount", "b", "mount-specific phase of the same dictionaries", out, "S2b.pdf")

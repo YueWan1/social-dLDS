@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from dlds_release.paths import RESULTS_ROOT, out_dir, require
+from dlds_release.data.paths import RESULTS_ROOT, out_dir, require
 
 
 VIDEO = RESULTS_ROOT / (

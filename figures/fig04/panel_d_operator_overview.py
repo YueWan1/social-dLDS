@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import numpy as np
 
-from dlds_release.paths import dyadic_dictionary, out_dir
+from dlds_release.data.paths import dyadic_dictionary, out_dir
 
 
 DATA = dyadic_dictionary()

@@ -21,7 +21,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from . import dyadic as dy
+from ..data import dyadic as dy
 
 ELIGIBLE = {dy.ATTACK: 0.005, dy.MOUNT: 0.01, dy.INVESTIGATION: 0.02}
 CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the seven analysed operators and f_10 (f_7 is not a candidate, user 2026-10-14)

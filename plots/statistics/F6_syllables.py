@@ -15,12 +15,12 @@ diag_speed_syllables_ops_present.py and the coverage count of the August release
 """
 # requires: moseq_dyadic
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, geometry as gm, nulls, paths, syllables as syl, timecourse as tc
-from dlds_release.decoding import CANDIDATES
+from dlds_release.data import dyadic as dy, paths
+
+from dlds_release.methods import geometry as gm, nulls, syllables as syl, timecourse as tc
+from dlds_release.methods.decoding import CANDIDATES
 
 HALF_E = 30  # +/- 1 s, as Fig 6e top
 BIN = 3  # 0.1 s
@@ -86,9 +86,7 @@ def main():
                         syllables=[dict(syllable=s, mean=v) for v, s in sy], phases=[dict(phase=n, mean=v) for v, n in ph])
     print("fastest syllables: " + ", ".join(f"s{s} {v:.0f}" for v, s in sy[:4]) + "; fastest phases: "
           + ", ".join(f"f{n} {v:.0f}" for v, n in ph[:3]))
-    path = paths.out_dir("statistics", "F6") / "syllables.json"
-    path.write_text(json.dumps(out))
-    print("wrote", path)
+    paths.write_statistics("F6", "syllables", out)
 
 
 if __name__ == "__main__":

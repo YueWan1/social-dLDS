@@ -32,4 +32,4 @@ moseq = [
 ]
 
 [tool.setuptools]
-packages = ["dlds_release"]
+packages = ["dlds_release", "dlds_release.data", "dlds_release.methods", "dlds_release.plotting"]

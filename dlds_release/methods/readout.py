@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import nulls
-from .frames import MAX_FRAC, MIN_FRAMES
+from ..data.frames import MAX_FRAC, MIN_FRAMES
 from .geometry import unit
 from .operators import leading_directions, output_share
 

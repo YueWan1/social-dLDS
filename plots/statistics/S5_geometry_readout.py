@@ -22,14 +22,13 @@ the input frame as everywhere else (the old script used t + 1); the null uses nu
 whole series, then the present mask applied).  Writes out/statistics/S5/geometry_readout.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, nulls, operators as op, paths
-from dlds_release.geometry import line_angle, unit
+from dlds_release.data import dyadic as dy, paths
 
-OPERATORS = {4: ("DIST", dy.DIST), 11: ("DIRC", dy.DIRC), 10: ("DIRC", dy.DIRC)}
+from dlds_release.methods import nulls, operators as op
+from dlds_release.methods.geometry import angle_deg, line_angle
+
 N_BINS, GRID = 8, 70
 
 
@@ -37,11 +36,11 @@ def main():
     tr = dy.transitions()
     F, C = dy.dictionary(), dy.pooled_coefficients()
     X = tr.X27
-    XO = np.concatenate([dy.normalise(dy.features_raw(s))[:, 1:k + 1] for s, k in zip(tr.sids, tr.n)], 1)  # produced frame, all 27
-    m_hat = unit(X[dy.SELF][:, tr.present].mean(1))
+    XO = dy.produced_state()
+    m_hat = dy.mean_pose_direction()
     one = np.ones(11) / np.sqrt(11)
     res = {}
-    for m, (rows_name, rows) in OPERATORS.items():
+    for m, (rows_name, rows) in dy.GEOMETRY_ROWS.items():
         M = F[m - 1][rows, dy.INPUT]
         u, S, v = op.row_svd(M, m_hat)
         c = C[m - 1]
@@ -52,7 +51,7 @@ def main():
             e["angle_u_uniform"] = line_angle(u, one)
             e["u_dot_one_sign"] = float(np.sign(u @ one))
         else:
-            e["u_angle_deg"] = float(np.degrees(np.arctan2(u[1], u[0])))  # x = forward, y = left
+            e["u_angle_deg"] = float(angle_deg(u))
         sg = S[0] * (v @ X[dy.INPUT])
         y = u @ XO[rows]
         rs, med, pooled, W, Y = op.level_form(c, sg, y, tr.present, tr.bounds)
@@ -92,11 +91,9 @@ def main():
           + ", ".join(f"{dy.LABELS[k]} {gate['label_near'][k]:.3f}" for k in range(4)))
     for i, b in enumerate(gate["bins"]):
         print(f"   bin {i}: n {b['n']:,} social {b['social']:.3f} median separation {b['median_separation']:.0f} px")
-    out = paths.out_dir("statistics", "S5") / "geometry_readout.json"
-    out.write_text(json.dumps(dict(n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_session=op.MIN_SESSION, mean_pose=X[dy.SELF][:, PR].mean(1).tolist(),
-                                   self_px=dy.self_px().tolist(), dist_order=list(dy.DIST_ORDER), dist_names=list(dy.DIST_NAMES),
-                                   operators=res, gate=gate)))
-    print("wrote", out)
+    paths.write_statistics("S5", "geometry_readout", dict(
+        n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_session=op.MIN_SESSION, mean_pose=X[dy.SELF][:, PR].mean(1).tolist(),
+        self_px=dy.self_px().tolist(), dist_order=list(dy.DIST_ORDER), dist_names=list(dy.DIST_NAMES), operators=res, gate=gate))
 
 
 if __name__ == "__main__":

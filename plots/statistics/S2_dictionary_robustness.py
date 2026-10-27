@@ -5,7 +5,7 @@ Dictionaries: the published F_30 and the 14 re-fits of dyadic.REFITS (two on all
 same hyperparameters; seeds 6, 12, 13 and 16 diverged).  No dictionary is matched to F_30: each function is looked for in every
 dictionary by the criteria below, and F_30's own values only calibrate the bend threshold.
 
-The functions and their criteria are in dlds_release/refits.py (Methods, Re-fitted dictionaries).  OTHER_P = 0.01 for attack and
+The functions and their criteria are in dlds_release/methods/refits.py (Methods, Re-fitted dictionaries).  OTHER_P = 0.01 for attack and
 mount (user 2026-10-26: at 0.05 F_30's own f_15+ fails through a 1.17-fold 'other' enrichment, p = 0.035).
 
 Panels a, b (attack) and c, d (mount): F_30's f_15+ and f_9+, and four of the re-fits in which both units recur (the four whose
@@ -15,9 +15,9 @@ Ported from the working-tree dLDS/pyscripts/diag_functional_recurrence.py (+ dia
 diag_mount_refits_present.py) and supp_dictionary_robustness.py.  Writes out/statistics/S2/dictionary_robustness.json.
 """
 
-import json
+from dlds_release.data import dyadic as dy, frames, paths
 
-from dlds_release import dyadic as dy, frames, paths, readout, refits
+from dlds_release.methods import readout, refits
 
 I15, I9 = 14, 8  # F_30's attack- and mount-specific slots (f_15, f_9)
 
@@ -73,12 +73,11 @@ def main():
     counts["both"] = len(cand)
     print("counts over the 14 re-fits:", counts)
     print("drawn:", [(c["kind"], c["seed"]) for c in cells[1:]])
-    out = paths.out_dir("statistics", "S2") / "dictionary_robustness.json"
-    out.write_text(json.dumps(dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=rows,
-                                   investigation_max_refits=max((r["detail"]["investigation_max"] for r in re_), key=lambda x: x["enrichment"]),
-                                   both_units=[[c["kind"], c["seed"], sc] for sc, c in cand], cells=cells,
-                                   xbar=tr.XI[:, tr.present].mean(1).tolist()), indent=1, default=float))
-    print("wrote", out)
+    paths.write_statistics("S2", "dictionary_robustness", dict(
+        bend_threshold_px=list(lat_thr), counts=counts, recurrence=rows,
+        investigation_max_refits=max((r["detail"]["investigation_max"] for r in re_), key=lambda x: x["enrichment"]),
+        both_units=[[c["kind"], c["seed"], sc] for sc, c in cand], cells=cells, xbar=tr.XI[:, tr.present].mean(1).tolist()),
+        indent=1, default=float)
 
 
 if __name__ == "__main__":

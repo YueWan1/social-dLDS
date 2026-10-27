@@ -9,6 +9,7 @@ labels.py.  All text is black; colour is kept for data
   readout_cells / readout_box    pose read-outs in px (mean pose, measured deviation, SELF-row prediction) and one common box
   draw_readout                   one read-out cell: mean pose dashed grey, resident pose, prediction (green), measurement (red)
   despine                        remove the top and right frame lines of a plot
+  two_animal_cell                the two animals in the resident's frame: dots, intruder shape(s), mean shape, resident, deviation
   histogram / null_histogram     values on a fixed range with one marked value and a label; a null with the observed value
   eigenvalues / singular_values  the spectrum of a read-out block (eigenvalues in the complex plane / singular values as bars), the
                                  values the reading uses in green
@@ -35,6 +36,12 @@ def despine(ax, sides=("top", "right")):
     """remove these frame lines of a plot (by default the top and the right one)"""
     for side in sides:
         ax.spines[side].set_visible(False)
+
+
+def tidy(ax):
+    """a data plot's frame: no top and right lines, short ticks"""
+    despine(ax)
+    ax.tick_params(length=2, pad=1.5)
 
 
 def letter(fig, W, H, x, y, s):
@@ -103,6 +110,25 @@ def draw_readout(ax, c, mean_xy, box):
     sk.draw_pose(ax, c["_pose"])
     sk.draw_arrows(ax, c["_pose"], c["_pred"], sk.PREDICTED, lw=1.0)
     sk.draw_arrows(ax, c["_pose"], c["_emp"], sk.EMPIRICAL, lw=0.75)
+
+
+def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mean_shape=None):
+    """two animals in the resident's frame (page px; Supp. Fig. S6c, Fig 5e, f): the other animal's centre on each frame as light dots,
+    the intruders' mean shapes [(shape, colour, dashed), ...], the mean shape over all frames (grey, dashed), the resident (blue) and its
+    deviation from the mean shape as red arrows (x skeleton.ARROW_GAIN).  lim = (xmin, xmax, ymin, ymax) shared by the cells of a figure"""
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_xlim(lim[0], lim[1])
+    ax.set_ylim(lim[2], lim[3])
+    ax.set_axis_off()
+    if dots is not None:
+        ax.scatter(dots[:, 0], dots[:, 1], s=0.8, color=sk.INTRUDER_DOT, alpha=0.35, linewidths=0, rasterized=True, zorder=0)
+    for shape, colour, dashed in intruders:
+        sk.draw_pose(ax, shape, colour=colour, lw=1.0, dashed=dashed, dots=not dashed, zorder=2)
+    if mean_shape is not None:
+        sk.draw_pose(ax, mean_shape, colour=sk.MEAN_POSE, lw=0.5, dashed=True, dots=False, zorder=1)
+    sk.draw_pose(ax, resident, colour=sk.RESIDENT, lw=1.0, zorder=3)
+    if deviation is not None:
+        sk.draw_arrows(ax, resident, deviation, sk.EMPIRICAL, lw=0.75)
 
 
 def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(0, 0.5, 1), line_colour=sk.EMPIRICAL,

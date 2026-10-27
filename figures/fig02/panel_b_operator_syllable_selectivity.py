@@ -17,8 +17,8 @@ SYL_CMAP_NAME = "viridis"
 
 # Syllables 0, 90, and 21 also appear in Figure 1e-f.
 FIG1_EXAMPLES = {0, 90, 21}
-from dlds_release import kpms_clip_video_frames as kcv
-from dlds_release.paths import moseq_results, single_fit_dir
+from dlds_release.plotting import kpms_clip_video_frames as kcv
+from dlds_release.data.paths import moseq_results, single_fit_dir
 
 RUN = single_fit_dir()
 KPMS = moseq_results("single")

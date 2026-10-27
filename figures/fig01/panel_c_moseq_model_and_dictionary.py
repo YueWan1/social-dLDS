@@ -17,9 +17,9 @@ from matplotlib.collections import LineCollection
 from scipy.cluster.hierarchy import linkage, leaves_list
 from scipy.spatial.distance import pdist
 
-from dlds_release import kpms_clip_video_frames as kcv
+from dlds_release.plotting import kpms_clip_video_frames as kcv
 from dlds_release.plotting.lds_topchain import INFER_DY, R_INFER, draw_top_chain
-from dlds_release.paths import DERIVED, moseq_results, out_dir, require
+from dlds_release.data.paths import DERIVED, moseq_results, out_dir, require
 from keypoint_moseq.util import get_typical_trajectories
 
 KPMS = moseq_results("single")

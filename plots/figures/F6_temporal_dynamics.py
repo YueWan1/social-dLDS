@@ -20,25 +20,19 @@ them when present.  Reads out/statistics/F6/{bouts,pulses_events,syllables,decod
 which need the keypoint-MoSeq results, are missing).  Writes out/figures/F6/.
 """
 
-import json
-
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
 
-from dlds_release import paths
+from dlds_release.data import paths
 from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
 
 COL = dict(c9="#2c8c3c", c15="#d62728", a4=style.OPERATOR_COLOUR[4], c2="#8c6bb1", c6="#1b9e77", fold="#d62728", neck="#f39c12",
            tail="#7d3c98", chase=sk.RESIDENT, flee=sk.INTRUDER, ops="#16365c", all8="#c55a11", syl="#6f6f6f", other="#b5b8bc")
 GREY = "#4a4f55"
 ZERO = dict(color="#9298a0", lw=0.5, ls=":", zorder=1)
-
-
-def tidy(ax):
-    pn.despine(ax)
-    ax.tick_params(length=2, pad=1.5)
+PEAK = dict(color="#777777", lw=0.6, ls=(0, (3, 2)), zorder=0)  # the aligning moment (pulse or event peak), dashed
 
 
 def time_ticks(ax, ticks, event, outer=True):
@@ -80,7 +74,7 @@ def onset_offset(st, beh, m, letter, path, W=64.0, H=27.0):
         ax.set_xlim(x[0], x[-1] + 1 / st["fps"])
         ax.set_ylim(*ylim)
         time_ticks(ax, [-2, 0, 2], event)
-        tidy(ax)
+        pn.tidy(ax)
         rx = ax.twinx()
         band(rx, x, b[key]["a4"], COL["a4"], alpha=0.18)
         rx.set_ylim(-top4 * abs(ylim[0]) / ylim[1], top4)
@@ -110,7 +104,7 @@ def piece_b_top(pe, path, W=66.7, H=27.0):
     ax.set_ylim(-0.005, max(e["c9"]) * 1.1)
     ax.set_ylabel(lb.coef(9), labelpad=1)
     ax.set_xlabel("time in the bout (s)", labelpad=1)
-    tidy(ax)
+    pn.tidy(ax)
     rx = ax.twinx()
     rx.plot(t, e["fold"], color=GREY, lw=0.7, alpha=0.9, zorder=3)
     rx.set_ylabel(f"pose along {lb.vec('u', 9)}", rotation=270, labelpad=8)
@@ -137,21 +131,21 @@ def piece_b_bottom(pe, path, W=66.7, H=26.0):
     pn.heading(fig, W, H, W / 2 + 2.0, H - 0.4, f"{q['n']} {lb.coef(9)} pulses on the near frames")
     ax = pn.axes_mm(fig, W, H, 9.0, 6.5, 22.0, H - 11.0)
     band(ax, ph, q["fold"], COL["fold"], alpha=0.3)
-    ax.axvline(q["peak_phase"], color="#777777", lw=0.6, ls=(0, (3, 2)), zorder=0)
+    ax.axvline(q["peak_phase"], **PEAK)
     ax.set_ylabel(f"pose along {lb.vec('u', 9)}", labelpad=1)
     phase_ticks(ax, q["peak_phase"])
-    tidy(ax)
+    pn.tidy(ax)
     bx = pn.axes_mm(fig, W, H, 43.0, 6.5, 22.0, H - 11.0)
     for k in ("neck", "tail"):
         band(bx, ph, q[k], COL[k], alpha=0.3)
     bx.axhline(0, **ZERO)
-    bx.axvline(q["peak_phase"], color="#777777", lw=0.6, ls=(0, (3, 2)), zorder=0)
+    bx.axvline(q["peak_phase"], **PEAK)
     bx.set_ylabel("shift (px)", labelpad=1)
     lo = min(np.subtract(q["neck"]["mean"], q["neck"]["sem"]))
     hi = max(np.add(q["tail"]["mean"], q["tail"]["sem"]))
     bx.set_ylim(lo - 1.0, hi + 0.8 * (hi - lo))  # room for the legend above the curves
     phase_ticks(bx, q["peak_phase"])
-    tidy(bx)
+    pn.tidy(bx)
     bx.legend([Line2D([], [], color=COL["neck"], lw=1.1), Line2D([], [], color=COL["tail"], lw=1.1)], ["neck", "tail base"],
               loc="upper left", frameon=False, handlelength=1.2, handletextpad=0.4, borderaxespad=0.1, labelspacing=0.2)
     style.save(fig, path, W, H)
@@ -165,7 +159,7 @@ def piece_c_bottom(pe, path, W=64.0, H=29.0):
     pn.heading(fig, W, H, 10.5 + 45.0 / 2, H - 0.4, f"{ev['n']} {lb.phase(15, '+')} events in attack bouts")
     for k in ("chase", "flee"):
         band(ax, lag, ev[k], COL[k], alpha=0.25)
-    ax.axvline(0, color="#777777", lw=0.6, ls=(0, (3, 2)), zorder=0)
+    ax.axvline(0, **PEAK)
     ax.axvline(ev["cross_s"], color=GREY, lw=0.6, ls=":", zorder=0)
     ax.set_xlim(lag[0], lag[-1])
     ax.set_ylim(0, 560)
@@ -176,7 +170,7 @@ def piece_c_bottom(pe, path, W=64.0, H=29.0):
     ax.get_xticklabels()[-1].set_ha("right")
     ax.set_ylabel("speed (px/s)", labelpad=1)
     ax.set_xlabel(f"time from the {lb.coef(15)} peak", labelpad=1)
-    tidy(ax)
+    pn.tidy(ax)
     ax.legend([Line2D([], [], color=COL["chase"], lw=1.1), Line2D([], [], color=COL["flee"], lw=1.1)],
               ["resident (chasing)", "intruder (fleeing)"], loc="upper left", frameon=False,
               handlelength=1.2, handletextpad=0.4, borderaxespad=0.1, labelspacing=0.2)
@@ -222,7 +216,7 @@ def piece_e(st, sy, path, W=style.TEXTWIDTH_MM, H=47.0):
             ax.set_yticks([-0.05, 0, 0.05])
             ax.set_xticks([-1, 0, 1])
             ax.tick_params(labelbottom=False)
-            tidy(ax)
+            pn.tidy(ax)
             rx = ax.twinx()
             band(rx, x, e[key]["a4"], COL["a4"], alpha=0.18)
             rx.set_ylim(-a4_top * abs(top_lim[0]) / top_lim[1], a4_top)
@@ -249,7 +243,7 @@ def piece_e(st, sy, path, W=style.TEXTWIDTH_MM, H=47.0):
             bx.set_ylim(0, 100)
             bx.set_yticks([0, 50, 100])
             time_ticks(bx, [-1, 0, 1], event)
-            tidy(bx)
+            pn.tidy(bx)
             if side == "left" and j == 0:
                 bx.set_ylabel("% frames", labelpad=1)
             else:
@@ -345,7 +339,7 @@ def piece_f(dc, path, W=style.TEXTWIDTH_MM, H=38.0):
         pn.text(fig, W, H, x0 + w * (xm.mean() - 0.4) / span, y0 - 4.4, "syllables", ha="center", va="center")
         ax.set_ylim(0.35, 0.95)
         ax.set_yticks([0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
-        tidy(ax)
+        pn.tidy(ax)
         if j == 0:
             ax.set_ylabel("AUC", labelpad=1)
         else:
@@ -359,9 +353,8 @@ def piece_f(dc, path, W=style.TEXTWIDTH_MM, H=38.0):
 
 
 def main():
-    sd = paths.out_dir("statistics", "F6")
-    st = json.loads((sd / "bouts.json").read_text())
-    pe = json.loads((sd / "pulses_events.json").read_text())
+    st = paths.read_statistics("F6", "bouts")
+    pe = paths.read_statistics("F6", "pulses_events")
     out = paths.out_dir("figures", "F6")
     onset_offset(st, "mount", 9, "a", out / "F6a.pdf")
     piece_b_top(pe, out / "F6b_top.pdf")
@@ -369,12 +362,12 @@ def main():
     onset_offset(st, "attack", 15, "c", out / "F6c_top.pdf", H=26.0)
     piece_c_bottom(pe, out / "F6c_bottom.pdf")
     # e and f need the keypoint-MoSeq statistics (F6_syllables.py, F6_decoding.py), which need its results.h5
-    if (sd / "syllables.json").exists():
-        piece_e(st, json.loads((sd / "syllables.json").read_text()), out / "F6e.pdf")
+    if paths.statistics_path("F6", "syllables").exists():
+        piece_e(st, paths.read_statistics("F6", "syllables"), out / "F6e.pdf")
     else:
         print("skip e: out/statistics/F6/syllables.json missing (plots/statistics/F6_syllables.py needs the keypoint-MoSeq results)")
-    if (sd / "decoding.json").exists():
-        piece_f(json.loads((sd / "decoding.json").read_text()), out / "F6f.pdf")
+    if paths.statistics_path("F6", "decoding").exists():
+        piece_f(paths.read_statistics("F6", "decoding"), out / "F6f.pdf")
     else:
         print("skip f: out/statistics/F6/decoding.json missing (plots/statistics/F6_decoding.py needs the keypoint-MoSeq results)")
     right = 64.0

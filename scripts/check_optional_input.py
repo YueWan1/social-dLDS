@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 
-from dlds_release.paths import RAW_ROOT, moseq_results, preprocessed_dir
+from dlds_release.data.paths import RAW_ROOT, moseq_results, preprocessed_dir
 
 
 KNOWN_ARTIFACTS = {

@@ -11,13 +11,11 @@ Data keep the Fig 4d family colours (bars, boxes, markers); every text item is b
 Reads out/statistics/S1/{operator_selection,refit_f8_f15}.json and F_30.  Writes out/figures/S1/.
 """
 
-import json
-
 import numpy as np
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, NullLocator
 
-from dlds_release import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, paths
 from dlds_release.plotting import labels as lb, panels as pn, style
 
 GREY = "#8a8a8a"
@@ -135,9 +133,8 @@ def piece_c_right(refit, out):
 
 
 def main():
-    st_dir = paths.out_dir("statistics", "S1")
-    st = json.loads((st_dir / "operator_selection.json").read_text())
-    refit = json.loads((st_dir / "refit_f8_f15.json").read_text())
+    st = paths.read_statistics("S1", "operator_selection")
+    refit = paths.read_statistics("S1", "refit_f8_f15")
     out = paths.out_dir("figures", "S1")
     piece_a(st, out)
     piece_b(st, out)

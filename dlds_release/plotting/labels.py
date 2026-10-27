@@ -35,7 +35,6 @@ def phase(m, sign) -> str:
 
 
 D_PRED = r"$\mathbfit{d}_{\rm pred}$"
-D_EMP = r"$\mathbfit{d}_{\rm emp}$"
 COS_PRED_EMP = r"$|\cos(\mathbfit{d}_{\rm pred}, \mathbfit{d}_{\rm emp})|$"
 
 
@@ -52,6 +51,17 @@ def vec(name, k) -> str:
 def vec_part(name, k, part) -> str:
     """a part of a vector: v_{4,s}, v_{4,d}"""
     return f"$\\mathbfit{{{name}}}_{{{k},{part}}}$"
+
+
+def vec_prime(k, sign=None) -> str:
+    """the DIRC-row axis u'_k, optionally with a sign: '+u'_9'"""
+    s = "" if sign is None else ("+" if _sign(sign) == "+" else MINUS)
+    return f"{s}$\\mathbfit{{u}}'_{{{k}}}$"
+
+
+def delta(deg) -> str:
+    """the bearing error of a DIRC-row prediction: 'Δ = 5°'"""
+    return f"$\\Delta$ = {deg:.0f}°"
 
 
 def coef(m) -> str:
@@ -75,7 +85,6 @@ def seconds(t, unit=True) -> str:
 
 
 MEAN_POSE = r"$\bar{\mathbfit{x}}^{\rm SELF}$"
-UNIFORM = r"$\mathbf{1}$"
 
 
 # ---- numbers -------------------------------------------------------------------------------------------------------------------

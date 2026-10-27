@@ -9,11 +9,9 @@
 Reads out/statistics/S6/negative_bends_f9_headings.json (plots/statistics/S6_negative_bends_f9_headings.py).  Writes out/figures/S6/.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import paths
+from dlds_release.data import paths
 from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
 
 
@@ -47,14 +45,8 @@ def piece_c(st, out):
     for j, g in enumerate(groups):
         x = 1.0 + j * 32.5
         ax = pn.axes_mm(fig, W, H, x, 1.0, 30.0, 31.5)
-        ax.set_aspect("equal", adjustable="datalim")
-        ax.set_xlim(xmin, xmax)
-        ax.set_ylim(ymin, ymax)
-        ax.set_axis_off()
-        d = sk.points_to_page(np.asarray(g["dots"]))
-        ax.scatter(d[:, 0], d[:, 1], s=0.8, color=sk.INTRUDER_DOT, alpha=0.35, linewidths=0, rasterized=True, zorder=0)
-        sk.draw_pose(ax, sk.to_page(np.asarray(g["intruder"])), colour=sk.INTRUDER, lw=1.0, zorder=2)
-        sk.draw_pose(ax, sk.to_page(np.asarray(g["resident"])), colour=sk.RESIDENT, lw=1.0, zorder=3)
+        pn.two_animal_cell(ax, sk.to_page(np.asarray(g["resident"])), [(sk.to_page(np.asarray(g["intruder"])), sk.INTRUDER, False)],
+                           (xmin, xmax, ymin, ymax), dots=sk.points_to_page(np.asarray(g["dots"])))
         lines = [lb.share(g["share"], f"of {lb.phase(9, +1)}"), lb.R(g["position_R"], of="bearing"), f"mount {lb.fold(g['mount_fold'])}"]
         pn.text(fig, W, H, x + 15.0, 40.6, g["name"], size=style.BASE_PT, ha="center", va="bottom")
         pn.text(fig, W, H, x + 15.0, 40.2, "\n".join(lines), ha="center", va="top", linespacing=1.15)
@@ -62,7 +54,7 @@ def piece_c(st, out):
 
 
 def main():
-    st = json.loads((paths.out_dir("statistics", "S6") / "negative_bends_f9_headings.json").read_text())
+    st = paths.read_statistics("S6", "negative_bends_f9_headings")
     out = paths.out_dir("figures", "S6")
     piece_ab(st, out)
     piece_c(st, out)

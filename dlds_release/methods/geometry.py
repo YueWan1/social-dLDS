@@ -29,8 +29,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from . import dyadic as dy
-from .keypoints import qc_confidence, smooth_keypoints_simple
+from ..data import dyadic as dy
+from ..data.keypoints import qc_confidence, smooth_keypoints_simple
 
 SIGMA = 1.0
 FPS = 30.0
@@ -48,6 +48,12 @@ def unit(v):
 def line_angle(a, b):
     """acute angle between the lines along two vectors, deg"""
     return float(np.degrees(np.arccos(min(abs(a @ b) / (np.linalg.norm(a) * np.linalg.norm(b)), 1.0))))
+
+
+def angle_deg(v):
+    """the direction of (..., 2) vectors in an animal's frame (x forward, y left), deg, + = toward the left"""
+    v = np.asarray(v)
+    return np.degrees(np.arctan2(v[..., 1], v[..., 0]))
 
 
 def wrap(a):

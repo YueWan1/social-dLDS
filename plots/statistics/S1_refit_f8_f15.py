@@ -7,11 +7,9 @@ Ported from the working-tree dLDS/pyscripts/diag_f8_vs_f15_refits.py (merge chec
 Writes out/statistics/S1/refit_f8_f15.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, paths
 
 I8, I15 = 7, 14  # f_8, f_15
 
@@ -45,9 +43,7 @@ def main():
                          f8_rank=1 + sorted(gain, key=lambda k: -gain[k]).index(I8)))
         print(f"{kind:<10} seed {seed:>2}: j = f_{j + 1:<3} r(|c15|) {RF[I15, j]:.3f}  r(|c15|+|c8|) {gain[I8]:.3f}  "
               f"best other f_{others[0] + 1} {gain[others[0]]:.3f}  f_8 rank {rows[-1]['f8_rank']}/14")
-    out = paths.out_dir("statistics", "S1") / "refit_f8_f15.json"
-    out.write_text(json.dumps(dict(n_present=int(PR.sum()), n_transitions=int(PR.size), refits=rows), indent=1))
-    print("wrote", out)
+    paths.write_statistics("S1", "refit_f8_f15", dict(n_present=int(PR.sum()), n_transitions=int(PR.size), refits=rows), indent=1)
 
 
 if __name__ == "__main__":

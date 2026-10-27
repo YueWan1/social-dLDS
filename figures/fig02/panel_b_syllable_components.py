@@ -26,7 +26,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from dlds_release.paths import out_dir
+from dlds_release.data.paths import out_dir
 from figures.fig02 import syllable_rows
 
 

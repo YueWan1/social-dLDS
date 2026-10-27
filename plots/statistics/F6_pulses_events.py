@@ -24,11 +24,11 @@ and tail with the sigma 2 keypoints), make_f9_pulse_shape_present.py, make_fig6_
 Needs no keypoint-MoSeq output.  Writes out/statistics/F6/pulses_events.json.
 """
 
-import json
-
 import numpy as np
 
-from dlds_release import dyadic as dy, frames, geometry as gm, paths, readout, timecourse as tc
+from dlds_release.data import dyadic as dy, frames, paths
+
+from dlds_release.methods import geometry as gm, readout, timecourse as tc
 
 EXAMPLE = (1, 4147, 4635)  # session, first and last + 1 video frame (clip M009)
 PH = np.linspace(0, 1, 41)
@@ -137,9 +137,7 @@ def main():
     out["events_near"] = dict(n=len(rows_n), attack_share=float(share.mean()), attack_base_near=base_a, attack_fold=float(share.mean() / base_a))
     print(f"events on the near frames: {len(rows_n)}, attack share {share.mean():.3f} ({share.mean() / base_a:.1f}x)")
 
-    path = paths.out_dir("statistics", "F6") / "pulses_events.json"
-    path.write_text(json.dumps(out))
-    print("wrote", path)
+    paths.write_statistics("F6", "pulses_events", out)
 
 
 if __name__ == "__main__":

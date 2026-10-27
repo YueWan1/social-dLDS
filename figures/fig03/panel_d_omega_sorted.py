@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 from scipy.stats import spearmanr
 
-from dlds_release import kpms_clip_video_frames as kcv
-from dlds_release.paths import moseq_results, out_dir, single_fit_dir
+from dlds_release.plotting import kpms_clip_video_frames as kcv
+from dlds_release.data.paths import moseq_results, out_dir, single_fit_dir
 
 OUT = out_dir('fig03')
 RUN = single_fit_dir()

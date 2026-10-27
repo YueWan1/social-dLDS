@@ -5,7 +5,9 @@
   panels           drawing primitives placed in mm (letters, headings, matrices, histograms, read-outs, eigenplane clouds, ...)
   skeleton         the resident's (and intruder's) skeleton and arrow fields
   readout_pieces   the pieces shared by the pose read-out figures (Supp. Figs S3, S4)
-  lds_topchain, empirical_wireframe   Fig 1 and Fig 3 diagrams (August release)
+  lds_topchain, empirical_wireframe, kpms_clip_video_frames
+                   Figs 1-3 diagrams and keypoint-MoSeq video clip frames (August release, used by figures/fig01-03 until those
+                   figures are redrawn)
   load_font        a portable font for the PIL-drawn clip frames (kpms_clip_video_frames)
 """
 

@@ -40,6 +40,7 @@ cannot accidentally pick up a neighbouring sweep.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -61,9 +62,12 @@ __all__ = [
     "feature16_dir",
     "preprocessed_dir",
     "out_dir",
+    "statistics_path",
+    "write_statistics",
+    "read_statistics",
 ]
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]  # dlds_release/data/paths.py -> the repository
 
 # Published fit locations relative to RESULTS_ROOT. Changing these stamps
 # selects a different fitted model for every downstream analysis and figure.
@@ -97,23 +101,19 @@ _DRIVE_MODELS = (
 
 # Concrete next steps for missing inputs. Some paper artifacts cannot currently
 # be redistributed; saying so is preferable to pointing to a nonexistent file.
+_MODELS_HINT = (
+    f"download dlds_derived_models.tar.zst from {_DRIVE_MODELS} and extract "
+    "it into data_root (see docs/DATA_AVAILABILITY.md)"
+)
+_MOSEQ_HINT = (
+    "not currently distributed; exact MoSeq-dependent panels require the "
+    "paper results.h5 (see docs/DATA_AVAILABILITY.md)"
+)
 _PROVENANCE = {
-    "dyadic_cs": (
-        f"download dlds_derived_models.tar.zst from {_DRIVE_MODELS} and extract "
-        "it into data_root (see docs/DATA_AVAILABILITY.md)"
-    ),
-    "single_fit": (
-        f"download dlds_derived_models.tar.zst from {_DRIVE_MODELS} and extract "
-        "it into data_root (see docs/DATA_AVAILABILITY.md)"
-    ),
-    "moseq_single": (
-        "not currently distributed; exact MoSeq-dependent panels require the "
-        "paper results.h5 (see docs/DATA_AVAILABILITY.md)"
-    ),
-    "moseq_dyadic": (
-        "not currently distributed; exact MoSeq-dependent panels require the "
-        "paper results.h5 (see docs/DATA_AVAILABILITY.md)"
-    ),
+    "dyadic_cs": _MODELS_HINT,
+    "single_fit": _MODELS_HINT,
+    "moseq_single": _MOSEQ_HINT,
+    "moseq_dyadic": _MOSEQ_HINT,
     "calms21_videos": (
         "the CalMS21 task 1 videos (CaltechDATA) unpacked as "
         "raw_data_root/calms21/task1_videos_mp4/train/mouseNNN_task1_annotator1.mp4; only Fig 6d/e photographs need them"
@@ -293,3 +293,24 @@ def out_dir(*parts: str) -> Path:
     d = OUT.joinpath(*parts)
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def statistics_path(figure: str, name: str) -> Path:
+    """out/statistics/<figure>/<name>.json: what plots/statistics/<figure>_*.py writes and plots/figures/<figure>_*.py draws."""
+    return OUT / "statistics" / figure / f"{name}.json"
+
+
+def write_statistics(figure: str, name: str, data, **dump) -> Path:
+    """Write one figure's numbers as json (json.dumps keywords in dump) and say where."""
+    path = out_dir("statistics", figure) / f"{name}.json"
+    path.write_text(json.dumps(data, **dump))
+    print("wrote", path)
+    return path
+
+
+def read_statistics(figure: str, name: str):
+    """Read the numbers a figure script draws; they are written by its statistics script, which must have run first."""
+    path = statistics_path(figure, name)
+    if not path.exists():
+        raise FileNotFoundError(f"{path} is missing: run the plots/statistics/{figure}_*.py script that writes it first")
+    return json.loads(path.read_text())

@@ -18,7 +18,7 @@ import matplotlib.patheffects as pe
 from matplotlib.patches import Rectangle, ConnectionPatch, Patch
 from matplotlib.transforms import Bbox
 
-from dlds_release.paths import moseq_results, out_dir, single_fit_dir
+from dlds_release.data.paths import moseq_results, out_dir, single_fit_dir
 
 RUN = single_fit_dir()
 KPMS = moseq_results('single')

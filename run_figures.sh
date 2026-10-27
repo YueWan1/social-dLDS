@@ -23,9 +23,9 @@ export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export MPLCONFIGDIR="${MPLCONFIGDIR:-${TMPDIR:-/tmp}/social-dlds-matplotlib}"
 mkdir -p "$MPLCONFIGDIR"
 
-OUT_ROOT="$("$PYTHON" -c 'from dlds_release.paths import OUT; print(OUT)')" || exit 1
+OUT_ROOT="$("$PYTHON" -c 'from dlds_release.data.paths import OUT; print(OUT)')" || exit 1
 FIG01_CLIP="$("$PYTHON" -c '
-from dlds_release.paths import RESULTS_ROOT
+from dlds_release.data.paths import RESULTS_ROOT
 print(RESULTS_ROOT / "kpms_repro/clip_video/21_12_2_def6a_1_fr75369_76269/clip_skeleton.mp4")
 ')" || exit 1
 
@@ -106,11 +106,11 @@ ensure_fig01_clip() {
         echo "--> using existing $FIG01_CLIP"
         return 0
     fi
-    echo "--> SKIP_FRAMES=1 $PYTHON -m dlds_release.kpms_clip_video_frames"
-    SKIP_FRAMES=1 "$PYTHON" -m dlds_release.kpms_clip_video_frames \
+    echo "--> SKIP_FRAMES=1 $PYTHON -m dlds_release.plotting.kpms_clip_video_frames"
+    SKIP_FRAMES=1 "$PYTHON" -m dlds_release.plotting.kpms_clip_video_frames \
         || {
-            echo "    FAILED: dlds_release.kpms_clip_video_frames"
-            failed+=("dlds_release.kpms_clip_video_frames")
+            echo "    FAILED: dlds_release.plotting.kpms_clip_video_frames"
+            failed+=("dlds_release.plotting.kpms_clip_video_frames")
             return 1
         }
 }
@@ -144,7 +144,8 @@ fig04() {
 }
 
 # One run emits exactly the eleven placed sub-panels.
-fig05() { run figures/fig05/make_all_panels.py; }
+# Figure 5: the pieces from the json of plots/statistics/F5_*.py ('reproduce.sh statistics' first).
+fig05() { run plots/figures/F5_operators.py; }
 
 # Figure 6: the data pieces from the json of plots/statistics/F6_*.py ('reproduce.sh statistics' first; e and f need the keypoint-MoSeq
 # syllables); d and the photographs of e need the CalMS21 videos.

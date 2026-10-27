@@ -8,9 +8,7 @@
 Reads out/statistics/S3/single_readout.json (plots/statistics/S3_single_readout.py).  Writes out/figures/S3/.
 """
 
-import json
-
-from dlds_release import paths
+from dlds_release.data import paths
 from dlds_release.plotting import panels as pn, readout_pieces as rp
 
 OPS = [("f_14", 14), ("f_2", 2), ("f_6", 6)]
@@ -18,7 +16,7 @@ COLS = rp.Columns(x0=11.0, size=31.0, gap=12.5)
 
 
 def main():
-    st = json.loads((paths.out_dir("statistics", "S3") / "single_readout.json").read_text())
+    st = paths.read_statistics("S3", "single_readout")
     out = paths.out_dir("figures", "S3")
     rp.planes(st["operators"], OPS, COLS, out / "S3a.pdf", "a", "active frames in the leading eigenplane", H=59.0, y=17.5, key_x=40.0)
     rp.nulls(st["operators"], OPS, COLS, out / "S3b.pdf", "b", "read-out against 1,000 per-session circular shifts", st["n_shift"])

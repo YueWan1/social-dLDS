@@ -108,17 +108,18 @@ permanent Zenodo release, not the initial Google Drive archive. It requires
 ```text
 features/       public-data download, conversion and FEATURE16/27
 julia/          dLDS implementation and the drivers of every fit (single session, joint, LOSO, consensus, inference)
-dlds_release/   the Methods as a Python package, one module per section (keypoints, features, frames, operators,
-                readout, nulls, geometry, refits, timecourse, decoding; dyadic and single datasets, syllables for the
-                dyadic keypoint-MoSeq fit; plotting/ for drawing only)
+dlds_release/   the Methods as a Python package: data/ (data access, state, frame sets), methods/ (the analyses,
+                one module per section), plotting/ (drawing only)
 plots/          statistics/ (compute, write json) and figures/ (draw from json) for each figure; audit_figures.py
-figures/        main-figure scripts of the August release (Figs 1-5), being rewritten into plots/ one figure at a time
-analysis/       an August script still in use (the F_30 consensus check)
+figures/        main-figure scripts of the August release (Figs 1-4), being rewritten into plots/ one figure at a time
 tests/          convention tests on synthetic data and the regression of every statistic against tests/reference/
 derived/        small canonical values used by published panels
-docs/           data availability, figure index, code reference
+docs/           code structure, code reference, figure index, data availability
 scripts/        environment checks
 ```
+
+[`docs/CODE_STRUCTURE.md`](docs/CODE_STRUCTURE.md) explains how the Methods, statistics and figure layers fit together and which
+script produces each panel; [`docs/CODE_REFERENCE.md`](docs/CODE_REFERENCE.md) lists every function.
 
 Python code is MIT licensed; `julia/` is GPL-3.0-or-later. See
 [`LICENSE`](LICENSE) and [`CITATION.cff`](CITATION.cff). Data sources and

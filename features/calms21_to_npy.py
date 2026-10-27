@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dlds_release.paths import RAW_ROOT
+from dlds_release.data.paths import RAW_ROOT
 
 
 GROUP = "annotator-id_0"

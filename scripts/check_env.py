@@ -18,7 +18,7 @@ CORE = [
     ("scipy",        "scipy",        "statistics, signal, linalg"),
     ("pandas",       "pandas",       "DeepLabCut .h5 and the CSV tables"),
     ("matplotlib",   "matplotlib",   "every panel"),
-    ("sklearn",      "scikit-learn", "the LOSO decoders (Fig 6e, S9)"),
+    ("sklearn",      "scikit-learn", "the LOSO decoders (Fig 7f)"),
     ("h5py",         "h5py",         "keypoint-MoSeq results.h5"),
     ("tables",       "pytables",     "pandas.read_hdf on the DLC .h5 -- NOT optional"),
     ("seaborn",      "seaborn",      "Figure 3 panels"),

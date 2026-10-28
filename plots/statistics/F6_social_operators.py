@@ -1,28 +1,31 @@
-"""Fig 5c-f and result_7:29-76: the social operators f_9 and f_15, read through their SELF row (the resident's action) and DIRC row
-(where the intruder is), and the two animals' configuration on the near frames.  Present transitions, c exactly non-zero, poses, labels
-and geometry on the produced frame (Methods, Analysis Frames); near = c_4 = 0 (dyadic.near).
+"""Fig 6 and result_7:29-76: the social operators f_9 and f_15 (one row each, a and b; c, attack against the separation), read
+through their SELF row (the resident's action) and DIRC row (where the intruder is), and the two animals' configuration on the near
+frames.  Present transitions, c exactly non-zero, poses, labels and geometry on the produced frame (Methods, Analysis Frames); near =
+c_4 = 0 (dyadic.near).
 
-  c, d  each phase of f_9 and f_15: the SELF-row read-out of Supp. Fig. S4 (readout.readout, 'row'): mean pose, d_emp, the predicted
-        direction and |cos|; the DIRC row: its axis u'_k (operators.output_axis), the predicted bearing (+u'_k for c > 0, -u'_k for
-        c < 0), the circular mean and R of the intruder's bearing on the phase's frames, their difference Delta, and the share of frames
-        on the predicted side (sign(c) u'_k . x^DIRC > 0, normalised).  Text: the head angle (neck -> nose, + = left) of the phase's mean
-        pose and of the mean pose, |d_emp| in px over all keypoints and over the body and nose (ears left out)
-  e     f_9+ and f_15+ on the near frames, in the four relative-heading groups of geometry.py (as Supp. Fig. S6c): share, position R,
-        heading R, enrichment of each label over the near frames (nulls.enrichment); the drawn group (f_9+: same heading; f_15+: the group
-        with the largest attack enrichment) with its p against 1,000 per-session circular shifts (nulls.label_enrichment, reference =
-        near), the resident's mean shape and its deviation from the mean shape of all present frames (px), the intruder's mean shape at
-        the group's mean position and heading, up to N_DOTS intruder centres (random, seed 0; display only).  The whole phase's enrichment
-        over the near frames, with p
-  e (bottom)  P(attack) in 10 px bins of the centroid distance (|DIRC| of the produced frame, 0 to 700 px) over all present frames and
+  a, b, first and second cells  each phase of f_9 and f_15: the SELF-row read-out of Supp. Fig. S4 (readout.readout, 'row'): mean
+        pose, d_emp, the predicted direction and |cos|; the DIRC row: its axis u'_k (operators.output_axis), the predicted bearing (+u'_k
+        for c > 0, -u'_k for c < 0), the circular mean and R of the intruder's bearing on the phase's frames, their difference Delta, and
+        the share of frames on the predicted side (sign(c) u'_k . x^DIRC > 0, normalised).  Text: the head angle (neck -> nose, + = left)
+        of the phase's mean pose and of the mean pose, |d_emp| in px over all keypoints and over the body and nose (ears left out)
+  a, b, third cells  f_9+ and f_15+ on the near frames, in the four relative-heading groups of geometry.py (as Supp. Fig. S6c):
+        share, position R, heading R, enrichment of each label over the near frames (nulls.enrichment); the drawn group (f_9+: same
+        heading; f_15+: the group with the largest attack enrichment) with its p against 1,000 per-session circular shifts
+        (nulls.label_enrichment, reference = near), the resident's mean shape and its deviation from the mean shape of all present
+        frames (px), the intruder's mean shape at the group's mean position and heading, up to N_DOTS intruder centres (random, seed
+        0; display only).  The whole phase's enrichment over the near frames, with p
+  a, b, fourth cells  f_9- and f_15- on the near frames in the four heading groups (share, position R, heading R, label enrichments,
+        the intruder's mean shape); the heading R over all the phase's near frames; the phase's enrichment over the near frames with
+        p
+  c     P(attack) in 10 px bins of the centroid distance (|DIRC| of the produced frame, 0 to 700 px) over all present frames and
         over the frames with c_k > 0 for k in BEHIND (binomial s.e.).  Text: the share of attack frames below 200 px and between 50 and
         200 px; in 25 px bins from 50 to 200 px (>= MIN_BIN frames of the phase), P(attack | f_k+) / P(attack), the range for f_15+ and
         the largest for the other phases
-  f     f_9- and f_15- on the near frames in the four heading groups (share, position R, heading R, label enrichments, the intruder's
-        mean shape); the heading R over all the phase's near frames; the phase's enrichment over the near frames with p
 
-Ported from figure 5/panels_v2/make_fig5_skeletons_unified.py (c-f; e right was the k-means cluster of the resident around the
-intruder, replaced by the heading groups, user 2026-10-27), make_fig6_f15_attack_vs_distance.py --present --compare --c11 --fine, and
-pyscripts/paragraph_f9f15_numbers_present.py, paragraph_neg_phases_present.py.  Writes out/statistics/F5/social_operators.json.
+Ported from figure 5/panels_v2/make_fig5_skeletons_unified.py (panels c-f of Fig 5 before it was split in two, 2026-10-27; the
+f_15+ near-frame cell was the k-means cluster of the resident around the intruder, replaced by the heading groups, user 2026-10-27),
+make_fig6_f15_attack_vs_distance.py --present --compare --c11 --fine, and
+pyscripts/paragraph_f9f15_numbers_present.py, paragraph_neg_phases_present.py.  Writes out/statistics/F6/social_operators.json.
 """
 
 import numpy as np
@@ -32,7 +35,7 @@ from dlds_release.data import dyadic as dy, frames, paths
 from dlds_release.methods import geometry as gm, nulls, operators as op, readout
 
 N_DOTS = 3000
-BEHIND = (15, 9, 6, 3, 2)  # e bottom: the positive phases compared (the social and substrate operators)
+BEHIND = (15, 9, 6, 3, 2)  # c: the positive phases compared (the social and substrate operators)
 MIN_BIN = 100
 BODY = [0, 1, 6, 7, 8, 9, 10, 11, 12, 13]  # SELF dimensions of nose, neck, hips and tail base (the ears left out)
 
@@ -70,7 +73,7 @@ def main():
     near = dy.near(C)
     out = dict(self_px=K.tolist(), readouts={}, near={}, attack_distance={})
 
-    # c, d: SELF and DIRC rows of f_9 and f_15
+    # a, b, first and second cells: SELF and DIRC rows of f_9 and f_15
     for m in (9, 15):
         kind = dy.READOUT_KIND[m]
         ro = readout.readout(dy.readout_block(F[m - 1], kind), kind, C[m - 1], tr.XI, tr.XO, P, frames.THRESHOLD, frames.POSE_FRAME)
@@ -93,7 +96,7 @@ def main():
                   f"|d_emp| {e['d_px']:.1f} px (body + nose {e['d_px_body']:.1f})")
     out["head_deg_mean_pose"] = head_angle(K * np.asarray(out["xbar"]))
 
-    # e, f: the near frames by relative heading
+    # a, b, third and fourth cells: the near frames by relative heading
     geo = gm.geometry()
     global_shape = geo.resident[P].mean(0)
     rng = np.random.default_rng(0)
@@ -120,7 +123,7 @@ def main():
               + "; phase " + ", ".join(f"{dy.LABELS[k]} {e['folds'][k]:.2f}x (p {e['p_upper'][k]:.3f} / {e['p_lower'][k]:.3f})" for k in range(4))
               + (f"; drawn {gm.GROUPS[draw]} {e['drawn_fold']:.2f}x p {e['drawn_p']:.3f}" if draw is not None else ""))
 
-    # e bottom: attack against the separation
+    # c: attack against the separation
     dist = np.hypot(*dy.intruder_position("next").T)
     atk = tr.labels == dy.ATTACK
     edges = np.arange(0, 701, 10)
@@ -147,7 +150,7 @@ def main():
     ae["folds_50_200"] = folds
     print(f"attack vs distance: {ae['share_below_200']:.3f} of attack frames below 200 px, {ae['share_50_200']:.3f} at 50-200 px; f_15+ / all "
           f"{min(folds['15']):.1f}-{max(folds['15']):.1f}x; largest of the others " + ", ".join(f"f_{m}+ {max(folds[str(m)]):.2f}x" for m in BEHIND[1:]))
-    paths.write_statistics("F5", "social_operators", out)
+    paths.write_statistics("F6", "social_operators", out)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Fig 6f and result_8:49-60: decoding attack, mount and investigation from the operators (greedy-minimum ladder) and from the
+"""Fig 7f and result_8:49-60: decoding attack, mount and investigation from the operators (greedy-minimum ladder) and from the
 keypoint-MoSeq syllables, on the frames of the Methods (decoding.py: present transitions, label of the produced frame).
 
   f   per behaviour, the greedy-minimum ladder over the eight candidate operators (AUC and bootstrap s.d. of every rung, and of every
@@ -10,7 +10,7 @@ keypoint-MoSeq syllables, on the frames of the Methods (decoding.py: present tra
 
 Ported from figure 6/make_decoder_ladder_greedy_figs.py, make_decoder_ladder_within_figs.py and decoder_greedy_claims_bootstrap.py,
 which paired c_t with the label of frame t on all frames with cleaned labels.  Per-set per-session AUCs are cached in
-out/statistics/F6/decoding_cache.json (delete it to recompute; about 15 min on 12 cores).  Writes out/statistics/F6/decoding.json.
+out/statistics/F7/decoding_cache.json (delete it to recompute; about 15 min on 12 cores).  Writes out/statistics/F7/decoding.json.
 """
 
 # regression: slow (about 15 min without the cache)
@@ -29,7 +29,7 @@ PROTOCOL = "present, label t+1, v2"
 
 
 def main():
-    out_dir = paths.out_dir("statistics", "F6")
+    out_dir = paths.out_dir("statistics", "F7")
     cache_path = out_dir / "decoding_cache.json"
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     if cache.get("protocol") != PROTOCOL:
@@ -96,7 +96,7 @@ def main():
                   f"sessions higher {d['sessions_higher']:.0%}")
         for d in claims["steps"]:
             print(f"    +f{d['op']:<3} {d['diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]")
-    paths.write_statistics("F6", "decoding", out)
+    paths.write_statistics("F7", "decoding", out)
 
 
 if __name__ == "__main__":

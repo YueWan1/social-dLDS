@@ -1,4 +1,4 @@
-"""Fig 6b, c (bottom), d and result_8:13-19, 25-30: c_9 pulses during mount and c_15 events during attack (timecourse.py,
+"""Fig 7b, c (bottom), d and result_8:13-19, 25-30: c_9 pulses during mount and c_15 events during attack (timecourse.py,
 geometry.kinematics; present transitions, raw labels of the produced frame, poses and keypoints on the produced frame, keypoints sigma 1).
 
   b top     one mount bout (session 1, frames 4147-4635): c_9 and the resident's pose along u_9, u_9 . (x_{t+1} - x_bar) in the normalised
@@ -21,7 +21,7 @@ geometry.kinematics; present transitions, raw labels of the produced frame, pose
 
 Ported from figure 5/panels_v2/make_fig5_f9_mount_c4.py (bottom row), make_f9_cycle_trough_present.py (--landmark --minpeak 0.05; neck
 and tail with the sigma 2 keypoints), make_f9_pulse_shape_present.py, make_fig6_f15_pulse_present.py (--minpeak 0.05, and --near).
-Needs no keypoint-MoSeq output.  Writes out/statistics/F6/pulses_events.json.
+Needs no keypoint-MoSeq output.  Writes out/statistics/F7/pulses_events.json.
 """
 
 import numpy as np
@@ -137,7 +137,7 @@ def main():
     out["events_near"] = dict(n=len(rows_n), attack_share=float(share.mean()), attack_base_near=base_a, attack_fold=float(share.mean() / base_a))
     print(f"events on the near frames: {len(rows_n)}, attack share {share.mean():.3f} ({share.mean() / base_a:.1f}x)")
 
-    paths.write_statistics("F6", "pulses_events", out)
+    paths.write_statistics("F7", "pulses_events", out)
 
 
 if __name__ == "__main__":

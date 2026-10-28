@@ -1,7 +1,7 @@
-"""Fig 6e (bottom) and result_8:44-46, 56-60: the keypoint-MoSeq side of Fig 6 (syllables.py: the dyadic fit's syllable of the produced
+"""Fig 7e (bottom) and result_8:44-46, 56-60: the keypoint-MoSeq side of Fig 7 (syllables.py: the dyadic fit's syllable of the produced
 frame, present transitions, raw labels).  Needs the keypoint-MoSeq results.h5 of the dyadic fit.
 
-  e bottom  investigation bouts (as F6_bouts.py), split by the intruder's side: the share of the bouts' frames in each substantive
+  e bottom  investigation bouts (as F7_bouts.py), split by the intruder's side: the share of the bouts' frames in each substantive
             syllable in 0.1 s bins from -1 to +1 s around onset and offset, the syllables stacked by their mean angular velocity
             (syllables.mean_omega), the rest as 'other'; the syllable-weighted angular velocity inside the bouts of each side
   text      the share of investigation frames on which f_2, f_3 or f_6 is active, and how many syllables (by their share of investigation
@@ -11,7 +11,7 @@ frame, present transitions, raw labels).  Needs the keypoint-MoSeq results.h5 of
 
 Ported from figure 6/panelb_gate/make_figB_realtime.py (--c4 --present), pyscripts/diag_invest_best_unit_ops_vs_syllables_present.py,
 diag_speed_syllables_ops_present.py and the coverage count of the August release's figures/fig06/panel_d_coverage_curve.py
-(|c| > 0.05, cleaned labels; removed).  Writes out/statistics/F6/syllables.json.
+(|c| > 0.05, cleaned labels; removed).  Writes out/statistics/F7/syllables.json.
 """
 # requires: moseq_dyadic
 
@@ -22,7 +22,7 @@ from dlds_release.data import dyadic as dy, paths
 from dlds_release.methods import geometry as gm, nulls, syllables as syl, timecourse as tc
 from dlds_release.methods.decoding import CANDIDATES
 
-HALF_E = 30  # +/- 1 s, as Fig 6e top
+HALF_E = 30  # +/- 1 s, as Fig 7e top
 BIN = 3  # 0.1 s
 MIN_UNIT = 1000
 
@@ -86,7 +86,7 @@ def main():
                         syllables=[dict(syllable=s, mean=v) for v, s in sy], phases=[dict(phase=n, mean=v) for v, n in ph])
     print("fastest syllables: " + ", ".join(f"s{s} {v:.0f}" for v, s in sy[:4]) + "; fastest phases: "
           + ", ".join(f"f{n} {v:.0f}" for v, n in ph[:3]))
-    paths.write_statistics("F6", "syllables", out)
+    paths.write_statistics("F7", "syllables", out)
 
 
 if __name__ == "__main__":

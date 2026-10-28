@@ -1,5 +1,5 @@
 """Decoding the labelled behaviours from the operators or the syllables (Methods, Behavior enrichment of an operator phase, last
-paragraph; Fig 6f).
+paragraph; Fig 7f).
 
 Frames: the present transitions; a transition's features (signed coefficients c_t, or the one-hot syllable of the produced frame) are
 paired with the label of the produced frame (frames.py).  One-vs-rest for one behaviour at a time, on the sessions in which the

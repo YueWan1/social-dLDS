@@ -1,23 +1,23 @@
-"""Fig 6 (Temporal dynamics and co-activation of operators), the data panels as pieces at their printed size:
+"""Fig 7 (Temporal dynamics and co-activation of operators), the data panels as pieces at their printed size:
 
-  F6a.pdf         64 x 27 mm     a: c_9 - mean and |c_4| (right axis) around the onset and offset of the mount bouts, mean and s.e.m.
-  F6b_top.pdf     66.7 x 27 mm   b top: one mount bout, c_9 and the pose along u_9 (right axis), with r
-  F6b_bottom.pdf  66.7 x 26 mm   b bottom: the c_9 pulses on the near frames, trough to trough with the peak at the middle: the pose
+  F7a.pdf         64 x 27 mm     a: c_9 - mean and |c_4| (right axis) around the onset and offset of the mount bouts, mean and s.e.m.
+  F7b_top.pdf     66.7 x 27 mm   b top: one mount bout, c_9 and the pose along u_9 (right axis), with r
+  F7b_bottom.pdf  66.7 x 26 mm   b bottom: the c_9 pulses on the near frames, trough to trough with the peak at the middle: the pose
                                  along u_9 (red); the neck (orange) and tail base (purple) along the body axis from the pulse start
-  F6c_top.pdf     64 x 26 mm     c top: as a, for c_15 around the attack bouts
-  F6c_bottom.pdf  64 x 29 mm     c bottom: the f_15+ events in attack bouts, aligned at the c_15 peak (dashed): the resident's chase
+  F7c_top.pdf     64 x 26 mm     c top: as a, for c_15 around the attack bouts
+  F7c_bottom.pdf  64 x 29 mm     c bottom: the f_15+ events in attack bouts, aligned at the c_15 peak (dashed): the resident's chase
                                  speed (blue) and the intruder's flee speed (orange) along the line joining the body centres; dotted,
                                  where the speeds cross (the closest approach)
-  F6e.pdf         130.7 x 47 mm  e: investigation bouts by the intruder's side: c_2 and c_6 minus their means and |c_4|; below, the share
+  F7e.pdf         130.7 x 47 mm  e: investigation bouts by the intruder's side: c_2 and c_6 minus their means and |c_4|; below, the share
                                  of the bouts' frames per syllable in 0.1 s bins, stacked by the syllable's mean angular velocity
                                  (green right turn, purple left turn, grey outside the 28 syllables), with the colour key
-  F6f.pdf         130.7 x 38 mm  f: greedy-minimum decoding ladders (operators added one at a time, weakest first, each labelled
+  F7f.pdf         130.7 x 38 mm  f: greedy-minimum decoding ladders (operators added one at a time, weakest first, each labelled
                                  beside its point; all eight orange) and the keypoint-MoSeq syllables (enriched, all 28; grey); x axis
                                  = number of units; error bars bootstrap s.d. over sessions
 
-d (video frames) and the two photos of e are drawn by plots/figures/F6_video_frames.py (needs the CalMS21 videos); the preview places
-them when present.  Reads out/statistics/F6/{bouts,pulses_events,syllables,decoding}.json (e and f are skipped when the last two,
-which need the keypoint-MoSeq results, are missing).  Writes out/figures/F6/.
+d (video frames) and the two photos of e are drawn by plots/figures/F7_video_frames.py (needs the CalMS21 videos); the preview places
+them when present.  Reads out/statistics/F7/{bouts,pulses_events,syllables,decoding}.json (e and f are skipped when the last two,
+which need the keypoint-MoSeq results, are missing).  Writes out/figures/F7/.
 """
 
 import matplotlib.pyplot as plt
@@ -353,30 +353,30 @@ def piece_f(dc, path, W=style.TEXTWIDTH_MM, H=38.0):
 
 
 def main():
-    st = paths.read_statistics("F6", "bouts")
-    pe = paths.read_statistics("F6", "pulses_events")
-    out = paths.out_dir("figures", "F6")
-    onset_offset(st, "mount", 9, "a", out / "F6a.pdf")
-    piece_b_top(pe, out / "F6b_top.pdf")
-    piece_b_bottom(pe, out / "F6b_bottom.pdf")
-    onset_offset(st, "attack", 15, "c", out / "F6c_top.pdf", H=26.0)
-    piece_c_bottom(pe, out / "F6c_bottom.pdf")
-    # e and f need the keypoint-MoSeq statistics (F6_syllables.py, F6_decoding.py), which need its results.h5
-    if paths.statistics_path("F6", "syllables").exists():
-        piece_e(st, paths.read_statistics("F6", "syllables"), out / "F6e.pdf")
+    st = paths.read_statistics("F7", "bouts")
+    pe = paths.read_statistics("F7", "pulses_events")
+    out = paths.out_dir("figures", "F7")
+    onset_offset(st, "mount", 9, "a", out / "F7a.pdf")
+    piece_b_top(pe, out / "F7b_top.pdf")
+    piece_b_bottom(pe, out / "F7b_bottom.pdf")
+    onset_offset(st, "attack", 15, "c", out / "F7c_top.pdf", H=26.0)
+    piece_c_bottom(pe, out / "F7c_bottom.pdf")
+    # e and f need the keypoint-MoSeq statistics (F7_syllables.py, F7_decoding.py), which need its results.h5
+    if paths.statistics_path("F7", "syllables").exists():
+        piece_e(st, paths.read_statistics("F7", "syllables"), out / "F7e.pdf")
     else:
-        print("skip e: out/statistics/F6/syllables.json missing (plots/statistics/F6_syllables.py needs the keypoint-MoSeq results)")
-    if paths.statistics_path("F6", "decoding").exists():
-        piece_f(paths.read_statistics("F6", "decoding"), out / "F6f.pdf")
+        print("skip e: out/statistics/F7/syllables.json missing (plots/statistics/F7_syllables.py needs the keypoint-MoSeq results)")
+    if paths.statistics_path("F7", "decoding").exists():
+        piece_f(paths.read_statistics("F7", "decoding"), out / "F7f.pdf")
     else:
-        print("skip f: out/statistics/F6/decoding.json missing (plots/statistics/F6_decoding.py needs the keypoint-MoSeq results)")
+        print("skip f: out/statistics/F7/decoding.json missing (plots/statistics/F7_decoding.py needs the keypoint-MoSeq results)")
     right = 64.0
-    rows = [(27, [(out / "F6a.pdf", 0), (out / "F6b_top.pdf", right)]),
-            (26, [(out / "F6c_top.pdf", 0), (out / "F6b_bottom.pdf", right)]),
-            (29, [(out / "F6c_bottom.pdf", 0)] + ([(out / "F6d.pdf", right)] if (out / "F6d.pdf").exists() else [])),
-            (47, [(out / "F6e.pdf", 0)] + ([(out / "F6e_photos.pdf", 57.0)] if (out / "F6e_photos.pdf").exists() else [])),
-            (38, [(out / "F6f.pdf", 0)])]
-    pn.preview(out / "F6_preview.pdf", rows, gap_mm=1.5)
+    rows = [(27, [(out / "F7a.pdf", 0), (out / "F7b_top.pdf", right)]),
+            (26, [(out / "F7c_top.pdf", 0), (out / "F7b_bottom.pdf", right)]),
+            (29, [(out / "F7c_bottom.pdf", 0)] + ([(out / "F7d.pdf", right)] if (out / "F7d.pdf").exists() else [])),
+            (47, [(out / "F7e.pdf", 0)] + ([(out / "F7e_photos.pdf", 57.0)] if (out / "F7e_photos.pdf").exists() else [])),
+            (38, [(out / "F7f.pdf", 0)])]
+    pn.preview(out / "F7_preview.pdf", rows, gap_mm=1.5)
 
 
 if __name__ == "__main__":

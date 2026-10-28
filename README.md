@@ -85,9 +85,9 @@ with the commands in step 1. After the required inputs are present, run:
 python -m pip install -e '.[moseq]'  # required by three MoSeq-rendering panels
 bash reproduce.sh statistics   # plots/statistics -> out/statistics/<figure>/*.json
 bash reproduce.sh figures      # plots/figures and figures/ -> out/figures, out/fig0N
-bash reproduce.sh audit        # drawing rules on every piece in the new form (S1-S6, Fig 6)
+bash reproduce.sh audit        # drawing rules on every piece in the new form (S1-S6, Figs 5-7)
 bash reproduce.sh test         # convention tests and the regression of every statistic
-                               # (SOCIAL_DLDS_SLOW_TESTS=1 adds the Fig 6f decoding, about 15 min)
+                               # (SOCIAL_DLDS_SLOW_TESTS=1 adds the Fig 7f decoding, about 15 min)
 ```
 
 Statistics and figures are written under `out/`; tracked values in `derived/`

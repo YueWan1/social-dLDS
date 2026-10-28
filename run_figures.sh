@@ -116,13 +116,10 @@ ensure_fig01_clip() {
 }
 
 fig01() {
-    if ensure_fig01_clip; then
-        run figures/fig01/panel_a_filmstrip_grid.py
-    fi
+    run plots/figures/F1_video_frames.py  # a, from the open-field video (bash features/fetch_zenodo_kpms.sh)
+    run plots/figures/F1_usage.py  # c, d usage plots, from plots/statistics/F1_*_usage.py (c needs the keypoint-MoSeq fit)
     run_moseq moseq_single figures/fig01/panel_c_moseq_model_and_dictionary.py
-    run_if_available moseq_single figures/fig01/panel_c_syllable_usage_inset.py
     run figures/fig01/panel_d_dlds_engine.py
-    run figures/fig01/panel_d_operator_usage_inset.py
     run_moseq moseq_single figures/fig01/panel_e_clip_strip.py
     run_if_available moseq_single figures/fig01/panel_f_clip_timeseries.py
 }
@@ -144,14 +141,16 @@ fig04() {
 }
 
 # One run emits exactly the eleven placed sub-panels.
-# Figure 5: the pieces from the json of plots/statistics/F5_*.py ('reproduce.sh statistics' first).
-fig05() { run plots/figures/F5_operators.py; }
+# Figure 5 (geometry operators) and Figure 6 (social operators), one figure until 2026-10-27: the pieces from the json of
+# plots/statistics/F5_*.py and F6_*.py ('reproduce.sh statistics' first).
+fig05() { run plots/figures/F5_geometry_operators.py; }
+fig06() { run plots/figures/F6_social_operators.py; }
 
-# Figure 6: the data pieces from the json of plots/statistics/F6_*.py ('reproduce.sh statistics' first; e and f need the keypoint-MoSeq
+# Figure 7: the data pieces from the json of plots/statistics/F7_*.py ('reproduce.sh statistics' first; e and f need the keypoint-MoSeq
 # syllables); d and the photographs of e need the CalMS21 videos.
-fig06() {
-    run_if_available moseq_dyadic plots/figures/F6_temporal_dynamics.py
-    run_if_available calms21_videos plots/figures/F6_video_frames.py
+fig07() {
+    run_if_available moseq_dyadic plots/figures/F7_temporal_dynamics.py
+    run_if_available calms21_videos plots/figures/F7_video_frames.py
 }
 
 # Supplementary Figs S1-S6: each figure script draws its pieces from the json that plots/statistics wrote ('reproduce.sh
@@ -206,12 +205,12 @@ assemble() {
 }
 
 TARGETS=("$@")
-[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(fig01 fig02 fig03 fig04 fig05 fig06 supp assemble)
+[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(fig01 fig02 fig03 fig04 fig05 fig06 fig07 supp assemble)
 
 for t in "${TARGETS[@]}"; do
     case "$t" in
-        fig01|fig02|fig03|fig04|fig05|fig06|supp|assemble) echo; echo "===== $t ====="; "$t" ;;
-        *) echo "unknown target: $t" >&2; echo "valid: fig01..fig06 supp assemble" >&2; exit 2 ;;
+        fig01|fig02|fig03|fig04|fig05|fig06|fig07|supp|assemble) echo; echo "===== $t ====="; "$t" ;;
+        *) echo "unknown target: $t" >&2; echo "valid: fig01..fig07 supp assemble" >&2; exit 2 ;;
     esac
 done
 

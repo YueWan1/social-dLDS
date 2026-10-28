@@ -1,4 +1,4 @@
-"""Coefficients in time around labelled bouts, c_9 pulses and c_15 events (Fig 6a-e).
+"""Coefficients in time around labelled bouts, c_9 pulses and c_15 events (Fig 7a-e).
 
 Every series here is one session's, indexed by transition (dyadic.transitions(): transition i maps x_i to x_{i+1} and carries the label
 of frame i + 1); times are in transitions at FPS.

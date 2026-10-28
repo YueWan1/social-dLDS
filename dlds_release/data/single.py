@@ -61,3 +61,12 @@ def transitions():
 def pooled_coefficients() -> np.ndarray:
     return np.concatenate([coefficients(s) for s in sessions()], 1)
 
+
+def syllables(sid: str) -> np.ndarray:
+    """(T,) keypoint-MoSeq syllable of each frame of one session (the kappa = 5000 single-mouse fit, paths.moseq_results('single');
+    not distributed)."""
+    import h5py
+
+    with h5py.File(paths.require(paths.moseq_results("single"), "moseq_single"), "r") as f:
+        return f[sid]["syllable"][:].astype(int)
+

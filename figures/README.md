@@ -10,7 +10,7 @@ Or run one group:
 
 ```bash
 bash reproduce.sh figures fig03
-bash reproduce.sh figures fig06 supp assemble
+bash reproduce.sh figures fig07 supp assemble
 ```
 
 `run_figures.sh` lists the scripts and execution order. Outputs, including the

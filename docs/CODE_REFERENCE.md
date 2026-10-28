@@ -18,9 +18,9 @@ its figure script. A statistics script that needs an artifact which is not distr
 | Pose read-out and its test (V1) | `methods.readout` |
 | Null methodology and significance reporting, Behavior enrichment | `methods.nulls` |
 | (two-animal configurations, angles) | `methods.geometry` |
-| (behavior bouts, c_9 pulses, c_15 events; Fig 6) | `methods.timecourse` |
+| (behavior bouts, c_9 pulses, c_15 events; Fig 7) | `methods.timecourse` |
 | keypoint-MoSeq baseline (dyadic syllables on the transitions, ω̄) | `methods.syllables` |
-| Behavior enrichment, decoding paragraph (Fig 6f) | `methods.decoding` |
+| Behavior enrichment, decoding paragraph (Fig 7f) | `methods.decoding` |
 
 Run any script from the repository root with the package on the path (or use `bash reproduce.sh statistics | figures | audit |
 test`):
@@ -95,14 +95,14 @@ The state layout and `normalise` / `pixels_per_unit` are re-exported from `featu
 | `self_px()` | `median_px()` of the SELF dimensions; used to draw poses in px. The neck-y dimension is identically zero in the egocentric frame and is set to 0 |
 | `transitions()` | **the one entry point to the pooled dyadic data** (cached; `frames.table`): `sids`, `n`, `bounds`, `session`, `valid` = `present`, `labels` (t + 1), `XI` / `XO` (normalised SELF on the input / produced frame), `X27` (the whole normalised state on the input frame), `separation` (mean of the eleven distances on the input frame, px) |
 | `pooled_coefficients(cs_dir=None)` | (15, N) coefficients of all sessions, aligned with `transitions()` |
-| `near(C)` | the near frames: present transitions with c_4 = 0 (S6c, Fig 5e, f, Fig 6b) |
+| `near(C)` | the near frames: present transitions with c_4 = 0 (S6c, Fig 6a, b, Fig 7b) |
 | `GEOMETRY_ROWS` | the output row each geometry operator is read through: f_4 DIST, f_11 and f_10 DIRC (S5, Fig 5a) |
 | `intruder_position(frame)` | per transition, the intruder's centre in the resident's egocentric frame from the DIRC features (px; x forward, y left), on the produced (`'next'`) or input (`'input'`) frame (cached; Fig 5b, c) |
-| `produced_state()` | the whole normalised state on the produced frame, (27, N) (cached; S5 level form, Fig 5c, d) |
+| `produced_state()` | the whole normalised state on the produced frame, (27, N) (cached; S5 level form, Fig 6a, b) |
 | `mean_pose_direction()` | m̂, the unit mean SELF input pose of the present transitions (orients `operators.row_svd`; S5, Fig 5a) |
 | `READOUT_KIND`, `readout_block(Fm, kind)` | how each read operator's pose read-out is made (Supp. Fig. S4: f_2, f_6 `eig2`, f_3 `eig1`, f_9, f_15 `row`) and the matrix it uses: SELF←SELF, or the SELF row with inputs SELF ∪ DIST (S2, S4, S6, Fig 6b) |
-| `mars_keypoints(sid)` | the MARS keypoints as tracked, (T, mouse, xy, keypoint) px, and their confidences (read by `geometry.keypoints` and the Fig 6d frames) |
-| `intruder_bearing(frame)` | atan2(y, x) of `intruder_position(frame)`, + = left (Fig 5c, d, Fig 6e) |
+| `mars_keypoints(sid)` | the MARS keypoints as tracked, (T, mouse, xy, keypoint) px, and their confidences (read by `geometry.keypoints` and the Fig 7d frames) |
+| `intruder_bearing(frame)` | atan2(y, x) of `intruder_position(frame)`, + = left (Fig 6a, b, Fig 7e) |
 
 ---
 
@@ -118,6 +118,7 @@ The state layout and `normalise` / `pixels_per_unit` are re-exported from `featu
 | `features_raw(sid)` | (16, T) egocentric pose in px |
 | `transitions()` | the transition table (`frames.table`): `sids`, `n`, `bounds`, `session`, `valid` (all True), `XI` / `XO` (normalised pose on the input / produced frame) |
 | `pooled_coefficients()` | (15, N) aligned with `transitions()` |
+| `syllables(sid)` | (T,) keypoint-MoSeq syllable of each frame of one session (κ = 5000 single-mouse fit; not distributed) (Fig 1c) |
 
 ---
 
@@ -139,12 +140,13 @@ The state layout and `normalise` / `pixels_per_unit` are re-exported from `featu
 | `READ_ROWS`, `READ_DIRC`, `READ_PARTNER`, `read_blocks(m)` | the block pairs the text reads for each operator (solid boxes of S1b), the DIRC rows of f_9 / f_15 (dashed), f_7 / f_8 through their partners' rows; all of them for one operator |
 | `block_profile(Fm)` | block-pair profile π: mean \|entry\| of each of the nine blocks, normalised to sum 1 (Methods, Eq. supp_block_profile) |
 | `leading_directions(B, kind)` | `eig1` / `eig2`: real parts of the one / two leading eigenvectors of a square block (by \|λ\|), with the eigenvalues; `row`: leading left singular vector of a rectangular row, with the singular values |
-| `output_axis(B, c, X_in, valid)` | u_1 of B signed by the operator's own output: the mean c_t B x_t over the positive phase projects positive (the predicted bearing of a DIRC row, Fig 5c, d; the axes u_11, u_10, Fig 5b) |
+| `output_axis(B, c, X_in, valid)` | u_1 of B signed by the operator's own output: the mean c_t B x_t over the positive phase projects positive (the predicted bearing of a DIRC row, Fig 6a, b; the axes u_11, u_10, Fig 5b) |
 | `scalar_inputs(v, X_in)` | z = v_s · x^SELF and s = v_d · x^DIST per frame (Fig 5a) |
 | `row_svd(M, m_hat)` | leading singular triple of a read-out row, v₁ signed so that its SELF part points along the unit mean pose (u₁ carries the sign) |
 | `output_share(B, c, X_in, valid, thr)` | η₁: share of a block's output on its active frames along its leading left singular vector, Σ(u₁·W_t)² / Σ\|W_t\|², W_t = c_t B x_t; the check of a rank-one reading (S4a, S5 caption; replaces σ₁²/Σσ²) |
 | `level_form(c, sg, y, present, bounds, min_frames)` | Pearson r between c(t) σ₁ v₁·x_t and u₁·x_{t+1} on the active present frames, per session (≥ 50 frames) and pooled; c may be shifted (S5c) |
 | `rigid_rotation(pose, disp, pivot)` | how well a rigid rotation explains a keypoint displacement field (page plane, px): pivot and largest displacement, angle and R² of a rotation about the neck, R² about a free pivot (Supp. Note S3) |
+| `usage(C)` | share of the pooled coefficient mass of each operator, Σ_t\|c_{m,t}\| / Σ_{j,t}\|c_{j,t}\| (Fig 1d, result_2) |
 
 ---
 
@@ -171,13 +173,13 @@ The state layout and `normalise` / `pixels_per_unit` are re-exported from `featu
 | `shift_series(x, bounds, lags_i)` | one replicate: every session's slice of a pooled series (coefficients, an indicator, labels) rotated by its lag, `np.roll(x, lag)`; every function here shifts in this direction |
 | `shifted_sums(X, mask, bounds, lags)` | sums of the columns of X over a mask shifted per session, observed (lag 0) and for every replicate, from one FFT cross-correlation per session (used by `readout.test`) |
 | `statistic_null(stat, x, bounds, n_shift, seed)` | general per-session circular-shift null: `stat` recomputed on `shift_series(x, ...)` for each replicate. For read-out tests (pose \|cos\|, Pearson r of a drive) where the coefficient series is shifted and the statistic recomputed |
-| `enrichment(labels, active, reference)` | E_b(S) of Eq. enrichment for every label, without a null (S6c, Fig 6e text) |
+| `enrichment(labels, active, reference)` | E_b(S) of Eq. enrichment for every label, without a null (S6c, Fig 7e text) |
 | `label_enrichment(active, reference, labels, bounds, ...)` | **the one enrichment implementation.** E_b = P(label b \| active ∧ reference) / P(label b \| reference) for each label, with the reference set either all present transitions or the near ones. Null: the active indicator shifted per session against the unshifted reference set and labels; counts for all shifts from one FFT cross-correlation per session. `drop` leaves one session out. Returns `enrichment`, `null_mean`, `null_sd`, `p_upper`, `p_lower` per label |
 | `permutation_p(stat, M, n_perm, rng)` | stat(M) against random permutations of the entries of M; returns observed value, null mean, upper p (Supp. Fig. S1b) |
 
 ---
 
-## `dlds_release/methods/geometry.py` — vector and angle helpers; two-animal geometry in each animal's frame (Fig 5e/f, S6c)
+## `dlds_release/methods/geometry.py` — vector and angle helpers; two-animal geometry in each animal's frame (Fig 6a, b, S6c)
 
 Keypoints cleaned with sigma 1; read on the produced frame t + 1, aligned with `dyadic.transitions()`. Resident frame: origin at the
 mean of nose, neck, hips and tail base, x from tail base to neck, y to the left. Intruder frame: origin at its centroid, x from the
@@ -195,11 +197,11 @@ centroid to its neck.
 | `wrap(a)`, `wrap_deg(a)`, `line_distance_deg(a, b)` | angles wrapped to (−π, π] or (−180, 180]; the angle between two axes ignoring direction |
 | `to_page(v14)`, `points_to_page(xy)` | egocentric (forward, left) → page coordinates: the resident faces up, its left on the left (a rotation, so angles keep their sense) |
 | `to_frame(v, angle)`, `rotation(h)` | rotate vectors into a frame; a 2-D rotation matrix |
-| `BODY_CENTRE`, `HIPS`, `kinematics(sid)` | Fig 6 kinematics (cached per session), per transition on the produced frame: distance between the body centres (mean of neck, hips, tail base), the resident's chase speed and the intruder's flee speed along the line joining them (central differences, px/s), the resident's forward speed and speed, its neck and tail base along its own axis from the hip midpoint, its hip midpoint relative to the intruder's centroid along the intruder's axis |
+| `BODY_CENTRE`, `HIPS`, `kinematics(sid)` | Fig 7 kinematics (cached per session), per transition on the produced frame: distance between the body centres (mean of neck, hips, tail base), the resident's chase speed and the intruder's flee speed along the line joining them (central differences, px/s), the resident's forward speed and speed, its neck and tail base along its own axis from the hip midpoint, its hip midpoint relative to the intruder's centroid along the intruder's axis |
 
 ---
 
-## `dlds_release/methods/timecourse.py` — coefficients around bouts, c_9 pulses, c_15 events (Fig 6)
+## `dlds_release/methods/timecourse.py` — coefficients around bouts, c_9 pulses, c_15 events (Fig 7)
 
 Series are one session's, indexed by transition (label of the produced frame); times in transitions at 30 Hz.
 
@@ -222,14 +224,15 @@ Series are one session's, indexed by transition (label of the produced frame); t
 
 | function | what it does |
 |---|---|
-| `substantive()` | syllables used on ≥ 0.5% of all frames of the fit (28) |
+| `usage(z)` | share of all frames labelled with each syllable index (−1 = unlabelled); either fit (Fig 1c with `single.syllables`) |
+| `substantive()` | syllables used on ≥ 0.5% of all frames of the fit (28), through `usage` |
 | `on_transitions()` | per transition of `dyadic.transitions()`: the syllable of the produced frame and the resident's angular velocity across the transition (keypoint-MoSeq heading; ω > 0 = left turn, checked against the keypoint body axis) |
 | `mean_omega()` | ω̄ of each substantive syllable over its present transitions |
 | `Z_ENRICHED`, `enrichment(behaviour)` | `nulls.label_enrichment` of each substantive syllable on the present transitions, with z; a syllable is enriched when z > 2 |
 
 ---
 
-## `dlds_release/methods/decoding.py` — decoding the labels (Fig 6f)
+## `dlds_release/methods/decoding.py` — decoding the labels (Fig 7f)
 
 | function | what it does |
 |---|---|
@@ -265,6 +268,7 @@ diagram and video-clip helpers of the August release live here too (`lds_topchai
 | `MIN_PT`, `BASE_PT` | 6.5 pt floor for every text item (mathematical sub/superscripts excepted), 7 pt body |
 | `FAMILY_COLOUR` | Fig 4d family colours for data marks |
 | `OPERATOR_COLOUR` | f_4 orange, f_11 purple, f_10 brown: the geometry operators side by side (Fig 5b, S5) |
+| `LEFT_MM` | 10 mm, the left edge of a plot with a y axis in Figs 5 and 6 (one figure until 2026-10-27) |
 | `use()` | matplotlib defaults: font sizes, line widths, TrueType fonts in pdf |
 | `figure(width_mm, height_mm)` | a figure of exactly that printed size |
 | `small_text(fig)` | every visible text item below `MIN_PT` |
@@ -286,9 +290,10 @@ they are a share of, p three decimals with `<` at the floor of the test; (4) the
 | `op(m)`, `phase(m, sign)` | **f**_m, **f**_m⁺ / **f**_m⁻ |
 | `D_PRED`, `d_emp(sign)`, `vec(name, k)`, `vec_part(name, k, part)`, `COS_PRED_EMP` | **d**_pred, **d**_emp, **d**_emp⁺ / **d**_emp⁻, **u**_k / **v**_k, **v**_{4,s}, \|cos(**d**_pred, **d**_emp)\| |
 | `MEAN_POSE` | x̄^SELF |
+| `USAGE_OF_FRAMES`, `USAGE_OF_MASS`, `ranked(what)`, `at_least(k, n, threshold)` | `% of frames`, `% of \|c\| mass`; `syllables, ranked by usage`; `21 of 72 ≥ 0.5%` (Fig 1c, d) |
 | `R(v, of)` | `bearing R = 0.90`, a mean resultant length |
-| `vec_prime(k, sign)`, `delta(deg)` | ±**u**′_k, a DIRC-row axis; `Δ = 5°`, a bearing error (Fig 5c, d) |
-| `coef(m)`, `coef_dev(m)`, `coef_abs(m)`, `seconds(t, unit)` | c_m, c_m − c̄_m, \|c_m\| (Fig 6); a time tick `−2 s`, `+1` with a true minus |
+| `vec_prime(k, sign)`, `delta(deg)` | ±**u**′_k, a DIRC-row axis; `Δ = 5°`, a bearing error (Fig 6a, b) |
+| `coef(m)`, `coef_dev(m)`, `coef_abs(m)`, `seconds(t, unit)` | c_m, c_m − c̄_m, \|c_m\| (Fig 7); a time tick `−2 s`, `+1` with a true minus |
 | `p_text(p, floor)`, `p_label(p, floor)` | `.009`, `<.001`, `2.0×10⁻⁴`; `p = .009`, `p < .001` (moved here from `panels`) |
 | `cos(v)`, `r(v, of, kind)`, `R_ABSC_PROJ`, `z(v)` | `|cos| = 0.97`; `r = 0.88`, `r(|c|, |proj|) = 0.88`, `median r = 0.97`, `pooled r = 0.95`; `z = 24.7` |
 | `angle_to(a, deg)` | `v_{4,d}: 2°`, an angle when the panel title names the reference |
@@ -305,8 +310,8 @@ they are a share of, p three decimals with `<` at the floor of the test; (4) the
 |---|---|
 | `axes_mm(fig, W, H, x, y, w, h)` | axes placed in mm from the bottom left of a W × H mm piece |
 | `despine(ax, sides)` | removes the top and right frame lines (or the ones named) |
-| `tidy(ax)` | a data plot's frame: `despine` and short ticks (Figs 5, 6) |
-| `two_animal_cell(ax, resident, intruders, lim, dots, deviation, mean_shape)` | two animals in the resident's frame: the other animal's centre per frame (dots), intruder mean shape(s) (solid or dashed, any colour), the mean shape (grey dashed), the resident (blue) and its deviation (red arrows) (S6c, Fig 5e, f) |
+| `tidy(ax)` | a data plot's frame: `despine` and short ticks (Figs 5–7) |
+| `two_animal_cell(ax, resident, intruders, lim, dots, deviation, mean_shape)` | two animals in the resident's frame: the other animal's centre per frame (dots), intruder mean shape(s) (solid or dashed, any colour), the mean shape (grey dashed), the resident (blue) and its deviation (red arrows) (S6c, Fig 6a, b) |
 | `letter(fig, W, H, x, y, s)` | the panel letter, lowercase bold 8 pt, top-left anchored: the only bold text in a figure (`LETTER_PT`) |
 | `heading(fig, W, H, x, y, s, ha)` | a plot or group title in the keypoint-MoSeq style: what the plot shows, lowercase start, regular weight, centred over its plots |
 | `text(fig, W, H, x, y, s, size=None, ...)` | black text at a position in mm (default 6.5 pt) |
@@ -442,51 +447,72 @@ radius; the f_11 / f_10 compass (eight sign groups, shares, means, display sampl
 shares). Present transitions, input frame. Ported from fig_scalars_vs_distance, diag_f4_bearing_independence, fig_f4_c7silent,
 fig_c11_with_f7f10 (clean or input-frame present).
 
-### `plots/statistics/F5_social_operators.py` → `out/statistics/F5/social_operators.json`
-c, d: SELF row (`readout.readout`) and DIRC row (`operators.output_axis`; circular mean, R, Δ, predicted side) of f_9 and f_15 per phase,
-head angle and |d_emp| in px. e, f: the four heading groups of f_9± and f_15± on the near frames (`geometry.resident_centred`,
-`nulls.enrichment`, `nulls.label_enrichment` for p), the drawn groups. e bottom: P(attack) by centroid distance, overall and per positive
-phase, and the fold ranges of the text. Ported from make_fig5_skeletons_unified (e right was a k-means cluster), make_fig6_f15_attack_vs_distance,
-paragraph_f9f15_numbers_present.
+### `plots/figures/F5_geometry_operators.py` → `out/figures/F5/`
+`piece_a`, `piece_b` and `F5_preview.pdf`. Local helpers: `polar_frame` (the egocentric polar axes of b), `page`. The August
+`figures/fig05/make_all_panels.py` is removed (user 2026-10-27).
 
-### `plots/figures/F5_operators.py` → `out/figures/F5/`
-`piece_a`, `piece_b`, `piece_cd`, `piece_cd_key` (the key of the bearing marks of c, d on a transparent 106 × 4 mm page, drawn with the same `BEARING_ARROW` / `BEARING_STAR` as c, d; not in the preview), `piece_ef` and `F5_preview.pdf`. Local helpers: `polar_frame` (the egocentric polar axes of b), `page`. The August `figures/fig05/make_all_panels.py` is removed (user 2026-10-27).
+### `plots/statistics/F6_social_operators.py` → `out/statistics/F6/social_operators.json`
+One row per operator (a f_9, b f_15; c attack). First and second cells: SELF row (`readout.readout`) and DIRC row
+(`operators.output_axis`; circular mean, R, Δ, predicted side) per phase, head angle and |d_emp| in px. Third and fourth cells: the four heading groups of f_9± and f_15± on the near frames (`geometry.resident_centred`,
+`nulls.enrichment`, `nulls.label_enrichment` for p), the drawn groups. c: P(attack) by centroid distance, overall and per positive
+phase, and the fold ranges of the text. Panels c–f of Fig 5 until it was split in two (2026-10-27). Ported from
+make_fig5_skeletons_unified (the f_15⁺ near-frame cell was a k-means cluster), make_fig6_f15_attack_vs_distance, paragraph_f9f15_numbers_present.
 
-### `plots/statistics/F6_bouts.py` → `out/statistics/F6/bouts.json`
+### `plots/figures/F6_social_operators.py` → `out/figures/F6/`
+One row per operator (user 2026-10-27): `piece_row` draws a (f_9) and b (f_15) from `readout_cell` (c > 0, c < 0), `positive_cell`
+(the drawn heading group of c > 0 on the near frames) and `negative_cell` (c < 0, the four heading groups); `scales` gives the scales
+the two rows share (one read-out box, one frame for the positive-phase cells, one mm-per-px scale for the negative-phase cells).
+`piece_c` (P(attack) against the separation and the heading-group key), `piece_ab_key` (the key of the bearing marks of a, b on a
+transparent 106 × 4 mm page, drawn with the same `BEARING_ARROW` / `BEARING_STAR`; not in the preview) and `F6_preview.pdf`. Figs 5
+and 6 were one figure until 2026-10-27 (advisor: one figure for f_4 / f_11, one for f_9 / f_15); c starts at `style.LEFT_MM`, as the
+left plots of Fig 5.
+
+### `plots/statistics/F7_bouts.py` → `out/statistics/F7/bouts.json`
 Mount (c_9) and attack (c_15) bouts: c − mean and |c_4| ±2 s around onset and offset (mean, s.e.m., share active / closed per lag),
 the gate per bout, the first f_m⁺ after closing, the peak of the mean curve. Investigation by the intruder's side (bearing on the
 produced frame, `dyadic.intruder_bearing`, `timecourse.majority_side`): c_2, c_6, |c_4| ±1 s, in-bout phase shares. No keypoint-MoSeq
 input. Ported from make_fig56_onset_offset_raw_present, make_figB_realtime (--c4 --present), diag_gate_three_behaviours_present.
 
-### `plots/statistics/F6_syllables.py` → `out/statistics/F6/syllables.json` (requires the keypoint-MoSeq results)
+### `plots/statistics/F7_syllables.py` → `out/statistics/F7/syllables.json` (requires the keypoint-MoSeq results)
 e bottom: the syllable shares per 0.1 s bin around the investigation bouts of each side, stacked by ω̄, and the in-bout ω̄; coverage of
 investigation frames by the substrate and by the syllables; the most enriched syllable (`nulls.enrichment`); the resident's speed per
 syllable and per operator phase (result_8:56–60). Ported from make_figB_realtime, diag_invest_best_unit_ops_vs_syllables_present,
 diag_speed_syllables_ops_present.
 
-### `plots/statistics/F6_pulses_events.py` → `out/statistics/F6/pulses_events.json`
+### `plots/statistics/F7_pulses_events.py` → `out/statistics/F7/pulses_events.json`
 b: the example mount bout (c_9, pose along u_9 in the normalised space, r) and the c_9 pulses on the near frames (landmark axis; pose
 along u_9, neck and tail from `geometry.kinematics`; per-pulse shares; mount share; hips in mount pulses). c bottom / d: the f_15⁺ events
 in attack (peak ≥ 0.05; chase / flee / distance ±0.5 s, crossing, closest approach, event list with a match score), the near-frame
 events. No keypoint-MoSeq input. Ported from make_fig5_f9_mount_c4, make_f9_cycle_trough_present, make_f9_pulse_shape_present,
 make_fig6_f15_pulse_present.
 
-### `plots/statistics/F6_decoding.py` → `out/statistics/F6/decoding.json` (requires the keypoint-MoSeq results)
+### `plots/statistics/F7_decoding.py` → `out/statistics/F7/decoding.json` (requires the keypoint-MoSeq results)
 The greedy-minimum ladders and the syllable references (enriched z > 2, all 28) with the paired session bootstrap of the text (10,000
 resamples, seed 20261022). Per-set per-session AUCs cached in `decoding_cache.json` (about 15 min without it; skipped by the regression
 test unless `SOCIAL_DLDS_SLOW_TESTS=1`). Ported from make_decoder_ladder_greedy_figs, make_decoder_ladder_within_figs,
 decoder_greedy_claims_bootstrap (which used all frames, cleaned labels, label of t).
 
-### `plots/figures/F6_temporal_dynamics.py`, `plots/figures/F6_video_frames.py` → `out/figures/F6/`
-The data pieces of Fig 6 (a, b top / bottom, c top / bottom, e, f; e and f skipped without the keypoint-MoSeq statistics) and
-`F6_preview.pdf`; d (two events, five frames each) and the two photographs of e from the videos, with `candidates/F6d_candidates.pdf`
+### `plots/figures/F7_temporal_dynamics.py`, `plots/figures/F7_video_frames.py` → `out/figures/F7/`
+The data pieces of Fig 7 (a, b top / bottom, c top / bottom, e, f; e and f skipped without the keypoint-MoSeq statistics) and
+`F7_preview.pdf`; d (two events, five frames each) and the two photographs of e from the videos, with `candidates/F7d_candidates.pdf`
 for choosing d. Local helpers: `tidy`, `time_ticks`, `band`, `phase_ticks`, `ladder_labels` (the operator added at each rung beside its
 point, placed off the line), and in the video script `frames`, `box`, `draw`, `strips`, `photos`.
+
+### `plots/statistics/F1_operator_usage.py`, `F1_syllable_usage.py` → `out/statistics/F1/operator_usage.json`, `syllable_usage.json`
+Operators and syllables of the single-mouse fits ranked by usage (`operators.usage`, `syllables.usage`), the count at or above
+`syllables.USAGE_MIN`, the ratio across the threshold, and for the syllables the largest ratio between consecutive ranks. The
+syllable script needs the keypoint-MoSeq fit (`# requires: moseq_single`).
+
+### `plots/figures/F1_usage.py` → `out/figures/F1/`
+F1c_usage, F1d_usage (56 × 30 mm each, same plot box and log axis). No local helpers.
+
+### `plots/figures/F1_video_frames.py` → `out/figures/F1/`
+F1a (2 × 2 video frames with the keypoints) and `candidates/F1a_candidates.pdf`. Local helpers: `keypoints`, `frames`, `draw`, `grid`.
 
 ### `plots/audit_figures.py`
 Checks the written pieces of every figure (or the ones named) from the pdf text: the panel letters found (single lowercase bold at
 `LETTER_PT`), any other bold text (mathematical bold symbols excepted), any text that is not black, the smallest text size, and the
-printed size. Run after drawing; every piece of S1–S6 and Fig 6 passes (2026-10-27).
+printed size. Run after drawing; every piece of S1–S6 and Figs 5–7 passes (2026-10-27).
 
 ---
 

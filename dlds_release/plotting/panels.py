@@ -113,7 +113,7 @@ def draw_readout(ax, c, mean_xy, box):
 
 
 def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mean_shape=None):
-    """two animals in the resident's frame (page px; Supp. Fig. S6c, Fig 5e, f): the other animal's centre on each frame as light dots,
+    """two animals in the resident's frame (page px; Supp. Fig. S6c, Fig 6a, b): the other animal's centre on each frame as light dots,
     the intruders' mean shapes [(shape, colour, dashed), ...], the mean shape over all frames (grey, dashed), the resident (blue) and its
     deviation from the mean shape as red arrows (x skeleton.ARROW_GAIN).  lim = (xmin, xmax, ymin, ymax) shared by the cells of a figure"""
     ax.set_aspect("equal", adjustable="datalim")

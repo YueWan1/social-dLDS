@@ -1,4 +1,4 @@
-"""Resident skeletons as drawn in the dyadic figures (Fig 4e, Fig 5c-f, Supp. Figs S2, S4, S6).
+"""Resident skeletons as drawn in the dyadic figures (Fig 4e, Fig 6, Supp. Figs S2, S4, S6).
 
 The 14 SELF numbers are (forward, left) pairs of nose, left ear, right ear, neck, left hip, right hip, tail base in the resident's
 egocentric frame (+x forward, +y = left).  On the page the resident faces up and its left side is drawn on the left.
@@ -15,7 +15,7 @@ from ..methods.geometry import points_to_page, to_page  # noqa: F401  (page coor
 
 BONES = (("neck", "nose"), ("neck", "l_ear"), ("neck", "r_ear"), ("neck", "l_hip"), ("neck", "r_hip"), ("l_hip", "tail"), ("r_hip", "tail"))
 RESIDENT, EMPIRICAL, PREDICTED, MEAN_POSE = "#3b6ea8", "#d62728", "#1b9e77", "#9a9a9a"
-INTRUDER, INTRUDER_DOT = "#e67e22", "#f2b98a"  # the other animal (Fig 5e/f, Supp. Fig. S6), its centre on each frame
+INTRUDER, INTRUDER_DOT = "#e67e22", "#f2b98a"  # the other animal (Fig 6a, b, Supp. Fig. S6), its centre on each frame
 ARROW_GAIN = 1.25
 
 

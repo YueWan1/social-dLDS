@@ -1,4 +1,4 @@
-"""keypoint-MoSeq syllables of the dyadic fit (kappa = 3e4; Fig 4b, Fig 6e and f), on the transition table of dyadic.py.
+"""keypoint-MoSeq syllables of the dyadic fit (kappa = 3e4; Fig 4b, Fig 7e and f), on the transition table of dyadic.py.
 
 Syllables: the published fit's results.h5, one syllable per video frame; a transition t -> t + 1 carries the syllable of the frame it
 produces, like its label (frames.py), so a syllable and a coefficient are compared on the same frames.  Substantive syllables: usage of
@@ -34,13 +34,19 @@ def _read(sid: int):
         return g["syllable"][:].astype(int), g["heading"][:].astype(float)
 
 
+def usage(z) -> np.ndarray:
+    """Share of all frames labelled with each syllable index (pooled labels z of a fit, -1 = unlabelled); Methods: a syllable is
+    substantive at usage >= USAGE_MIN.  Also the single-mouse fit (single.syllables, Fig 1c)."""
+    z = np.asarray(z, int)
+    return np.bincount(z[z >= 0]) / z.size
+
+
 @lru_cache(maxsize=None)
 def substantive() -> tuple[int, ...]:
     """Syllables used on at least USAGE_MIN of all frames of the fit, in increasing index order."""
     with h5py.File(paths.moseq_results("dyadic"), "r") as f:
         z = np.concatenate([f[k]["syllable"][:] for k in f.keys()]).astype(int)
-    usage = np.bincount(z[z >= 0]) / z.size
-    return tuple(int(s) for s in np.flatnonzero(usage >= USAGE_MIN))
+    return tuple(int(s) for s in np.flatnonzero(usage(z) >= USAGE_MIN))
 
 
 @lru_cache(maxsize=None)

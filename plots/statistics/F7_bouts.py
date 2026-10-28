@@ -1,6 +1,6 @@
-"""Fig 6a, c (top), e (top) and result_8:7-11, 22-24, 39-41: the coefficients around labelled bouts (timecourse.py: raw labels of the
+"""Fig 7a, c (top), e (top) and result_8:7-11, 22-24, 39-41: the coefficients around labelled bouts (timecourse.py: raw labels of the
 produced frame, present transitions, bouts of >= 15 transitions with a clean +/-2 s window).  Needs no keypoint-MoSeq output (the
-syllable panels of e are F6_syllables.py).
+syllable panels of e are F7_syllables.py).
 
   a      mount bouts: c_9 minus its mean over the present transitions, and |c_4|, mean and s.e.m. over bouts, -2 to +2 s around the onset
          and the offset; the share of bouts with c_9 > 0 and with c_4 = 0 at each lag
@@ -12,7 +12,7 @@ syllable panels of e are F6_syllables.py).
          closes; the peak of the mean c_9 / c_15 curves.  Investigation: in-bout c_2 / c_6 and the shares of their phases per side.
 
 Ported from figure 5/panels_v2/make_fig56_onset_offset_raw_present.py (--minus-mean), figure 6/panelb_gate/make_figB_realtime.py
-(--c4 --present) and pyscripts/diag_gate_three_behaviours_present.py.  Writes out/statistics/F6/bouts.json.
+(--c4 --present) and pyscripts/diag_gate_three_behaviours_present.py.  Writes out/statistics/F7/bouts.json.
 """
 
 import numpy as np
@@ -98,7 +98,7 @@ def main():
         print(f"   gate: closed in bout {res['gate']['closed_share']:.3f}, closed throughout {res['gate']['closed_all']:.2f}, "
               f"reopenings {res['gate']['reopenings_per_s']:.3f}/s")
         out["behaviours"][name] = res
-    paths.write_statistics("F6", "bouts", out)
+    paths.write_statistics("F7", "bouts", out)
 
 
 if __name__ == "__main__":

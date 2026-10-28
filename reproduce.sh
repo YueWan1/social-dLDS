@@ -63,7 +63,7 @@ Usage: bash reproduce.sh <target> [target options]
   consensus          build F_30 from LOSO folds 001-030
   infer              infer the coefficients of every session for a fixed dictionary
   statistics         recompute the statistics behind the figures (plots/statistics)
-  figures [targets]  redraw panels; targets are fig01..fig06, supp, assemble
+  figures [targets]  redraw panels; targets are fig01..fig07, supp, assemble
   audit              check the drawing rules on every written piece (plots/audit_figures.py)
   test               convention tests (synthetic, seconds) and the regression of every statistic (needs the data)
 

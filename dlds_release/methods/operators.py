@@ -58,7 +58,7 @@ def row_svd(M, m_hat):
 
 def output_axis(B, c, X_in, valid):
     """the leading left singular vector u_1 of B signed by what the operator does: the mean output c_t B x_t over the positive phase's
-    valid frames projects positive on it (the prediction of a DIRC row, Fig 5c, d; the bearing axes of f_11 and f_10, Fig 5b)"""
+    valid frames projects positive on it (the prediction of a DIRC row, Fig 6a, b; the bearing axes of f_11 and f_10, Fig 5b)"""
     u = np.linalg.svd(B)[0][:, 0]
     m = valid & (c > 0)
     return u if (c[m] * (B @ X_in[:, m])).mean(1) @ u >= 0 else -u
@@ -115,3 +115,10 @@ def rigid_rotation(pose, disp, pivot=3):
     mag = np.linalg.norm(disp, axis=1)
     return dict(pivot_px=float(mag[pivot]), largest_px=float(mag.max()), largest=int(mag.argmax()), angle_deg=float(np.degrees(theta)),
                 r2_pivot=r2_pivot, r2_free=r2_free)
+
+
+def usage(C):
+    """Share of the pooled coefficient mass carried by each operator, sum_t |c_{m,t}| / sum_{j,t} |c_{j,t}| for C (M, T) (Fig 1d; the
+    operators above the same 0.5% threshold as the syllables are the ones the single-mouse text reads)."""
+    mass = np.abs(np.asarray(C, float)).sum(1)
+    return mass / mass.sum()

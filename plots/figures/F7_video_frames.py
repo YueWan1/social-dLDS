@@ -1,16 +1,16 @@
-"""Fig 6d and the two photographs of Fig 6e, from the CalMS21 videos (paths.RAW_ROOT/calms21/task1_videos_mp4/train; not shipped,
+"""Fig 7d and the two photographs of Fig 7e, from the CalMS21 videos (paths.RAW_ROOT/calms21/task1_videos_mp4/train; not shipped,
 so reproduce.sh test does not run this script).
 
-  F6d.pdf          66.7 x 29 mm   d: two f_15+ events of Fig 6c, five frames each (-0.2, -0.1 s, the c_15 peak, +0.1, +0.2 s), one crop
+  F7d.pdf          66.7 x 29 mm   d: two f_15+ events of Fig 7c, five frames each (-0.2, -0.1 s, the c_15 peak, +0.1, +0.2 s), one crop
                                   per event holding both mice over the five frames
-  F6e_photos.pdf   22 x 47 mm     e, middle: two investigation frames (Fig 4a candidates: mouse054 frame 1226, mouse055 frame 2443)
-  candidates/F6d_candidates.pdf   the strips of the CANDIDATES events that follow the mean chase / flee speeds most closely (r between the
-                                  event's flee - chase speed and the mean one, plots/statistics/F6_pulses_events.py), to choose d
+  F7e_photos.pdf   22 x 47 mm     e, middle: two investigation frames (Fig 4a candidates: mouse054 frame 1226, mouse055 frame 2443)
+  candidates/F7d_candidates.pdf   the strips of the CANDIDATES events that follow the mean chase / flee speeds most closely (r between the
+                                  event's flee - chase speed and the mean one, plots/statistics/F7_pulses_events.py), to choose d
 
 Drawing: the video frame (grey) with the raw MARS keypoints of that frame drawn over it as vectors, resident blue and intruder orange
 (skeleton.py colours), nose larger; a keypoint with MARS confidence < 0.5 as a ring.  Frame numbers are video frames (= keypoint and
 annotation frames; the event list gives the produced frame t + 1 of the peak transition).
---events S:F,S:F picks d's two events (default DEFAULT_EVENTS).  Reads out/statistics/F6/pulses_events.json.  Writes out/figures/F6/.
+--events S:F,S:F picks d's two events (default DEFAULT_EVENTS).  Reads out/statistics/F7/pulses_events.json.  Writes out/figures/F7/.
 """
 
 import sys
@@ -109,12 +109,12 @@ def strips(events, path, W=66.7, letter="d"):
 
 
 def photos(path, W=22.0, H=47.0, centre=25.0):
-    """the two investigation frames, stacked, at the aspect of the Fig 4a crops (481 : 233), on a piece as tall as F6e with the
+    """the two investigation frames, stacked, at the aspect of the Fig 4a crops (481 : 233), on a piece as tall as F7e with the
     pair centred at `centre` mm from its bottom (the middle of e's plots)"""
     aspect = 481 / 233
     h = W / aspect
     fig = style.figure(W, H)
-    fig.patch.set_alpha(0)  # placed over F6e: transparent outside the photographs
+    fig.patch.set_alpha(0)  # placed over F7e: transparent outside the photographs
     top = centre + h + 0.5
     for i, (sid, f) in enumerate(PHOTOS):
         kp, sc = raw_keypoints(sid)
@@ -126,17 +126,17 @@ def photos(path, W=22.0, H=47.0, centre=25.0):
 
 
 def main():
-    ev = paths.read_statistics("F6", "pulses_events")["events"]["list"]
+    ev = paths.read_statistics("F7", "pulses_events")["events"]["list"]
     pick = DEFAULT_EVENTS
     if "--events" in sys.argv:
         pick = tuple(tuple(int(v) for v in e.split(":")) for e in sys.argv[sys.argv.index("--events") + 1].split(","))
     known = {(r["session"], r["frame"]) for r in ev}
-    assert all(e in known for e in pick), f"not an event of Fig 6c: {pick}"
-    out = paths.out_dir("figures", "F6")
-    strips(pick, out / "F6d.pdf")
-    photos(out / "F6e_photos.pdf")
+    assert all(e in known for e in pick), f"not an event of Fig 7c: {pick}"
+    out = paths.out_dir("figures", "F7")
+    strips(pick, out / "F7d.pdf")
+    photos(out / "F7e_photos.pdf")
     best = sorted(ev, key=lambda r: -r["match"])[:CANDIDATES]
-    cand = paths.out_dir("figures", "F6", "candidates")
+    cand = paths.out_dir("figures", "F7", "candidates")
     for r in best:
         print(f"candidate s{r['session']} f{r['frame']}: r {r['match']:.2f}, closest at {r['closest_lag']:+d} frames, c_15 {r['c15']:.2f}")
     import fitz
@@ -147,10 +147,10 @@ def main():
         strips(page_events, tmp, letter=None)
         doc.insert_pdf(fitz.open(tmp))
         tmp.unlink()
-    doc.save(cand / "F6d_candidates.pdf")
-    (cand / "F6d_candidates.tsv").write_text("rank\tsession\tframe\tmatch_r\tclosest_lag\tc15\n" + "".join(
+    doc.save(cand / "F7d_candidates.pdf")
+    (cand / "F7d_candidates.tsv").write_text("rank\tsession\tframe\tmatch_r\tclosest_lag\tc15\n" + "".join(
         f"{i + 1}\t{r['session']}\t{r['frame']}\t{r['match']:.3f}\t{r['closest_lag']}\t{r['c15']:.3f}\n" for i, r in enumerate(best)))
-    print("wrote", cand / "F6d_candidates.pdf")
+    print("wrote", cand / "F7d_candidates.pdf")
 
 
 if __name__ == "__main__":

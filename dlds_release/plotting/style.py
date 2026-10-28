@@ -25,6 +25,8 @@ MM = 1 / 25.4
 FAMILY_COLOUR = {"substrate": "#0077BB", "geometry": "#009988", "social": "#D55E00", "unused": "#d4d6d9"}
 # the geometry operators drawn side by side (Fig 5b, Supp. Fig. S5): f_4 orange, f_11 purple, f_10 brown
 OPERATOR_COLOUR = {4: "#c06a2b", 11: "#7d3c98", 10: "#8a4b12"}
+# the left edge of a plot with a y axis in Figs 5 and 6 (one figure until 2026-10-27), so their left plots line up
+LEFT_MM = 10.0
 
 
 def use() -> None:

@@ -86,6 +86,20 @@ def seconds(t, unit=True) -> str:
 
 MEAN_POSE = r"$\bar{\mathbfit{x}}^{\rm SELF}$"
 
+# usage (Fig 1c, d): what a usage bar is a share of, and what the ranking ranks
+USAGE_OF_FRAMES = "% of frames"
+USAGE_OF_MASS = r"% of $|c|$ mass"
+
+
+def ranked(what) -> str:
+    """the axis of a usage ranking: 'syllables, ranked by usage'"""
+    return f"{what}, ranked by usage"
+
+
+def at_least(k, n, threshold) -> str:
+    """how many of a ranking reach a threshold (a fraction): '21 of 72 ≥ 0.5%'"""
+    return f"{k} of {n} ≥ {100 * threshold:g}%"
+
 
 # ---- numbers -------------------------------------------------------------------------------------------------------------------
 def p_text(p, floor=None) -> str:

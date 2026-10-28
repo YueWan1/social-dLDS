@@ -70,7 +70,7 @@ published dLDS outputs. It affects the following exact-paper tasks:
 | Missing input | Affected tasks |
 | --- | --- |
 | Single-mouse `results.h5` | Figure 1c/e/f, Figure 2b and Figure 3 |
-| Dyadic `results.h5` | Figure 4b and Figure 6e/f (`plots/statistics/F6_syllables.py`, `F6_decoding.py`) |
+| Dyadic `results.h5` | Figure 4b and Figure 7e/f (`plots/statistics/F7_syllables.py`, `F7_decoding.py`) |
 | Cleaned CalMS21 keypoints | Figure 4b |
 
 `reproduce.sh` and `run_figures.sh` report these tasks as `SKIP` when the

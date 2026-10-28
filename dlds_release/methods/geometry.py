@@ -1,4 +1,4 @@
-"""Geometry: vector and angle helpers used everywhere, and the two-animal geometry in each animal's own frame (Fig 5e/f, Supp. Fig.
+"""Geometry: vector and angle helpers used everywhere, and the two-animal geometry in each animal's own frame (Fig 6a, b, Supp. Fig.
 S6) from the CalMS21 keypoints.
 
 Helpers: unit vectors, the acute angle between two lines, angles wrapped to (-180, 180], line distance of two axes, the mean
@@ -13,7 +13,7 @@ Relative heading h = intruder axis angle - resident axis angle, wrapped to (-180
 heading |h| < 45, faces left 45 <= h < 135, opposite |h| > 135, faces right -135 <= h < -45.
 The two-animal part is ported from figure 5/panels_v2/make_fig5_skeletons_unified.py (which took the present mask on the
 input frame only).
-Kinematics (Fig 6b, c; result_8): the body centre of each animal is the mean of its neck, both hips and tail base (no nose, no ears);
+Kinematics (Fig 7b, c; result_8): the body centre of each animal is the mean of its neck, both hips and tail base (no nose, no ears);
 velocities are central differences of the keypoints in image pixels x FPS (px/s).  Along the line from the resident's to the
 intruder's body centre, the resident's chase speed is its velocity toward the intruder and the intruder's flee speed its velocity away
 from the resident; their difference (flee - chase) is the rate of change of the distance.  The resident's own body axis runs from its

@@ -27,7 +27,7 @@ These rules keep the layers apart:
 
 - Imports go one way: `data` imports nothing from `methods` or `plotting`, and `methods` imports `data` but never `plotting`.
 - A statistics script imports `dlds_release.data` and `dlds_release.methods` only. It never imports `dlds_release.plotting`.
-- A figure script reads its numbers with `paths.read_statistics(fig, name)`. From `dlds_release.data` it takes only names, layout constants and the data it draws directly: the dictionary matrices (S1), the px scale (S2), and the raw keypoints over the video frames (F6d).
+- A figure script reads its numbers with `paths.read_statistics(fig, name)`. From `dlds_release.data` it takes only names, layout constants and the data it draws directly: the dictionary matrices (S1), the px scale (S2), and the raw keypoints over the video frames (F7d).
 - A convention is written once, in the module of its Methods section. Statistics scripts call it and never re-implement it. Examples of conventions: the analysis frames, exact non-zero activation, the near frames and the circular-shift null.
 - A drawing helper goes to `dlds_release/plotting/` only when two or more figures use it. Otherwise it stays in its figure script. The one exception is `plotting/labels.py`, which holds every text printed on a figure, even text that only one figure prints.
 
@@ -83,7 +83,7 @@ The section names in the two tables below are the headings of the Methods in the
 | `readout` | Pose read-out and its test (V1) | the predicted against the measured pose change of a phase, and its circular-shift test |
 | `nulls` | Null methodology and significance reporting; Behavior enrichment of an operator phase | per-session circular shifts, shifted sums, p values and z scores, permutation p; `enrichment` (E_b) and `label_enrichment` (E_b with its null) |
 | `geometry` | (angles; the two animals' configuration and kinematics) | angle helpers (`angle_deg`, `wrap`, `resultant`, ...); each animal's frame from the keypoints; relative heading groups; body-centre kinematics (chase / flee speeds) |
-| `timecourse` | (behavior bouts, c_9 pulses, f_15⁺ events; Fig 6) | bouts, the proximity gate around a bout, c_9 pulses, f_15⁺ events, averages with s.e.m. |
+| `timecourse` | (behavior bouts, c_9 pulses, f_15⁺ events; Fig 7) | bouts, the proximity gate around a bout, c_9 pulses, f_15⁺ events, averages with s.e.m. |
 | `syllables` | keypoint-MoSeq baseline | the dyadic syllable on each transition, its mean angular velocity, syllable enrichment |
 | `decoding` | Behavior enrichment of an operator phase (decoding paragraph) | eligible sessions, leave-one-session-out AUC, bootstrap s.d., the greedy-minimum ladder |
 | `refits` | Decomposed linear dynamical system (re-fitted dictionaries) | the operator functions looked for in each re-fitted dictionary |
@@ -104,11 +104,11 @@ Each script states, in its docstring, which panels and which lines of the text i
 | `S5_geometry_readout.py` | `S5/geometry_readout.json` | Supp. Fig. S5: the geometry operators through one output row each |
 | `S6_negative_bends_f9_headings.py` | `S6/negative_bends_f9_headings.json` | Supp. Fig. S6: negative bend phases; f_9⁺ by relative heading |
 | `F5_geometry_operators.py` | `F5/geometry_operators.json` | Fig 5a, b: z and s against the separation, the gate, the f_11 / f_10 compass |
-| `F5_social_operators.py` | `F5/social_operators.json` | Fig 5c–f: SELF and DIRC read-outs of f_9 and f_15, near-frame configurations, attack against the separation |
-| `F6_bouts.py` | `F6/bouts.json` | Fig 6a, c top, e top: coefficients and gate around bouts |
-| `F6_pulses_events.py` | `F6/pulses_events.json` | Fig 6b, c bottom, d: c_9 pulses, f_15⁺ events and the chase / flee speeds |
-| `F6_syllables.py` | `F6/syllables.json` | Fig 6e bottom: syllables in investigation bouts (needs the keypoint-MoSeq results) |
-| `F6_decoding.py` | `F6/decoding.json` | Fig 6f: decoding ladders and syllable baselines (needs the keypoint-MoSeq results; slow, cached) |
+| `F6_social_operators.py` | `F6/social_operators.json` | Fig 6: SELF and DIRC read-outs of f_9 and f_15, near-frame configurations, attack against the separation |
+| `F7_bouts.py` | `F7/bouts.json` | Fig 7a, c top, e top: coefficients and gate around bouts |
+| `F7_pulses_events.py` | `F7/pulses_events.json` | Fig 7b, c bottom, d: c_9 pulses, f_15⁺ events and the chase / flee speeds |
+| `F7_syllables.py` | `F7/syllables.json` | Fig 7e bottom: syllables in investigation bouts (needs the keypoint-MoSeq results) |
+| `F7_decoding.py` | `F7/decoding.json` | Fig 7f: decoding ladders and syllable baselines (needs the keypoint-MoSeq results; slow, cached) |
 
 Two comment lines at the top of a script control how it is run:
 
@@ -127,9 +127,10 @@ A figure script draws the panels of one figure as separate PDF pieces at their p
 | `S4_dyadic_readout.py` | `S4/dyadic_readout.json` | `S4/S4a, S4b, S4c` |
 | `S5_geometry_readout.py` | `S5/geometry_readout.json` | `S5/S5ab, S5c, S5d` |
 | `S6_negative_bends_f9_headings.py` | `S6/negative_bends_f9_headings.json` | `S6/S6ab, S6c` |
-| `F5_operators.py` | `F5/*.json` | `F5/F5a, F5b, F5cd, F5cd_key, F5ef` |
-| `F6_temporal_dynamics.py` | `F6/*.json` | `F6/F6a, F6b_top, F6b_bottom, F6c_top, F6c_bottom, F6e, F6f` |
-| `F6_video_frames.py` | `F6/pulses_events.json`, CalMS21 videos | `F6/F6d, F6e_photos`, `F6/candidates/` |
+| `F5_geometry_operators.py` | `F5/geometry_operators.json` | `F5/F5a, F5b` |
+| `F6_social_operators.py` | `F6/social_operators.json` | `F6/F6a, F6b, F6c, F6ab_key` |
+| `F7_temporal_dynamics.py` | `F7/*.json` | `F7/F7a, F7b_top, F7b_bottom, F7c_top, F7c_bottom, F7e, F7f` |
+| `F7_video_frames.py` | `F7/pulses_events.json`, CalMS21 videos | `F7/F7d, F7e_photos`, `F7/candidates/` |
 
 | `plotting/` module | holds |
 |---|---|

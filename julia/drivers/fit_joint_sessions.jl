@@ -1,20 +1,17 @@
-"""Fit one dLDS model jointly to several FEATURE16 or FEATURE27 sessions.
+"""Fit one dLDS model jointly to several FEATURE27 sessions.
 
-This is the protocol the paper reports for the single-mouse dictionary: the five
-QC-pass open-field sessions are normalised independently and then fitted
-together, producing one shared operator dictionary plus per-session coefficient
-trajectories. Fitting each session on its own instead (`fit_one_session.jl`)
-yields one dictionary per session, which is a different result.
+The sessions are normalised independently and then fitted together, producing
+one shared operator dictionary plus per-session coefficient trajectories; the
+global fit to all 69 dyadic sessions (`--profile dyadic`, compared with F_30) is
+one.
 
 Usage:
   julia --project=julia julia/drivers/fit_joint_sessions.jl \\
-      --inputs A.npy,B.npy,C.npy --output RUN_DIR \\
-      [--seed 0] [--profile demo|single|dyadic] [--workers 12] [--overwrite]
+      (--inputs A.npy,B.npy,C.npy | --input-dir FEATURE_DIR) --output RUN_DIR \\
+      [--seed 0] [--profile demo|dyadic] [--workers 12] [--overwrite]
 
-To reproduce the paper's single-mouse dictionary, pass the five QC-pass
-FEATURE16 files with `--profile single`, in the order of
-derived/single_mouse/params.txt (the order sets the random snippet draws).
-Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
+The order of the inputs sets the random snippet draws (--input-dir: name order); sessions with no more frames than a snippet are
+left out (mouse036).  `bash reproduce.sh fit-global` runs it on all FEATURE27 files with the paper's settings.  Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
 cs_mouse001.npy, cs_<sid>.npy) and params.txt.
 """
 
@@ -37,15 +34,15 @@ function usage()
     println("""
 Usage:
   julia --project=julia julia/drivers/fit_joint_sessions.jl \\
-      --inputs A.npy,B.npy,C.npy --output RUN_DIR \\
-      [--seed 0] [--profile demo|single|dyadic] [--workers 12] [--overwrite]
+      (--inputs A.npy,B.npy,C.npy | --input-dir FEATURE_DIR) --output RUN_DIR \\
+      [--seed 0] [--profile demo|dyadic] [--workers 12] [--overwrite]
 """)
 end
 
 
 function parse_cli(args)
     values = Dict{String, String}(
-        "seed" => "0", "profile" => "single", "workers" => string(DEFAULT_WORKERS),
+        "seed" => "0", "profile" => "dyadic", "workers" => string(DEFAULT_WORKERS),
     )
     overwrite = false
     index = 1
@@ -57,7 +54,7 @@ function parse_cli(args)
         elseif option == "--overwrite"
             overwrite = true
             index += 1
-        elseif option in ("--inputs", "--output", "--seed", "--profile", "--workers")
+        elseif option in ("--inputs", "--input-dir", "--output", "--seed", "--profile", "--workers")
             index == length(args) && error("Missing value after $option")
             values[option[3:end]] = args[index + 1]
             index += 2
@@ -65,14 +62,13 @@ function parse_cli(args)
             error("Unknown option: $option")
         end
     end
-    haskey(values, "inputs") || error("--inputs is required")
     haskey(values, "output") || error("--output is required")
     haskey(PROFILES, values["profile"]) ||
-        error("--profile must be one of: demo, single, dyadic")
+        error("--profile must be one of: demo, dyadic")
 
-    paths = abspath.(strip.(split(values["inputs"], ",")))
+    paths = input_paths(get(values, "inputs", nothing), get(values, "input-dir", nothing))
     length(paths) >= 2 ||
-        error("--inputs needs at least two sessions; use fit_one_session.jl for one")
+        error("--inputs needs at least two sessions")
     return (
         inputs = paths,
         output = abspath(values["output"]),
@@ -92,17 +88,14 @@ function main()
     hp = PROFILES[cfg.profile]
 
     sessions = timed("load", () -> [load_features(path) for path in cfg.inputs])
-    names = session_name.(cfg.inputs)
+    inputs, sessions = longer_than_snippet(cfg.inputs, sessions, hp)
+    names = session_name.(inputs)
     length(unique(names)) == length(names) ||
         error("Input file names must be unique; they name the output files")
 
     dims = unique(size.(sessions, 1))
     length(dims) == 1 ||
         error("All sessions must share a feature dimension; got $dims")
-    for (name, data) in zip(names, sessions)
-        size(data, 2) > hp.snippet_length ||
-            error("$name needs more than $(hp.snippet_length) frames")
-    end
 
     outputs = vcat(
         joinpath(cfg.output, "Fs.npy"),
@@ -142,7 +135,7 @@ function main()
 
     open(joinpath(cfg.output, "params.txt"), "w") do io
         println(io, "sessions = ", join(names, ", "))
-        for (name, path) in zip(names, cfg.inputs)
+        for (name, path) in zip(names, inputs)
             println(io, "input[", name, "] = ", path)
         end
         println(io, "feature_dim = ", size(sessions[1], 1))

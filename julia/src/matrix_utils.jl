@@ -1,7 +1,5 @@
-# This file is part of DLDS, Copyright (C) Sai Koukuntla.
-# Licensed under the GNU General Public License v3 or later; see ../LICENSE.
-# Upstream: https://github.com/saikoukunt/dLDS
-# Unmodified from upstream.
+# dLDS by Sai Koukuntla, https://github.com/saikoukunt/dLDS (GPL-3.0-or-later; see ../LICENSE).
+# Initial operator and observation matrices.
 
 using Distributions
 using Random

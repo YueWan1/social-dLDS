@@ -26,23 +26,34 @@ configure_matplotlib() {
     mkdir -p "$MPLCONFIGDIR"
 }
 
-run_optional() {
-    local artifact="$1"
-    shift
-    local output
-    local status
-    if output="$("$PYTHON" scripts/check_optional_input.py "$artifact" 2>&1)"; then
-        "$PYTHON" "$@"
-    else
-        status=$?
-        if [ "$status" -eq 1 ]; then
-            echo "--- SKIP $1 (optional artifact '$artifact' is not distributed; see docs/DATA_AVAILABILITY.md)"
-        else
-            echo "invalid optional-artifact guard for $1" >&2
-            [ -z "$output" ] || printf '  %s\n' "$output" >&2
-            return "$status"
-        fi
-    fi
+# The batch targets (analyses, kpms, figures, all, test) run every script through scripts/run.py: a script that cannot run is
+# recorded and the batch goes on.  The summary at the end lists what ran, what was skipped (an optional input that is not
+# distributed), what is missing (with the step that makes it) and what failed (an error, traceback above); the target exits 1
+# after a missing input or an error.
+batch_start() {
+    SOCIAL_DLDS_RUN_REPORT="$(mktemp "${TMPDIR:-/tmp}/social-dlds-run.XXXXXX")"
+    export SOCIAL_DLDS_RUN_REPORT
+    trap 'rm -f "$SOCIAL_DLDS_RUN_REPORT"' EXIT
+}
+
+run_script() {
+    echo "--> $1"
+    "$PYTHON" scripts/run.py "$@" || true  # how it ended is in the report
+}
+
+run_analyses() {
+    local script
+    for script in analyses/*.py; do
+        [ "$script" = analyses/conclusions.py ] || run_script "$script"
+    done
+    run_script analyses/conclusions.py  # the table of every analysis that ran; it names those without a result
+}
+
+run_kpms() {
+    local script
+    for script in kpms/analyses/*.py; do
+        run_script "$script"
+    done
 }
 
 usage() {
@@ -54,20 +65,24 @@ Usage: bash reproduce.sh <target> [target options]
   paths              print the four resolved paths
   check              validate dependencies and deposited artifacts
   convert-calms21    convert the public CalMS21 JSON to per-session arrays
-  features-single    build the published 16-D single-mouse features
   features-dyadic    build the published 27-D dyadic features
-  features           run both feature builders
-  fit-one            fit one feature file and write Fs.npy + cs.npy (teaching example)
-  fit-joint          fit one dictionary jointly to several sessions (the single-mouse dictionary)
-  fit-loso           leave-one-session-out folds of the dyadic dictionary
-  consensus          build F_30 from LOSO folds 001-030
+  fit-global         fit one dictionary and its coefficients to all 69 sessions with the paper's settings [--seed 0] [--output DIR]
+  fit-joint          fit one dictionary jointly to the sessions given (julia/drivers/fit_joint_sessions.jl options)
   infer              infer the coefficients of every session for a fixed dictionary
-  statistics         recompute the statistics behind the figures (plots/statistics)
-  figures [targets]  redraw panels; targets are fig01..fig07, supp, assemble
-  audit              check the drawing rules on every written piece (plots/audit_figures.py)
-  test               convention tests (synthetic, seconds) and the regression of every statistic (needs the data)
+  fit-kpms           fit keypoint-MoSeq to the 69 sessions with the paper's settings (about 2.5 h; needs '.[moseq]')
+                     [--output DIR] [--demo: two sessions, a few iterations, to check the install]
+  refits             infer the coefficients of the 14 re-fitted dictionaries (Supp. Figs S1, S2; about 4 min)
+  analyses           run every analysis (analyses/*.py -> out/analyses/*.json) and write the table of conclusions
+  kpms               the keypoint-MoSeq side of the analyses (kpms/analyses -> out/statistics/kpms/)
+  figures [names]    redraw the figures (out/figures/<name>/, one pdf per panel); names are the scripts in plots/figures/
+                     and syllable_dictionary (Fig 4b, needs '.[moseq]'); all of them by default
+  all                analyses, kpms and figures in one run, with one summary
+  test               convention tests (synthetic, seconds) and the regression of every analysis (needs the data)
 
-Environment overrides: PYTHON, JULIA, SOCIAL_DLDS_ROOT,
+analyses, kpms, figures, all and test run every script even when one cannot run, and end with a summary: what ran, what
+was skipped (an optional input that is not distributed), what is missing (and the step that makes it), what failed.
+
+Environment overrides: PYTHON, MOSEQ_PYTHON (the interpreter with keypoint-MoSeq), JULIA, SOCIAL_DLDS_ROOT,
 SOCIAL_DLDS_RAW_ROOT, SOCIAL_DLDS_RESULTS_ROOT, SOCIAL_DLDS_OUT.
 EOF
 }
@@ -92,62 +107,82 @@ case "$target" in
     convert-calms21)
         "$PYTHON" features/calms21_to_npy.py "$@"
         ;;
-    features-single)
-        "$PYTHON" features/build_feature16_single_mouse.py "$@"
-        ;;
     features-dyadic)
         "$PYTHON" features/build_feature27_dyadic.py "$@"
-        ;;
-    features)
-        [ $# -eq 0 ] || {
-            echo "'features' uses the published defaults and takes no options; run a specific feature target to customize it." >&2
-            exit 2
-        }
-        "$PYTHON" features/build_feature16_single_mouse.py
-        "$PYTHON" features/build_feature27_dyadic.py
-        ;;
-    fit-one)
-        "$JULIA" --project=julia julia/drivers/fit_one_session.jl "$@"
         ;;
     fit-joint)
         "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl "$@"
         ;;
-    fit-loso)
-        "$JULIA" --project=julia julia/drivers/fit_loso.jl "$@"
-        ;;
-    consensus)
-        "$JULIA" --project=julia julia/drivers/consensus.jl "$@"
+    fit-global)
+        seed=0
+        output=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --seed) seed="$2"; shift 2 ;;
+                --output) output="$2"; shift 2 ;;
+                *) echo "fit-global takes --seed N and --output DIR" >&2; exit 2 ;;
+            esac
+        done
+        features_dir="$("$PYTHON" -c 'from dlds_release.data import paths; print(paths.feature27_dir())')"
+        output="${output:-$("$PYTHON" -c "from dlds_release.data import paths; print(paths.results_path('global_fit', 'seed$seed'))")}"
+        "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl --input-dir "$features_dir" --output "$output" \
+            --profile dyadic --seed "$seed"
         ;;
     infer)
         "$JULIA" --project=julia julia/drivers/infer_coefficients.jl "$@"
         ;;
-    statistics|analysis)
-        configure_matplotlib
-        [ $# -eq 0 ] || {
-            echo "'statistics' takes no options; run an individual script to customize it." >&2
-            exit 2
-        }
-        # a script that needs an artifact which is not distributed says so in a '# requires: <artifact>' line and is skipped without it
-        for script in plots/statistics/*.py; do
-            echo "--> $script"
-            requires="$(sed -n 's/^# requires: *//p' "$script" | head -n 1)"
-            if [ -n "$requires" ]; then
-                run_optional "$requires" "$script"
-            else
-                "$PYTHON" "$script"
-            fi
+    fit-kpms)
+        JAX_PLATFORMS="${JAX_PLATFORMS:-cpu}" JAX_SKIP_CUDA_CONSTRAINTS_CHECK=1 "${MOSEQ_PYTHON:-$PYTHON}" kpms/fit.py "$@"
+        ;;
+    refits)
+        features_dir="$("$PYTHON" -c 'from dlds_release.data import paths; print(paths.feature27_dir())')"
+        "$PYTHON" -c 'from dlds_release.data import dyadic as d
+for kind, seed, rel in d.REFITS: print(d.refit_dictionary(kind, seed), d.refit_output(rel))' |
+        while read -r dictionary output; do
+            "$JULIA" --project=julia julia/drivers/infer_coefficients.jl --dictionary "$dictionary" --output "$output" \
+                --input-dir "$features_dir" --profile dyadic "$@"
         done
         ;;
-    audit)
-        "$PYTHON" plots/audit_figures.py "$@"
+    analyses)
+        [ $# -eq 0 ] || {
+            echo "'analyses' takes no options; run an individual script to customize it." >&2
+            exit 2
+        }
+        batch_start
+        run_analyses
+        "$PYTHON" scripts/run.py --summary analyses
         ;;
-    test)
-        "$PYTHON" tests/test_conventions.py
-        "$PYTHON" tests/test_regression.py
+    kpms)
+        configure_matplotlib
+        batch_start
+        run_kpms
+        "$PYTHON" scripts/run.py --summary kpms
         ;;
     figures)
         configure_matplotlib
-        bash run_figures.sh "$@"
+        batch_start
+        bash run_figures.sh "$@" || true
+        "$PYTHON" scripts/run.py --summary figures
+        ;;
+    all)
+        [ $# -eq 0 ] || {
+            echo "'all' takes no options." >&2
+            exit 2
+        }
+        configure_matplotlib
+        batch_start
+        echo "===== analyses ====="
+        run_analyses
+        echo; echo "===== kpms ====="
+        run_kpms
+        bash run_figures.sh || true
+        "$PYTHON" scripts/run.py --summary all
+        ;;
+    test)
+        batch_start
+        run_script tests/test_conventions.py
+        run_script tests/test_regression.py
+        "$PYTHON" scripts/run.py --summary test
         ;;
     *)
         echo "unknown target: $target" >&2

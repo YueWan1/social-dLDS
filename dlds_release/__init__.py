@@ -5,11 +5,12 @@ import it regardless of where it is run from::
 
     pip install -e .
 
-Three layers, one module per section of the Methods (statistics scripts import data and methods; figure scripts add plotting):
-    data        where the data are and how the state is built: paths, keypoints, features, frames, dyadic, single
-    methods     the analyses: operators, readout, nulls, geometry, timecourse, syllables, decoding, refits
+Three layers, one module per section of the Methods (analyses import data and methods; figure scripts add
+plotting):
+    data        where the data are and how the state is built: paths, calms21, keypoints, features, frames, dyadic
+    methods     the analyses: operators, action_prediction, nulls, angles, configuration, timecourse, decoding, refits
     plotting    everything that draws (see plotting/__init__.py)
-Each subpackage lists its modules; docs/CODE_STRUCTURE.md maps them to the Methods.
+Each subpackage lists its modules.
 """
 
 from .data import paths  # noqa: F401

@@ -16,14 +16,10 @@ print()
 CORE = [
     ("numpy",        "numpy",        "everything"),
     ("scipy",        "scipy",        "statistics, signal, linalg"),
-    ("pandas",       "pandas",       "DeepLabCut .h5 and the CSV tables"),
     ("matplotlib",   "matplotlib",   "every panel"),
     ("sklearn",      "scikit-learn", "the LOSO decoders (Fig 7f)"),
-    ("h5py",         "h5py",         "keypoint-MoSeq results.h5"),
-    ("tables",       "pytables",     "pandas.read_hdf on the DLC .h5 -- NOT optional"),
-    ("seaborn",      "seaborn",      "Figure 3 panels"),
-    ("PIL",          "pillow",       "Figure 1a grid and Supplementary S9 row stitch"),
-    ("cv2",          "opencv",       "clip decoding for Fig 1a / 1e"),
+    ("h5py",         "h5py",         "the keypoint-MoSeq results.h5 (kpms/)"),
+    ("cv2",          "opencv",       "video-frame panels"),
 ]
 print("dependencies")
 for mod, dist, why in CORE:
@@ -39,24 +35,19 @@ for mod, dist, why in CORE:
 if importlib.util.find_spec("keypoint_moseq") is not None:
     print("  present keypoint_moseq  (not imported; avoids initializing JAX)")
 else:
-    print("  absent  keypoint_moseq  -> Fig 1c, 1e, 4b skip; pip install -e '.[moseq]'")
+    print("  absent  keypoint_moseq  -> Fig 4b skips, fit-kpms cannot run; pip install -e '.[moseq]'")
 print()
 
 print("package modules")
-for mod in ("dlds_release.data.paths", "dlds_release.data.keypoints", "dlds_release.data.features", "dlds_release.data.dyadic",
-            "dlds_release.data.single", "dlds_release.data.frames", "dlds_release.methods.operators", "dlds_release.methods.readout",
-            "dlds_release.methods.nulls", "dlds_release.methods.geometry", "dlds_release.methods.timecourse", "dlds_release.methods.syllables",
+for mod in ("dlds_release.data.paths", "dlds_release.data.calms21", "dlds_release.data.keypoints", "dlds_release.data.features", "dlds_release.data.dyadic",
+            "dlds_release.data.frames", "dlds_release.methods.operators", "dlds_release.methods.action_prediction",
+            "dlds_release.methods.nulls", "dlds_release.methods.angles", "dlds_release.methods.configuration", "dlds_release.methods.timecourse", "kpms.syllables",
             "dlds_release.methods.decoding", "dlds_release.methods.refits", "dlds_release.plotting", "dlds_release.plotting.style",
-            "dlds_release.plotting.labels", "dlds_release.plotting.panels", "dlds_release.plotting.skeleton",
-            "dlds_release.plotting.readout_pieces", "dlds_release.plotting.empirical_wireframe",
-            "dlds_release.plotting.lds_topchain", "dlds_release.plotting.kpms_clip_video_frames"):
+            "dlds_release.plotting.labels", "dlds_release.plotting.panels", "dlds_release.plotting.skeleton"):
     try:
         importlib.import_module(mod)
         print("  OK      %s" % mod)
     except Exception as exc:
-        # Reported rather than hidden: kpms_clip_video_frames loads the feature
-        # builder out of features/ by path, so it is the one package module
-        # that can fail because of where the repository sits.
         print("  FAILED  %s  (%s: %s)" % (mod, type(exc).__name__, exc))
         ok = False
 print()
@@ -71,13 +62,12 @@ print("  OUT  :", paths.OUT)
 print()
 
 print("data root contents")
-PROBES = [("dyadic coefficients", paths.dyadic_cs_dir),
-          ("single-mouse fit", paths.single_fit_dir),
+from dlds_release.data import calms21, dyadic
+PROBES = [("CalMS21 arrays", lambda: paths.require(calms21.raw_dir() / "mouse001_annotations.npy", "calms21_raw").parent),
+          ("dyadic coefficients", paths.dyadic_cs_dir),
+          ("re-fit coefficients", lambda: dyadic.refit_dir(dyadic.REFITS[0][2])),
           ("FEATURE27", paths.feature27_dir),
-          ("FEATURE16", paths.feature16_dir),
-          ("cleaned keypoints", paths.preprocessed_dir),
-          ("MoSeq single", lambda: paths.moseq_results("single")),
-          ("MoSeq dyadic", lambda: paths.moseq_results("dyadic"))]
+          ("keypoint-MoSeq fit", paths.moseq_results)]
 for name, fn in PROBES:
     try:
         print("  OK      %-20s %s" % (name, fn()))
@@ -88,8 +78,7 @@ print()
 
 print("derived/ artifacts (these ship in git and must load)")
 import numpy as np
-for name, getter, want in (("dyadic F_universal.npy", paths.dyadic_dictionary, (15, 27, 27)),
-                           ("single-mouse Fs.npy", paths.single_dictionary, (15, 16, 16))):
+for name, getter, want in (("dyadic F_universal.npy", paths.dyadic_dictionary, (15, 27, 27)),):
     try:
         arr = np.load(getter())
         good = tuple(arr.shape) == want
@@ -99,16 +88,12 @@ for name, getter, want in (("dyadic F_universal.npy", paths.dyadic_dictionary, (
     except Exception as exc:
         ok = False
         print("  FAILED  %-24s %s" % (name, exc))
-for rel in ("dyadic/signed_selectivity_ztable.npz",
-            "dyadic/syllable_behavior_selectivity.npz",
-            "dyadic/readout_reproducibility.npz"):
-    try:
-        with np.load(paths.DERIVED / rel) as z:
-            print("  OK      %-24s %d arrays" % (Path(rel).name, len(z.files)))
-    except Exception as exc:
-        ok = False
-        print("  FAILED  %-24s %s" % (Path(rel).name, exc))
-for rel in ("dyadic/loso_stability_values.csv", "single_mouse/SESSION_QC.csv"):
+refits = [dyadic.refit_dictionary(k, s) for k, s, _ in dyadic.REFITS]
+missing = [p.name for p in refits if not p.exists()]
+ok = ok and not missing
+print("  %s %-24s %d of %d%s" % ("OK     " if not missing else "MISSING", "re-fit dictionaries", len(refits) - len(missing), len(refits),
+                                 "" if not missing else "  " + ", ".join(missing)))
+for rel in ("dyadic/absent_segments.tsv",):
     p = paths.DERIVED / rel
     if p.exists():
         print("  OK      %-24s %d lines" % (Path(rel).name, len(p.read_text().splitlines())))
@@ -118,9 +103,7 @@ for rel in ("dyadic/loso_stability_values.csv", "single_mouse/SESSION_QC.csv"):
 print()
 
 print("external tools")
-for tool, why in (("pdflatex", "bash run_figures.sh assemble, fig02 panel b step 2"),
-                  ("pdfinfo", "fig02 panel b step 2"),
-                  ("julia", "bash reproduce.sh fit-one")):
+for tool, why in (("julia", "bash reproduce.sh fit-global"),):
     where = shutil.which(tool)
     print("  %s %-11s %s" % ("OK     " if where else "absent ", tool, where or "(" + why + ")"))
 print()

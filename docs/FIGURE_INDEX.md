@@ -1,56 +1,64 @@
 # Figure index
 
-`run_figures.sh` is the executable panel list. Outputs are written under
-`out/`; the table below records how they enter the paper.
-
-Panels that require non-distributed keypoint-MoSeq results or cleaned
-keypoints are reported as `SKIP` rather than failed. Their coverage is listed
-in [`DATA_AVAILABILITY.md`](DATA_AVAILABILITY.md#artifact-coverage).
+Each script in `plots/figures/` reads the json of the analyses (`out/analyses/<topic>.json`) and writes one folder,
+`out/figures/<name>/`, with one pdf per panel. The figures reproduce the curves, points and numbers of the paper's panels in a
+plain matplotlib layout; the printed layout (panel sizes, letters, the arrangement of each composite) was done separately and is
+not part of the release.
 
 ```bash
-bash reproduce.sh statistics
-bash reproduce.sh figures
+bash reproduce.sh analyses                                  # every analysis first
+bash reproduce.sh figures                                   # every figure
+bash reproduce.sh figures geometry_operators temporal_dynamics   # some, by name
 ```
 
-| Paper figure | Command target | Generated material | Final layout |
-| --- | --- | --- | --- |
-| Figure 1 | `fig01` | Panel a and the c, d usage plots (new form, below); the rest of c–f | Manual; panel b is a schematic |
-| Figure 2 | `fig02` | Panel a and the panel-b components | Manual |
-| Figure 3 | `fig03 assemble` | Panels a–d | Scripted in `figures/fig03/compose.tex` |
-| Figure 4 | `fig04` | Panels b and d | Manual; panel a is a representative source-frame montage and panel c is a schematic |
-| Figure 5 | `fig05` | Panels a, b (new form, below) | Manual |
-| Figure 6 | `fig06` | Panels a–d (new form, below) | Manual |
-| Figure 7 | `fig07` | Panels a–f (new form, below) | Manual |
+A figure whose input is missing is reported as such and the others still run. The video frames need the CalMS21 videos and are
+reported as `SKIP` without them; Fig 4b needs the `moseq` extra (see the [README](../README.md#data)).
+The single-mouse figures (Figures 1-3, Supp. Fig. S3) are not in this version of the release.
 
-Manual means that the scripts regenerate the data-derived source panels placed
-in the published layout; they do not reproduce panel letters or
-typography-only assembly fragments.
+## Main figures
+
+| Paper panel | Figure (`plots/figures/`) | Panel files | Reads |
+| --- | --- | --- | --- |
+| Fig 4b, the 28 keypoint-MoSeq syllables | `syllable_dictionary` (`kpms/figures/syllable_dictionary.py`) | `substantive_syllables` | the keypoint-MoSeq fit, the CalMS21 keypoints |
+| Fig 4d, the operator overview | not regenerated; `operator_dictionary` draws the 15 operators as plain matrices | `operators` | operators |
+| Fig 5a | `geometry_operators` | `z_and_s_against_separation`, `gate_by_bearing_octant` | geometry |
+| Fig 5b | `geometry_operators` | `intruder_position_f4`, `intruder_position_f11_f10` | geometry |
+| Fig 6a, b | `social_operators` | `f9_*` (a) and `f15_*` (b): `action_and_bearing`, `plus_near_frames`, `minus_near_frames` | action_prediction, social |
+| Fig 6c | `social_operators` | `attack_against_distance` | social |
+| Fig 7a | `temporal_dynamics` | `gate_around_mount` | timecourse |
+| Fig 7b | `temporal_dynamics` | `mount_bout_example`, `c9_pulses` | timecourse |
+| Fig 7c | `temporal_dynamics` | `gate_around_attack`, `chase_flee_around_f15` | timecourse |
+| Fig 7d | `video_frames` | `attack_event_frames` | timecourse, the CalMS21 videos |
+| Fig 7e | `temporal_dynamics`, `video_frames` | `investigation_by_side` (the syllable bars when `bash reproduce.sh kpms` has run), `investigation_photos` | timecourse, kpms `timecourse_syllables` |
+| Fig 7f | `temporal_dynamics` | `decoding_ladders` (the syllable references when `bash reproduce.sh kpms` has run) | decoding, kpms `decoding_syllables` |
+
+Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels.
 
 ## Supplementary figures
 
-Each supplementary figure has one statistics script (computes, writes `out/statistics/<figure>/*.json`) and one figure script
-(draws every piece at its printed size from that json, into `out/figures/<figure>/`, plus `<figure>_preview.pdf`).
-
-| Paper figure | Statistics | Figure | Pieces |
+| Paper panel | Figure (`plots/figures/`) | Panel files | Reads |
 | --- | --- | --- | --- |
-| S1 operator selection | `plots/statistics/S1_operator_selection.py`, `S1_refit_f8_f15.py` | `plots/figures/S1_operator_selection.py` | S1a, S1b, S1c_left, S1c_right |
-| S2 dictionary robustness | `plots/statistics/S2_dictionary_robustness.py` | `plots/figures/S2_dictionary_robustness.py` | S2a, S2b |
-| S3 single-mouse read-outs | `plots/statistics/S3_single_readout.py` | `plots/figures/S3_single_readout.py` | S3a, S3b |
-| S4 dyadic read-outs | `plots/statistics/S4_dyadic_readout.py` | `plots/figures/S4_dyadic_readout.py` | S4a, S4b, S4c |
-| S5 geometry operators | `plots/statistics/S5_geometry_readout.py` | `plots/figures/S5_geometry_readout.py` | S5ab, S5c, S5d |
-| S6 negative bends, f_9+ headings | `plots/statistics/S6_negative_bends_f9_headings.py` | `plots/figures/S6_negative_bends_f9_headings.py` | S6ab, S6c |
-| Fig 1a video frames (main) | – (no statistics) | `plots/figures/F1_video_frames.py` (needs the open-field videos, `bash features/fetch_zenodo_kpms.sh`) | F1a |
-| Fig 1c, d usage plots (main) | `plots/statistics/F1_operator_usage.py`; with the keypoint-MoSeq fit `F1_syllable_usage.py` | `plots/figures/F1_usage.py` | F1c_usage, F1d_usage |
-| Fig 5 the geometry operators (main) | `plots/statistics/F5_geometry_operators.py` | `plots/figures/F5_geometry_operators.py` | F5a, F5b |
-| Fig 6 the social operators (main) | `plots/statistics/F6_social_operators.py` | `plots/figures/F6_social_operators.py` | F6a, F6b, F6c, F6ab_key |
-| Fig 7 temporal dynamics (main) | `plots/statistics/F7_bouts.py`, `F7_pulses_events.py`; with the keypoint-MoSeq results `F7_syllables.py`, `F7_decoding.py` (slow) | `plots/figures/F7_temporal_dynamics.py`, `F7_video_frames.py` (needs the CalMS21 videos) | F7a, F7b_top, F7b_bottom, F7c_top, F7c_bottom, F7d, F7e, F7e_photos, F7f |
+| S1a, b | `operator_selection` | `activation`, `block_profile` | operators |
+| S1c | `operator_selection` | `dist_rows`, `f8_in_f15` | operators, robustness |
+| S2a, b | `dictionary_robustness` | `attack_phases`, `mount_phases` | robustness |
+| S4a–c | `action_prediction` (writes `out/figures/action_prediction_tests/`) | `spectra`, `leading_planes`, `alignment_nulls` | action_prediction |
+| S5a, b | `geometry_rows` | `v_s_on_mean_pose`, `distance_weights` | geometry |
+| S5c, d | `geometry_rows` | `level_form`, `labels_and_separation_by_c4` | geometry |
+| S6a, b | `bends_and_headings` | `negative_bends` | action_prediction |
+| S6c, d | `bends_and_headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
 
-```bash
-bash reproduce.sh statistics      # every statistics script
-bash reproduce.sh figures supp    # every supplementary figure
-bash reproduce.sh audit           # drawing rules on every piece
-```
+## Release figures, not in the paper
 
-Figures 5–7 are in the new form (the August `figures/fig05/` and `figures/fig06/` scripts are removed; the August Figure 5 was split
-into Figures 5 and 6 on 2026-10-27, so the August Figure 6 is now Figure 7); fig01..fig04 above are still the August
-scripts and are being rewritten in the same statistics / figure form, one figure at a time.
+| Figure | Panel files | Reads |
+| --- | --- | --- |
+| `operator_dictionary`: all 15 dyadic operators of F_30 | `operators` | operators |
+| `action_prediction_skeletons`: the action prediction of both phases of the five pose operators, with the alignment and its circular-shift p | `phases` | action_prediction |
+
+## Tables and numbers in the text
+
+| Paper item | Source |
+| --- | --- |
+| Supp. Table tab:gain_stats_f4f11f9f15 (sign of the scalar inputs) | `analyses/geometry.py`, `analyses/social.py` |
+| Supp. Table tab:supp_param_sensitivity a (keypoint-MoSeq kappa sweep, dyadic rows) | not in this release: only the kappa = 3e4 fit is published |
+| result_7 / result_8 all-frame label shares and enrichments | `analyses/social.py` |
+| Every claim with its test | `out/analyses/conclusions.md` (`analyses/conclusions.py`) |

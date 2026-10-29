@@ -1,17 +1,15 @@
-"""Drawing primitives shared by every figure.
+"""Drawing primitives shared by the figure scripts.  Every word and number format comes from labels.py.  All text is black;
+colour is kept for data (operator matrices: RdBu_r; skeletons: see skeleton.py).  Building blocks:
 
-Axes are placed in mm on a piece of fixed printed size (style.figure / style.save).  Every word and number format comes from
-labels.py.  All text is black; colour is kept for data
-(operator matrices: RdBu_r; skeletons: see skeleton.py).  Building blocks:
-
-  axes_mm / letter / heading / text   placement in mm; the bold panel letter alone; regular-weight plot titles; black text
   operator_matrix                one operator (or a block of one) on a symmetric RdBu_r scale with thin block edges
-  readout_cells / readout_box    pose read-outs in px (mean pose, measured deviation, SELF-row prediction) and one common box
-  draw_readout                   one read-out cell: mean pose dashed grey, resident pose, prediction (green), measurement (red)
+  prediction_cells / prediction_box    prediction cells in px (mean pose, measured deviation, SELF-row prediction) and one common box
+  draw_prediction                one prediction cell: mean pose dashed grey, the animal's pose, prediction (green), measurement (red);
+                                 the animal drawn as a skeleton.Body (the resident by default)
+  prediction_key                 the legend handles of a prediction cell
   despine                        remove the top and right frame lines of a plot
   two_animal_cell                the two animals in the resident's frame: dots, intruder shape(s), mean shape, resident, deviation
   histogram / null_histogram     values on a fixed range with one marked value and a label; a null with the observed value
-  eigenvalues / singular_values  the spectrum of a read-out block (eigenvalues in the complex plane / singular values as bars), the
+  eigenvalues / singular_values  the spectrum of the block a prediction uses (eigenvalues in the complex plane / singular values as bars), the
                                  values the reading uses in green
   eigenplane_cloud               an operator's active frames in its leading plane with d_pred and the measured deviations
 """
@@ -19,45 +17,18 @@ labels.py.  All text is black; colour is kept for data
 from __future__ import annotations
 
 import numpy as np
+from matplotlib.lines import Line2D
 
 from . import labels as lb, skeleton as sk, style
 
-LETTER_PT = 8.0
 BLACK = "black"
 BLOCK_EDGES = {27: (13.5, 24.5), 25: (13.5,), 14: (), 11: (), 2: ()}  # SELF | DIST | DIRC boundaries by matrix side
-
-
-def axes_mm(fig, W, H, x, y, w, h, **kw):
-    """axes at (x, y) mm from the bottom left of a W x H mm piece"""
-    return fig.add_axes([x / W, y / H, w / W, h / H], **kw)
 
 
 def despine(ax, sides=("top", "right")):
     """remove these frame lines of a plot (by default the top and the right one)"""
     for side in sides:
         ax.spines[side].set_visible(False)
-
-
-def tidy(ax):
-    """a data plot's frame: no top and right lines, short ticks"""
-    despine(ax)
-    ax.tick_params(length=2, pad=1.5)
-
-
-def letter(fig, W, H, x, y, s):
-    """the panel letter, lowercase, top-left anchored at (x, y) mm: the only bold text in a figure"""
-    fig.text(x / W, y / H, s, fontsize=LETTER_PT, fontweight="bold", color=BLACK, ha="left", va="top")
-
-
-def heading(fig, W, H, x, y, s, ha="center", va="top"):
-    """a plot or group title in the keypoint-MoSeq style: what the plot shows (not a claim), lowercase start, regular weight,
-    centred over the plot(s) it names"""
-    fig.text(x / W, y / H, s, fontsize=style.BASE_PT, color=BLACK, ha=ha, va=va)
-
-
-def text(fig, W, H, x, y, s, size=None, **kw):
-    kw = {"color": BLACK, "ha": "left", "va": "center", **kw}
-    fig.text(x / W, y / H, s, fontsize=size or style.MIN_PT, **kw)
 
 
 def operator_matrix(ax, M, vmax=None, row_labels=False, lw=0.3):
@@ -81,7 +52,7 @@ def operator_matrix(ax, M, vmax=None, row_labels=False, lw=0.3):
     return im
 
 
-def readout_cells(cells, K, xbar):
+def prediction_cells(cells, K, xbar):
     """cells: dicts with normalised 'pose', 'd_emp', 'u_row' (14); adds page coordinates in px ('_pose', '_emp', '_pred'); the
     prediction is drawn along K * u_row at the length of the measured deviation.  Returns the mean pose in page coordinates."""
     for c in cells:
@@ -93,27 +64,38 @@ def readout_cells(cells, K, xbar):
     return sk.to_page(K * np.asarray(xbar))
 
 
-def readout_box(cells, mean_xy, pad=6.0):
+def prediction_box(cells, mean_xy, pad=6.0):
     """one (half width, y bottom, y top) box in px that holds every cell, so all cells share one scale"""
-    pts = np.concatenate([np.concatenate([c["_pose"], c["_pose"] + sk.ARROW_GAIN * c["_emp"], c["_pose"] + sk.ARROW_GAIN * c["_pred"],
-                                          mean_xy]) for c in cells])
+    pts = np.concatenate([np.concatenate([c["_pose"], mean_xy] + [c["_pose"] + sk.ARROW_GAIN * c[k] for k in ("_emp", "_pred")
+                                                                   if c[k] is not None]) for c in cells])
     return float(np.abs(pts[:, 0]).max()) + pad, float(pts[:, 1].min()) - pad, float(pts[:, 1].max()) + pad
 
 
-def draw_readout(ax, c, mean_xy, box):
+def draw_prediction(ax, c, mean_xy, box, body=sk.RESIDENT_BODY):
+    """one prediction cell; a cell whose '_emp' is None (a phase without a measured deviation) shows the prediction alone"""
     hx, y_bot, y_top = box
     ax.set_aspect("equal", adjustable="datalim")
     ax.set_xlim(-hx, hx)
     ax.set_ylim(y_bot, y_top)
     ax.set_axis_off()
-    sk.draw_pose(ax, mean_xy, colour=sk.MEAN_POSE, lw=0.5, dashed=True, dots=False, zorder=0)
-    sk.draw_pose(ax, c["_pose"])
+    sk.draw_pose(ax, mean_xy, colour=sk.MEAN_POSE, lw=0.5, dashed=True, dots=False, zorder=0, body=body)
+    sk.draw_pose(ax, c["_pose"], body=body)
     sk.draw_arrows(ax, c["_pose"], c["_pred"], sk.PREDICTED, lw=1.0)
-    sk.draw_arrows(ax, c["_pose"], c["_emp"], sk.EMPIRICAL, lw=0.75)
+    if c["_emp"] is not None:
+        sk.draw_arrows(ax, c["_pose"], c["_emp"], sk.EMPIRICAL, lw=0.75)
+
+
+def prediction_key():
+    """legend handles of a prediction cell (draw_prediction)"""
+    return [Line2D([], [], color=sk.RESIDENT, marker="o", ms=3, label="mean pose of the phase"),
+            Line2D([], [], color=sk.MEAN_POSE, ls=(0, (3, 2)), label=lb.KEY_MEAN_POSE),
+            Line2D([], [], color=sk.PREDICTED, label=f"{lb.KEY_PREDICTION} (arrows $\\times${sk.ARROW_GAIN:g})"),
+            Line2D([], [], color=sk.EMPIRICAL, label=f"{lb.KEY_MEASURED} (arrows $\\times${sk.ARROW_GAIN:g})"),
+            Line2D([], [], color="black", ls="", marker="o", mfc="none", label=f"ring: a keypoint moved less than {sk.RING_PX:g} px")]
 
 
 def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mean_shape=None):
-    """two animals in the resident's frame (page px; Supp. Fig. S6c, Fig 6a, b): the other animal's centre on each frame as light dots,
+    """two animals in the resident's frame (page px): the other animal's centre on each frame as light dots,
     the intruders' mean shapes [(shape, colour, dashed), ...], the mean shape over all frames (grey, dashed), the resident (blue) and its
     deviation from the mean shape as red arrows (x skeleton.ARROW_GAIN).  lim = (xmin, xmax, ymin, ymax) shared by the cells of a figure"""
     ax.set_aspect("equal", adjustable="datalim")
@@ -184,39 +166,8 @@ def singular_values(ax, s, used=1):
     despine(ax)
 
 
-def preview(out_pdf, rows, gap_mm=3.0, width_mm=style.TEXTWIDTH_MM):
-    """Assemble pieces into one page at the printed size, as a guide for the Illustrator composite.
-    rows: [(height_mm, [(piece.pdf, x_mm), ...]), ...] from top to bottom."""
-    import fitz
-    mm = 72 / 25.4
-    height = sum(h for h, _ in rows) + gap_mm * (len(rows) - 1)
-    doc = fitz.open()
-    page = doc.new_page(width=width_mm * mm, height=height * mm)
-    y = 0.0
-    for h, pieces in rows:
-        for path, x in pieces:
-            src = fitz.open(path)
-            r = src[0].rect
-            page.show_pdf_page(fitz.Rect(x * mm, y * mm, x * mm + r.width, y * mm + r.height), src, 0)
-        y += h + gap_mm
-    doc.save(out_pdf)
-    print(f"preview {out_pdf}  ({width_mm:g} x {height:g} mm)")
-
-
 PHASE_COLOUR = {"+": "#a01818", "-": "#0d3d63"}  # measured deviation of the positive / negative phase (dots: coolwarm by c)
 AXIS_GREY = "#8a8a8a"  # leading directions v_1, v_2
-
-
-def arrow_key(fig, W, H, x, y, items, length=3.5, gap=2.5):
-    """one row of short arrows with black labels, left-anchored at (x, y) mm: items [(colour, label), ...]; returns the end x"""
-    from matplotlib.patches import FancyArrowPatch
-    r = fig.canvas.get_renderer()
-    for colour, label in items:
-        fig.add_artist(FancyArrowPatch((x / W, y / H), ((x + length) / W, y / H), transform=fig.transFigure, arrowstyle="-|>",
-                                       mutation_scale=5, color=colour, lw=1.0, shrinkA=0, shrinkB=0))
-        t = fig.text((x + length + 0.8) / W, y / H, label, fontsize=style.MIN_PT, color=BLACK, ha="left", va="center")
-        x += length + 0.8 + t.get_window_extent(r).width / fig.dpi * 25.4 + gap
-    return x
 
 
 def eigenplane_cloud(ax, points, c, d_pred, axes_vectors=(), phases=None, lim=None, dot=2.2, labels=True):

@@ -1,44 +1,21 @@
 #!/usr/bin/env python3
-"""Return success when an optional paper artifact is available."""
+"""Return success when an optional input is available.  The one optional input is the CalMS21 videos (a separate download from
+the CalMS21 record); only the video-frame figure needs them."""
 
 from __future__ import annotations
 
 import sys
 
-from dlds_release.data.paths import RAW_ROOT, moseq_results, preprocessed_dir
+from dlds_release.data.paths import RAW_ROOT
 
-
-KNOWN_ARTIFACTS = {
-    "moseq_single",
-    "moseq_dyadic",
-    "preprocessed_res_kp",
-    "preprocessed_kp_clean",
-    "calms21_videos",
-}
+KNOWN_ARTIFACTS = {"calms21_videos"}
 
 
 def available(name: str) -> bool:
     if name not in KNOWN_ARTIFACTS:
         choices = ", ".join(sorted(KNOWN_ARTIFACTS))
         raise ValueError(f"unknown optional artifact {name!r}; choose one of: {choices}")
-
-    try:
-        if name == "moseq_single":
-            return moseq_results("single").is_file()
-        if name == "moseq_dyadic":
-            return moseq_results("dyadic").is_file()
-        if name == "calms21_videos":
-            return any((RAW_ROOT / "calms21" / "task1_videos_mp4" / "train").glob("mouse*_task1_annotator1.mp4"))
-
-        root = preprocessed_dir()
-        if name == "preprocessed_res_kp":
-            return any(root.glob("mouse*/res_kp.npy"))
-        if name == "preprocessed_kp_clean":
-            return any(root.glob("mouse*/kp_clean.npy"))
-    except FileNotFoundError:
-        return False
-
-    raise ValueError(f"unknown optional input: {name}")
+    return any((RAW_ROOT / "calms21" / "task1_videos_mp4" / "train").glob("mouse*_task1_annotator1.mp4"))
 
 
 if __name__ == "__main__":

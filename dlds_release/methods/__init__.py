@@ -1,13 +1,14 @@
-"""The methods layer: every analysis of the Methods, written once, on the data of dlds_release.data.
+"""The methods layer: every computation of the Methods, written once, on the data of dlds_release.data (analyses/ and
+kpms/analyses/ call these).
 
-  operators   Reading the operators block by block; Geometry tests: block profile, read blocks, EVD / SVD, output axis, level form
-  readout     Pose read-out and its test (V1)
-  nulls       Null methodology and significance reporting: per-session circular shifts, p and z, enrichment
-  geometry    angles; the two animals' configuration and body-centre kinematics from the keypoints
-  timecourse  coefficients around behavior bouts, c_9 pulses, f_15+ events
-  syllables   keypoint-MoSeq baseline: the dyadic syllables on the transitions, their angular velocity and enrichment
-  decoding    decoding the labels from coefficients or syllables (LOSO AUC, greedy-minimum ladder)
-  refits      Decomposed linear dynamical system: the functions looked for in each re-fitted dictionary
+  operators          reading an operator: block profile, read blocks, EVD / SVD, output axis, scalars z and s and their signs, level form
+  action_prediction  how an operator predicts the pose change of each phase, and the circular-shift test of that prediction
+  nulls              the circular-shift null (three forms), the shuffle test, p values, the test record report(), enrichment
+  angles             vector and angle helpers: unit vectors, directions, wrapping, angular velocity, page coordinates
+  configuration      where the two animals are relative to each other (shapes, positions, heading groups) and how they move
+  timecourse         coefficients around behavior bouts, c_9 pulses, f_15+ events
+  decoding           decoding the labels from the coefficients (LOSO AUC, greedy-minimum ladder, session bootstrap)
+  refits             Decomposed linear dynamical system: the functions looked for in each re-fitted dictionary
 
 Nothing here imports dlds_release.plotting.
 """

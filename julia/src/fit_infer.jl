@@ -1,31 +1,6 @@
-# This file is part of DLDS, Copyright (C) Sai Koukuntla.
-#
-# DLDS is free software: you can redistribute it and/or modify it under the
-# terms of the GNU General Public License as published by the Free Software
-# Foundation, either version 3 of the License, or (at your option) any later
-# version. See ../LICENSE for the full text.
-#
-# MODIFIED for the accompanying paper (Wan, Aoi and Charles), 2025-2026.
-# Upstream: https://github.com/saikoukunt/dLDS
-# Changes from upstream:
-#   * adds an early-stop rule to `fit_no_obs_model`: abort when dF stays above
-#     `early_stop_dF_thresh` for `early_stop_patience` iterations while the
-#     reconstruction error is at least `early_stop_recon_thresh`;
-#   * changes the `F_lr_decay` default from 0.99995 to 0.996;
-#   * removes a duplicate `c_l1_coeff_decay` update. The paper uses a decay of 1,
-#     so this correction does not alter any reported fit;
-#   * drops `F_perturb_threshold`, `F_noise_sigma` and `F_init_max_corr`.
-#
-# On that last point: upstream declares those three keywords but never reads
-# them, under a TODO to add stalled-operator perturbation and an initial
-# correlation check. They are removed here rather than implemented. No fit
-# reported in the paper used either feature, and implementing them would make
-# `F_perturb_threshold`'s dormant upstream default of 1e-5 live. That is not
-# hypothetical: with perturbation active, one perturbation event during a
-# 300-iteration single-mouse fit is enough to reach a different dictionary,
-# agreeing with the published one at mean |cos| 0.81 (min 0.69) instead of
-# reproducing it exactly. Removing the keywords leaves no dormant switch that
-# can silently change a published result.
+# dLDS by Sai Koukuntla, https://github.com/saikoukunt/dLDS (GPL-3.0-or-later; see ../LICENSE).
+# Fitting and inference.  In this version (2025-2026) fit_no_obs_model stops early when dF stays above early_stop_dF_thresh for
+# early_stop_patience iterations while the reconstruction error is at least early_stop_recon_thresh; F_lr_decay defaults to 0.996.
 
 function fit_full_model(
 	Y::AbstractMatrix{T},

@@ -13,7 +13,7 @@
 data_root: /path/to/social-dlds-data
 
 # Third-party public datasets, only needed for a full feature rebuild.
-# Populated by features/fetch_calms21.sh and features/fetch_zenodo_kpms.sh.
+# Populated by features/fetch_calms21.sh.
 raw_data_root: /path/to/social-dlds-raw
 
 # Model and feature artifacts used by analysis/figure scripts. Leave this

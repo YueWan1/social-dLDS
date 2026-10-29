@@ -1,15 +1,15 @@
 """Infer the coefficients of every frame of every session for a fixed dictionary (Methods, Decomposed linear dynamical system).
 
-This is how the published dyadic coefficients were made: F_30 (julia/drivers/consensus.jl) held fixed, FISTA with the profile's l1
+This is how the published dyadic coefficients were made: F_30 (derived/dyadic/F_universal.npy) held fixed, FISTA with the profile's l1
 and smoothness, sessions in parallel.  Sessions with no more frames than a snippet (mouse036, 96 frames) are left out, as in every
 fit of the paper.
 
 Usage:
   julia --project=julia julia/drivers/infer_coefficients.jl --dictionary F.npy --output DIR \\
-      (--inputs A.npy,B.npy | --input-dir FEATURE_DIR) [--profile dyadic|single] [--workers 12] [--overwrite]
+      (--inputs A.npy,B.npy | --input-dir FEATURE_DIR) [--profile dyadic] [--workers 12] [--overwrite]
 
 Writes cs_<session>.npy (cs_mouse001.npy, ...), a copy of the dictionary as F_universal.npy (the analyses read it from the same
-directory) and params.txt.  Ported from dLDS/scripts/infer_cs_universal_feature27.jl.
+directory) and params.txt.
 """
 
 import Pkg
@@ -27,7 +27,7 @@ include(joinpath(@__DIR__, "profiles.jl"))
 const HELP = """
 Usage:
   julia --project=julia julia/drivers/infer_coefficients.jl --dictionary F.npy --output DIR \\
-      (--inputs A.npy,B.npy | --input-dir FEATURE_DIR) [--profile dyadic|single] [--workers 12] [--overwrite]
+      (--inputs A.npy,B.npy | --input-dir FEATURE_DIR) [--profile dyadic] [--workers 12] [--overwrite]
 """
 
 
@@ -36,20 +36,10 @@ function main()
     opt = parse_options(ARGS, HELP; defaults = Dict("profile" => "dyadic", "workers" => "12"),
                         required = ["dictionary", "output"], flags = ["overwrite"])
     hp = PROFILES[opt["profile"]]
-    inputs = if haskey(opt, "inputs")
-        abspath.(strip.(split(opt["inputs"], ",")))
-    elseif haskey(opt, "input-dir")
-        sort([joinpath(opt["input-dir"], f) for f in readdir(opt["input-dir"]) if startswith(f, "FEATURE") && endswith(f, ".npy")])
-    else
-        error("--inputs or --input-dir is required")
-    end
+    inputs = input_paths(get(opt, "inputs", nothing), get(opt, "input-dir", nothing))
     F = Float64.(npzread(opt["dictionary"]))
     sessions = timed("load", () -> [load_features(path) for path in inputs])
-    keep = [size(x, 2) > hp.snippet_length for x in sessions]
-    for path in inputs[.!keep]
-        println("Left out (no more frames than a snippet): ", basename(path))
-    end
-    inputs, sessions = inputs[keep], sessions[keep]
+    inputs, sessions = longer_than_snippet(inputs, sessions, hp)
     names = session_name.(inputs)
     length(unique(names)) == length(names) || error("Session names must be unique; they name the output files")
     outputs = [joinpath(opt["output"], "cs_$(name).npy") for name in names]

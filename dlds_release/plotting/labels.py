@@ -1,8 +1,8 @@
-"""What the figures write, and how, in one place, so that a quantity reads the same in every figure (user 2026-10-27).
+"""What the figures write, and how, in one place, so that a quantity reads the same in every figure.
 
 Rules
   1. Every number carries its symbol, or words that say what it is: '|cos| = 0.97', 'd_emp+: 98% in plane', never a bare '0.97'
-     or '14°, 98%'.  A column header counts as the label of the numbers below it (Supp. Fig. S1b).
+     or '14°, 98%'.  A column header counts as the label of the numbers below it.
   2. Notation as in the manuscript: operators bold italic (f_m, the manuscript's \\bm{f}_m), a phase as a superscript sign (f_m^+,
      f_m^-), vectors bold italic (d_pred, d_emp^+, u_1, v_1); a minus is a true minus sign.
   3. Formats: |cos|, r, lambda and sigma with two decimals; z with one; angles in whole degrees; fold enrichment with one decimal
@@ -38,6 +38,9 @@ D_PRED = r"$\mathbfit{d}_{\rm pred}$"
 COS_PRED_EMP = r"$|\cos(\mathbfit{d}_{\rm pred}, \mathbfit{d}_{\rm emp})|$"
 
 
+D_EMP = r"$\mathbfit{d}_{\rm emp}$"
+
+
 def d_emp(sign) -> str:
     """measured deviation of the + / - phase"""
     return f"$\\mathbfit{{d}}_{{\\rm emp}}^{{{_sign(sign)}}}$"
@@ -69,11 +72,6 @@ def coef(m) -> str:
     return f"$c_{{{m}}}$"
 
 
-def coef_dev(m) -> str:
-    """c_m minus its mean over the analysed frames"""
-    return f"$c_{{{m}}} - \\bar{{c}}_{{{m}}}$"
-
-
 def coef_abs(m) -> str:
     return f"$|c_{{{m}}}|$"
 
@@ -84,21 +82,10 @@ def seconds(t, unit=True) -> str:
     return f"{v} s" if unit else v
 
 
-MEAN_POSE = r"$\bar{\mathbfit{x}}^{\rm SELF}$"
-
-# usage (Fig 1c, d): what a usage bar is a share of, and what the ranking ranks
-USAGE_OF_FRAMES = "% of frames"
-USAGE_OF_MASS = r"% of $|c|$ mass"
-
-
-def ranked(what) -> str:
-    """the axis of a usage ranking: 'syllables, ranked by usage'"""
-    return f"{what}, ranked by usage"
-
-
-def at_least(k, n, threshold) -> str:
-    """how many of a ranking reach a threshold (a fraction): '21 of 72 ≥ 0.5%'"""
-    return f"{k} of {n} ≥ {100 * threshold:g}%"
+# the key of a prediction cell: what each mark of panels.draw_prediction is
+KEY_PREDICTION = f"predicted direction ±{D_PRED}"
+KEY_MEASURED = f"measured deviation {D_EMP}"
+KEY_MEAN_POSE = "mean pose of all frames"
 
 
 # ---- numbers -------------------------------------------------------------------------------------------------------------------
@@ -123,7 +110,7 @@ def cos(v) -> str:
     return f"$|\\cos|$ = {v:.2f}"
 
 
-R_ABSC_PROJ = r"|c|,\,|{\rm proj}|"  # r between |c| and |projection of the pose deviation on d_pred| (readout.plane)
+R_ABSC_PROJ = r"|c|,\,|{\rm proj}|"  # r between |c| and |projection of the pose deviation on d_pred| (ap.plane)
 
 
 def r(v, of=None, kind="") -> str:
@@ -135,11 +122,6 @@ def r(v, of=None, kind="") -> str:
 def R(v, of=None) -> str:
     """mean resultant length of a set of angles: 'R = 0.90', 'bearing R = 0.90'"""
     return f"{of + ' ' if of else ''}$R$ = {v:.2f}"
-
-
-def z(v) -> str:
-    """effect size against a null, (obs - null mean) / null s.d."""
-    return f"$z$ = {v:.1f}"
 
 
 def angle_to(a, deg) -> str:

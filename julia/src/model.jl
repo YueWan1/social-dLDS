@@ -1,19 +1,6 @@
-# This file is part of DLDS, Copyright (C) Sai Koukuntla.
-#
-# DLDS is free software: you can redistribute it and/or modify it under the
-# terms of the GNU General Public License as published by the Free Software
-# Foundation, either version 3 of the License, or (at your option) any later
-# version. See ../LICENSE for the full text.
-#
-# MODIFIED for the accompanying paper (Wan, Aoi and Charles), 2025-2026.
-# Upstream: https://github.com/saikoukunt/dLDS
-# Change: the reweighted-L1 second solve is disabled (commented out, in
-# `update_c_parallel!`). Upstream applies
-#     lambda_l1 = l1_coeff / (1 + 200 * abs(solution))
-# and re-solves, to correct L1 shrinkage bias. That path did not work on the
-# behavioral data used here, so every result in the paper comes from the
-# non-reweighted version. Confirmed acceptable by the upstream author.
-# Also adds per-iteration gradient-norm diagnostics.
+# dLDS by Sai Koukuntla, https://github.com/saikoukunt/dLDS (GPL-3.0-or-later; see ../LICENSE).
+# The updates of the coefficients, operators, observation map and states.  In this version (2025-2026) update_c_parallel!
+# solves the L1 problem of each frame once (no reweighted second solve), and update_F! prints the gradient norm of each step.
 
 using LinearAlgebra
 

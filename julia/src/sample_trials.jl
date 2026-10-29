@@ -1,14 +1,5 @@
-# This file is part of DLDS, Copyright (C) Sai Koukuntla.
-#
-# DLDS is free software: you can redistribute it and/or modify it under the
-# terms of the GNU General Public License as published by the Free Software
-# Foundation, either version 3 of the License, or (at your option) any later
-# version. See ../LICENSE for the full text.
-#
-# MODIFIED for the accompanying paper (Wan, Aoi and Charles), 2025-2026.
-# Upstream: https://github.com/saikoukunt/dLDS
-# Change: whitespace only, and removal of an empty `sample_trials_weighted`
-# stub. No behavioural difference.
+# dLDS by Sai Koukuntla, https://github.com/saikoukunt/dLDS (GPL-3.0-or-later; see ../LICENSE).
+# Random snippets of the sessions for each fitting step.
 
 function sample_snippets(
     data::AbstractVector{<:AbstractMatrix{T}},

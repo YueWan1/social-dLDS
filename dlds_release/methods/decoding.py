@@ -1,5 +1,5 @@
-"""Decoding the labelled behaviours from the operators or the syllables (Methods, Behavior enrichment of an operator phase, last
-paragraph; Fig 7f).
+"""Decoding the labelled behaviours from the operators (or, in kpms/, the syllables) (Methods, Behavior enrichment of an operator phase, last
+paragraph).
 
 Frames: the present transitions; a transition's features (signed coefficients c_t, or the one-hot syllable of the produced frame) are
 paired with the label of the produced frame (frames.py).  One-vs-rest for one behaviour at a time, on the sessions in which the
@@ -7,12 +7,14 @@ behaviour fills at least ELIGIBLE of the present transitions; leave one of those
 regression with balanced class weights (max_iter 500) fitted on the others.  The AUC of a feature set is the mean of the held-out
 sessions' AUCs weighted by n_pos x n_neg, which counts only pairs of a behaviour frame and another frame from the same session; its
 error is the s.d. over N_BOOT resamples of the sessions (seed 0).
-Greedy-minimum ladder (advisor, 2026-10-14): start from the single operator with the lowest AUC; at each step add the remaining
-operator whose addition gives the lowest AUC, until all CANDIDATES are in.  Tie rule at the first step (user 2026-10-15): f_10 starts
+Greedy-minimum ladder: start from the single operator with the lowest AUC; at each step add the remaining
+operator whose addition gives the lowest AUC, until all CANDIDATES are in.  Tie rule at the first step: f_10 starts
 the ladder when its AUC is within one bootstrap s.d. of the lowest (it was left out of the operator analysis as impure).
 """
 
 from __future__ import annotations
+
+import json
 
 import numpy as np
 from joblib import Parallel, delayed
@@ -21,12 +23,14 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ..data import dyadic as dy
+from ..data import dyadic as dy, paths
 
 ELIGIBLE = {dy.ATTACK: 0.005, dy.MOUNT: 0.01, dy.INVESTIGATION: 0.02}
-CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the seven analysed operators and f_10 (f_7 is not a candidate, user 2026-10-14)
+CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the seven analysed operators and f_10 (f_7 is not a candidate)
 FIRST = 10
 N_BOOT, N_JOBS = 200, 12
+N_PAIRED, PAIRED_SEED = 10000, 20261022  # the paired session bootstrap of the comparisons in the text
+PROTOCOL = "present, label t+1, v2"  # stamps the cache: a cache written under another protocol is discarded
 
 
 def eligible(labels, session, n_sessions, behaviour):
@@ -79,3 +83,42 @@ def greedy_minimum(evaluate, candidates=CANDIDATES, first=FIRST):
         rem.remove(op)
         rungs.append(dict(op=op, ops=list(cur), auc=auc[op], sd=boot_sd(*res[op]), candidates={str(o): auc[o] for o in res}))
     return rungs, note
+
+
+def cache():
+    """the AUC cache shared by analyses/decoding.py and the keypoint-MoSeq references: out/analyses/decoding_cache.json"""
+    return Cache(paths.out_dir("analyses") / "decoding_cache.json")
+
+
+class Cache:
+    """Per-session AUCs of feature sets in a json file (the fits of the decoding take about 100 s), keyed by 'behaviour|feature set';
+    delete the file to refit."""
+
+    def __init__(self, path):
+        self.path = path
+        data = json.loads(path.read_text()) if path.exists() else {}
+        self.data = data if data.get("protocol") == PROTOCOL else {"protocol": PROTOCOL}
+
+    def get(self, key, X, labels, session, sessions, behaviour):
+        """(per-session AUC, per-session weight) of the features X, fitted once"""
+        if key not in self.data:
+            self.data[key] = per_session(X, labels, session, sessions, behaviour)
+            self.path.write_text(json.dumps(self.data))
+            print(f"  {key:<40} AUC {weighted(*np.array(self.data[key])[:, 1:].T):.3f}", flush=True)
+        r = np.array(self.data[key])
+        assert list(r[:, 0].astype(int)) == sessions, key
+        return r[:, 1], r[:, 2]
+
+
+def paired_draws(rng, n_sessions, n=N_PAIRED):
+    """(n, n_sessions) session indices: the resamples that every comparison of one behaviour shares"""
+    return rng.integers(0, n_sessions, size=(n, n_sessions))
+
+
+def paired_difference(a1, a0, w, idx):
+    """weighted AUC of a1 minus that of a0 (per-session AUCs over the same sessions, weights w), with its paired bootstrap over the
+    resamples idx: 95% interval, P(difference >= 0) and the share of sessions where a1 is higher"""
+    a1, a0 = np.asarray(a1), np.asarray(a0)
+    d = (a1[idx] * w[idx]).sum(1) / w[idx].sum(1) - (a0[idx] * w[idx]).sum(1) / w[idx].sum(1)
+    return dict(diff=weighted(a1, w) - weighted(a0, w), lo=float(np.percentile(d, 2.5)), hi=float(np.percentile(d, 97.5)),
+                p_nonneg=float(np.mean(d >= 0)), sessions_higher=float(np.mean(a1 > a0)))

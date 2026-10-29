@@ -16,9 +16,9 @@
 # part of the analysis: they are read solely by the frame-overlay and filmstrip
 # panels, which need <raw_root>/calms21/task1_videos_mp4/train/mouse<NNN>_task1_annotator1.mp4.
 #
-# The JSON is NOT the layout the feature builder reads.  Run
+# The JSON is NOT the layout the analyses read.  Run
 #   python features/calms21_to_npy.py
-# afterwards; that step produces <raw_root>/calms21_npy/.
+# afterwards; that step produces <results_root>/calms21_raw/.
 #
 # Files are enumerated through the CaltechDATA (InvenioRDM) REST API rather than
 # hard-coded, both so a re-versioned deposit still resolves and because the API
@@ -158,6 +158,6 @@ fi
 cat <<'NEXT'
 
 Next:
-  python features/calms21_to_npy.py            # JSON -> <raw_root>/calms21_npy/
+  python features/calms21_to_npy.py            # JSON -> <results_root>/calms21_raw/
   python features/build_feature27_dyadic.py --kp-sigma 1.0 --pose-sigma 0.5
 NEXT

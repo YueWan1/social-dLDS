@@ -1,11 +1,13 @@
-"""Every statistics script, rerun from the data, against the accepted outputs in tests/reference/ (Supp. Figs S1-S6, Figs 5-7).
+"""Every analysis (analyses/, conclusions last) and its keypoint-MoSeq side (kpms/analyses), rerun from the data, against the
+accepted outputs in tests/reference/ (analyses/<topic>.json, kpms/<name>.json).
 
-Needs the data (paths.yml or the SOCIAL_DLDS_* variables); a script whose inputs are missing is reported as skipped.  The scripts
-write into a temporary output root, never into out/.  Numbers must agree to 1e-9 (relative); everything else exactly.  When a
-change of method is intended, rerun `bash reproduce.sh statistics` and copy out/statistics/<figure>/*.json into tests/reference/.
+Needs the data (paths.yml or the SOCIAL_DLDS_* variables).  Each script runs through scripts/run.py: one whose optional input is
+not distributed is 'skipped', one whose input is missing is 'missing' (neither is a failure of the test), an error is 'failed'.
+The scripts write into a temporary output root, never into out/.  Numbers must agree to 1e-9 (relative); everything else exactly.  When a
+change of method is intended, rerun the script and copy its json into tests/reference/.
 
-Run with `pytest tests/test_regression.py` or `python tests/test_regression.py` (about two minutes).  Scripts marked
-'# regression: slow' (the Fig 7f decoding, about 15 minutes) run only with SOCIAL_DLDS_SLOW_TESTS=1.
+Run with `pytest tests/test_regression.py` or `python tests/test_regression.py` (about five minutes).  Scripts marked
+'# regression: slow' (the keypoint-MoSeq decoding references) run only with SOCIAL_DLDS_SLOW_TESTS=1.
 """
 
 import json
@@ -42,20 +44,20 @@ def compare(a, b, path=""):
 def run_all():
     results = {}
     with tempfile.TemporaryDirectory() as out:
-        env = {**os.environ, "SOCIAL_DLDS_OUT": out, "PYTHONPATH": str(REPO)}
-        for script in sorted((REPO / "plots" / "statistics").glob("*.py")):
+        env = {k: v for k, v in os.environ.items() if k != "SOCIAL_DLDS_RUN_REPORT"} | {"SOCIAL_DLDS_OUT": out, "PYTHONPATH": str(REPO)}
+        analyses = sorted((REPO / "analyses").glob("*.py"), key=lambda p: (p.stem == "conclusions", p.stem))  # conclusions reads the others
+        for script in analyses + sorted((REPO / "kpms" / "analyses").glob("*.py")):
             if "# regression: slow" in script.read_text() and os.environ.get("SOCIAL_DLDS_SLOW_TESTS") != "1":
                 results[script.name] = ("skipped", ["slow; set SOCIAL_DLDS_SLOW_TESTS=1 to include it"])
                 continue
-            p = subprocess.run([sys.executable, str(script)], env=env, cwd=REPO, capture_output=True, text=True)
-            if p.returncode != 0:
-                results[script.name] = ("skipped" if "not found" in p.stderr.lower() or "missing" in p.stderr.lower() else "failed",
-                                        p.stderr.strip().splitlines()[-1:] or [""])
-                continue
-            results[script.name] = ("ran", [])
+            p = subprocess.run([sys.executable, str(REPO / "scripts" / "run.py"), str(script.relative_to(REPO))], env=env, cwd=REPO,
+                               capture_output=True, text=True)
+            status = {0: "ran", 3: "missing", 4: "skipped"}.get(p.returncode, "failed")
+            results[script.name] = (status, [] if status == "ran" else (p.stdout + p.stderr).strip().splitlines()[-1:] or [""])
         diffs = {}
         for ref in sorted(REFERENCE.rglob("*.json")):
-            new = Path(out) / "statistics" / ref.relative_to(REFERENCE)
+            rel = ref.relative_to(REFERENCE)
+            new = Path(out) / rel if rel.parts[0] == "analyses" else Path(out) / "statistics" / rel
             if new.exists():
                 diffs[str(ref.relative_to(REFERENCE))] = compare(json.loads(ref.read_text()), json.loads(new.read_text()))
     return results, diffs

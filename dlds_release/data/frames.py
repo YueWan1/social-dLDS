@@ -1,11 +1,11 @@
-"""Methods, Analysis Frames: which frames a statistic uses, written once for both datasets.
+"""Methods, Analysis Frames: which frames a statistic uses, written once.
 
 Alignment: column t of a session's coefficients cs is the step that maps x_t to x_{t+1}; a statistic pairs it with the input frame
-x_t and the frame it produces, x_{t+1} (poses and labels are read on x_{t+1}).  A transition is valid when it can be used: in the
-dyadic data, when the resident is in view on both of its frames (present); every single-mouse transition is valid.
+x_t and the frame it produces, x_{t+1} (poses and labels are read on x_{t+1}).  A transition is valid when it can be used: when the
+resident is in view on both of its frames (present).
 Active frames and phases: an operator is active when its coefficient is exactly non-zero (THRESHOLD = 0); its phases are the frames
 with c > 0 and c < 0.  A phase is read and tested only with at least MIN_FRAMES frames and when it covers at most MAX_FRAC of the
-valid frames (otherwise its mean pose is the mean pose: the single-mouse forward hold f_14+, 99.3% of frames).
+valid frames (otherwise its mean pose is the mean pose of all frames).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-THRESHOLD = 0.0  # active = coefficient exactly non-zero (user 2026-10-26; both datasets)
+THRESHOLD = 0.0  # active = coefficient exactly non-zero (both datasets)
 POSE_FRAME = "next"  # poses read on the produced frame x_{t+1}
 MIN_FRAMES = 500
 MAX_FRAC = 0.95

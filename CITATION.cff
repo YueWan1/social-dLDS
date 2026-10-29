@@ -9,9 +9,8 @@ abstract: >-
 type: software
 
 # `license` below records the licence of the repository as a whole, which CFF
-# expects as a single value. It is not the whole story: julia/ is GPL-3.0-or-later
-# because it derives from Sai Koukuntla's DLDS package, and the data artifacts are
-# CC-BY-4.0. See LICENSE.
+# expects as a single value: julia/ (Sai Koukuntla's dLDS, github.com/saikoukunt/dLDS)
+# is GPL-3.0-or-later and the data artifacts are CC-BY-4.0. See LICENSE.
 
 authors:
   - family-names: Wan
@@ -19,6 +18,9 @@ authors:
     email: ywan23@jh.edu
     affiliation: "Biomedical Engineering Department, Johns Hopkins University"
     orcid: "https://orcid.org/0009-0006-1144-0417"
+  - family-names: Koukuntla
+    given-names: Sai
+    email: sai.koukunt@gmail.com
   - family-names: Aoi
     given-names: Mikio
     email: maoi@ucsd.edu
@@ -28,11 +30,7 @@ authors:
     email: adamsc@jhu.edu
     affiliation: "Biomedical Engineering Department, Johns Hopkins University"
 
-# The Julia implementation in julia/src/ derives from Sai Koukuntla's DLDS
-# package (github.com/saikoukunt/dLDS), which he has licensed GPL v3 for this
-# use. He is credited as the upstream software author in the repository
-# documentation and source headers. The dLDS method is cited in the manuscript
-# as Mudrik et al. 2024.
+# The dLDS method is cited in the manuscript as Mudrik et al. 2024.
 
 license: MIT
 repository-code: "https://github.com/YueWan1/social-dLDS"
@@ -54,8 +52,12 @@ preferred-citation:
     - family-names: Wan
       given-names: Yue
       orcid: "https://orcid.org/0009-0006-1144-0417"
+    - family-names: Koukuntla
+      given-names: Sai
+    - family-names: El Hady
+      given-names: Ahmed
     - family-names: Aoi
       given-names: Mikio
     - family-names: Charles
-      given-names: Adam
+      given-names: Adam S.
   year: 2026

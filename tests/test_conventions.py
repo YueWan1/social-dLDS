@@ -7,7 +7,7 @@ import numpy as np
 
 from dlds_release.data import features, frames
 
-from dlds_release.methods import decoding, geometry, nulls, operators, readout, timecourse
+from dlds_release.methods import action_prediction as ap, angles, configuration, decoding, nulls, operators, timecourse
 
 RNG = np.random.default_rng(0)
 
@@ -50,23 +50,23 @@ def test_session_lags_are_non_zero_and_within_sessions():
         assert lag.min() >= 1 and lag.max() <= T - 1
 
 
-def test_shifted_sums_match_brute_force():
+def test_circular_shift_sums_match_brute_force():
     bounds = np.array([0, 40, 100])
     X, mask = RNG.normal(size=(3, 100)), RNG.random(100) < 0.3
     lags = nulls.session_lags(bounds, 20, 1)
-    obs, null = nulls.shifted_sums(X, mask, bounds, lags)
+    obs, null = nulls.circular_shift_sums(X, mask, bounds, lags)
     assert np.allclose(obs, X[:, mask].sum(1))
     for i in range(20):
         shifted = nulls.shift_series(mask, bounds, [l[i] for l in lags])
         assert np.allclose(null[i], X[:, shifted].sum(1))
 
 
-def test_label_enrichment_matches_counting():
+def test_circular_shift_enrichment_matches_counting():
     bounds = np.array([0, 300, 700])
     labels = RNG.integers(0, 4, 700)
     active = (labels == 2) | (RNG.random(700) < 0.1)
     reference = RNG.random(700) < 0.8
-    e = nulls.label_enrichment(active, reference, labels, bounds, n_shift=50)["enrichment"]
+    e = nulls.circular_shift_enrichment(active, reference, labels, bounds, n_shift=50)["enrichment"]
     for b in range(4):
         expected = np.mean(labels[active & reference] == b) / np.mean(labels[reference] == b)
         assert np.isclose(e[b], expected)
@@ -82,9 +82,9 @@ def test_leading_directions_recover_known_eigenvectors():
 
 
 def test_row_svd_orientation_and_rank_one_share():
-    u, v = geometry.unit(RNG.normal(size=4)), geometry.unit(RNG.normal(size=25))
+    u, v = angles.unit(RNG.normal(size=4)), angles.unit(RNG.normal(size=25))
     M = 0.8 * np.outer(u, v)
-    m_hat = geometry.unit(RNG.normal(size=14))
+    m_hat = angles.unit(RNG.normal(size=14))
     u1, s, v1 = operators.row_svd(M, m_hat)
     assert v1[:14] @ m_hat >= 0 and np.isclose(s[0], 0.8) and np.allclose(np.outer(u1, v1) * s[0], M)
     c, X = RNG.normal(size=300), RNG.normal(size=(25, 300))
@@ -113,26 +113,30 @@ def test_rigid_rotation_of_a_rotated_pose():
     assert r["r2_free"] > 0.99 and r["angle_deg"] > 0 and r["pivot_px"] < 1e-9
 
 
-# ---- readout: V1 on a synthetic operator ---------------------------------------------------------------------------------------
-def test_readout_recovers_a_planted_direction():
+# ---- action prediction on a synthetic operator ------------------------------------------------------------------------------------
+def test_action_prediction_recovers_a_planted_direction():
     Q, _ = np.linalg.qr(RNG.normal(size=(6, 6)))
     B = Q @ np.diag([0.95, 0.3, 0.2, 0.1, 0.05, 0.01]) @ Q.T
     T = 2000
     c = RNG.normal(size=T) * (RNG.random(T) < 0.4)
     XI = RNG.normal(size=(6, T)) * 0.1
     XO = XI + np.outer(Q[:, 0], np.sign(c)) * 0.5  # the positive phase moves along +v_1, the negative along -v_1
-    ro = readout.readout(B, "eig1", c, XI, XO, np.ones(T, bool), 0.0)
-    assert ro["+"]["cos"] > 0.95 and ro["-"]["cos"] > 0.95
+    ph = ap.phases(B, "eig1", c, XI, XO, np.ones(T, bool), 0.0)
+    assert ph["+"]["cos"] > 0.95 and ph["-"]["cos"] > 0.95
 
 
 # ---- geometry ------------------------------------------------------------------------------------------------------------------
 def test_angles_and_page_coordinates():
-    assert np.isclose(geometry.line_angle(np.array([1.0, 0]), np.array([-1.0, 1])), 45.0)
-    assert geometry.wrap_deg(190) == -170 and geometry.line_distance_deg(10, 190) == 0
+    assert np.isclose(angles.line_angle(np.array([1.0, 0]), np.array([-1.0, 1])), 45.0)
+    assert angles.wrap_deg(190) == -170 and angles.line_distance_deg(10, 190) == 0
     v = np.arange(14.0)
-    assert np.allclose(geometry.to_page(v), geometry.points_to_page(v.reshape(7, 2)))
-    assert list(geometry.heading_group(np.radians([0, 90, 180, -90]))) == [0, 1, 2, 3]
+    assert np.allclose(angles.to_page(v), angles.points_to_page(v.reshape(7, 2)))
+    assert list(configuration.heading_group(np.radians([0, 90, 180, -90]))) == [0, 1, 2, 3]
 
+
+def test_angular_velocity_wraps_and_is_positive_to_the_left():
+    h = np.radians([179.0, -179.0, -178.0, 178.0])  # +2, +1, -4 deg per frame across the +-180 cut
+    assert np.allclose(angles.angular_velocity(h, fps=30.0), [60.0, 30.0, -120.0])
 
 
 # ---- timecourse: bouts, pulses, events -------------------------------------------------------------------------------------------

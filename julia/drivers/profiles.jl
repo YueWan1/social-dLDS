@@ -1,9 +1,8 @@
 # Fitting configurations and helpers shared by the drivers.
 #
-# `single` and `dyadic` are the settings reported in the paper's Methods; `demo`
-# is a fast configuration for checking that an install works and is not used for
-# any reported result. Kept in one file so the single-session and joint drivers
-# cannot drift apart.
+# `dyadic` is the setting reported in the paper's Methods; `demo` is a fast
+# configuration for checking that an install works (fit_joint_sessions.jl
+# --profile demo on two sessions) and is not used for any reported result.
 
 const PROFILES = Dict(
     "demo" => (
@@ -15,17 +14,6 @@ const PROFILES = Dict(
         decorr = 0.16,
         iterations = 150,
         snippets = 150,
-        snippet_length = 200,
-    ),
-    "single" => (
-        motifs = 15,
-        l1 = 0.65,
-        smooth = 0.30,
-        F_lr = 2.0,
-        F_lr_decay = 0.996,
-        decorr = 0.16,
-        iterations = 300,
-        snippets = 300,
         snippet_length = 200,
     ),
     "dyadic" => (
@@ -52,25 +40,42 @@ function normalise_features(data::AbstractMatrix{Float64})
     return out
 end
 
-"""Read one FEATURE16/FEATURE27 file and return it as `(dims, frames)`."""
+"""Read one FEATURE27 file and return it as `(dims, frames)`."""
 function load_features(path)
     isfile(path) || error("Feature file not found: $path")
     data = Float64.(npzread(path))
     ndims(data) == 2 || error("Expected a 2-D feature matrix")
-    if size(data, 1) ∉ (16, 27) && size(data, 2) in (16, 27)
+    if size(data, 1) != 27 && size(data, 2) == 27
         data = permutedims(data)
     end
-    size(data, 1) in (16, 27) ||
-        error("Expected shape (16,T) or (27,T); got $(size(data))")
+    size(data, 1) == 27 || error("Expected shape (27,T); got $(size(data))")
     all(isfinite, data) || error("Input contains NaN or Inf")
     return normalise_features(data)
 end
 
-"""Name of a session from its feature file, the stem the analyses read: `FEATURE27_mouse001.npy` -> `mouse001`,
-`FEATURE16_kpmoseq_<sid>.npy` -> `<sid>`; any other file keeps its stem.  Coefficients are written as `cs_<name>.npy`."""
-session_name(path) = replace(basename(path), r"\.npy$" => "", r"^FEATURE27_" => "", r"^FEATURE16_kpmoseq_" => "")
+"""Name of a session from its feature file, the stem the analyses read: `FEATURE27_mouse001.npy` -> `mouse001`; any other file
+keeps its stem.  Coefficients are written as `cs_<name>.npy`."""
+session_name(path) = replace(basename(path), r"\.npy$" => "", r"^FEATURE27_" => "")
 
-"""Learning rates tried, in order, when a fit returns non-finite operators (as for the published LOSO folds)."""
+"""Feature files from a comma-separated list, or every FEATURE*.npy of a directory in name order (the order of the sessions sets
+the snippet draws of a fit)."""
+function input_paths(inputs, input_dir)
+    !isnothing(inputs) && return abspath.(strip.(split(inputs, ",")))
+    !isnothing(input_dir) && return sort([joinpath(input_dir, f) for f in readdir(input_dir) if startswith(f, "FEATURE") && endswith(f, ".npy")])
+    error("--inputs or --input-dir is required")
+end
+
+"""The sessions with more frames than one snippet, as in every fit of the paper (mouse036, 96 frames, has fewer); the others are
+named and left out."""
+function longer_than_snippet(paths, sessions, hp)
+    keep = [size(x, 2) > hp.snippet_length for x in sessions]
+    for path in paths[.!keep]
+        println("Left out (no more frames than a snippet): ", basename(path))
+    end
+    return paths[keep], sessions[keep]
+end
+
+"""Learning rates tried, in order, when a fit returns non-finite operators."""
 const RETRY_LEARNING_RATES = (0.2, 0.1, 0.05)
 
 """Fit one shared dictionary to normalised sessions (the order of `sessions` sets the snippet draws), with the profile's
@@ -141,20 +146,4 @@ function parse_options(args, help; defaults = Dict{String, String}(), required =
         haskey(values, key) || error("--$key is required")
     end
     return values
-end
-
-"""Session or fold numbers from '1-30', '31,32,45' or a mix ('1-5,9')."""
-function parse_ids(spec::AbstractString)
-    ids = Int[]
-    for part in split(strip(spec), ',')
-        part = strip(part)
-        isempty(part) && continue
-        if occursin('-', part)
-            lo, hi = parse.(Int, split(part, '-'))
-            append!(ids, lo:hi)
-        else
-            push!(ids, parse(Int, part))
-        end
-    end
-    return ids
 end

@@ -1,7 +1,6 @@
-# This file is part of DLDS, Copyright (C) Sai Koukuntla.
-# Licensed under the GNU General Public License v3 or later; see ../LICENSE.
-# Upstream: https://github.com/saikoukunt/dLDS
-# Unmodified from upstream.
+# dLDS by Sai Koukuntla, https://github.com/saikoukunt/dLDS (GPL-3.0-or-later; see ../LICENSE).
+# The package: the model (model.jl), fitting and inference (fit_infer.jl), snippets (sample_trials.jl), initial matrices
+# (matrix_utils.jl).
 
 module DLDS
 

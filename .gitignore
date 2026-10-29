@@ -22,6 +22,18 @@ raw_data_root/
 .DS_Store
 .vscode/
 
-# Local development records
+# Local development records and the author's figure-assembly tools (not part of the release)
 _audit/
 _rescued/
+plots/audit_figures.py
+plots/previews.py
+plots/print/
+
+# The single-mouse analysis, parked locally until it is rewritten (see single_mouse/README.md)
+single_mouse/
+
+# The leave-one-session-out fits behind F_30, kept for the authors (see julia/loso/README.md)
+julia/loso/
+
+# The keypoint-MoSeq kappa sweep (Supp. Table, parameter sensitivity), kept for the authors
+kpms/kappa_sweep/

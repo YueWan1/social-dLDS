@@ -1,4 +1,4 @@
-"""The negative bends f_2- and f_6- (Fig 4e) and f_9+, f_15+ by the intruder's relative heading (Supp. Fig. S6), from
+"""The negative bends f_2- and f_6- and f_9+, f_15+ by the intruder's relative heading (Supp. Fig. S4), from
 out/analyses/action_prediction.json and social.json; one pdf per panel in out/figures/bends_and_headings/."""
 
 import matplotlib.pyplot as plt

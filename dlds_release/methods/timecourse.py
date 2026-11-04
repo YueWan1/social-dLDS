@@ -56,15 +56,13 @@ def majority_side(bearing, a, e):
 
 def gate(c4, a, e, look=LOOKBACK):
     """the gate (c_4 = 0) around one bout: closing after the last c_4 != 0 in the look-back (s from onset; None: closed
-    throughout), reopening (s from offset; None: not within look), closed share, closed on every transition, reopenings per s"""
+    throughout), reopening (s from offset; None: not within look), closed on every transition"""
     lo = max(0, a - look)
     opened = np.flatnonzero(c4[lo:a] != 0)
     close = (lo + opened[-1] + 1 - a) / FPS if opened.size else None
     after = np.flatnonzero(c4[e:min(c4.size, e + look)] != 0)
     reopen = after[0] / FPS if after.size else None
-    shut = c4[a:e] == 0
-    return dict(close=close, reopen=reopen, closed_share=float(shut.mean()), closed_all=bool(shut.all()),
-                reopenings_per_s=float(np.sum(shut[:-1] & ~shut[1:]) / ((e - a) / FPS)))
+    return dict(close=close, reopen=reopen, closed_all=bool((c4[a:e] == 0).all()))
 
 
 def first_on_after_close(c, c4, a, e, look=LOOKBACK):

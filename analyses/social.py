@@ -39,23 +39,22 @@ def bearing(tr, F, C):
         for sg, tag in ((1, "+"), (-1, "-")):
             sel = P & (sg * C[m - 1] > 0)
             a_pred = a_u if sg > 0 else float(ang.wrap(a_u + np.pi))
-            R, a_emp = ang.resultant(bear[sel])
-            out[f"f_{m}{tag}"] = dict(axis=ud.tolist(), dirc_pred_deg=float(np.degrees(a_pred)), dirc_emp_deg=float(np.degrees(a_emp)), dirc_R=R,
+            a_emp = ang.resultant(bear[sel])[1]
+            out[f"f_{m}{tag}"] = dict(axis=ud.tolist(), dirc_pred_deg=float(np.degrees(a_pred)), dirc_emp_deg=float(np.degrees(a_emp)),
                                       dirc_delta_deg=float(np.degrees(abs(ang.wrap(a_emp - a_pred)))),
                                       dirc_side=float(np.mean(sg * (ud @ XO27[dy.DIRC][:, sel]) > 0)))
             e = out[f"f_{m}{tag}"]
-            print(f"f_{m}{tag}: bearing predicted {e['dirc_pred_deg']:+.1f}, measured {e['dirc_emp_deg']:+.1f} (R {R:.2f}), Delta "
+            print(f"f_{m}{tag}: bearing predicted {e['dirc_pred_deg']:+.1f}, measured {e['dirc_emp_deg']:+.1f}, Delta "
                   f"{e['dirc_delta_deg']:.1f} deg, predicted side {e['dirc_side']:.3f}")
     return out
 
 
 def scalars(tr, F, C):
-    m_hat, trk = dy.mean_pose_direction(), dy.tracked()
+    m_hat = dy.mean_pose_direction()
     out = {}
     for m, name, R in ROWS:
-        u, S, v = op.row_svd(F[m - 1][R, dy.INPUT], m_hat)
-        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[m - 1], tr.X27[dy.INPUT], tr.present, trk),
-                                    v_s_angle_to_mean_pose=ang.line_angle(v[:14], m_hat))
+        v = op.row_svd(F[m - 1][R, dy.INPUT], m_hat)[2]
+        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[m - 1], tr.X27[dy.INPUT], tr.present))
     return out
 
 
@@ -65,7 +64,7 @@ def headings(tr, C, near):
     results, tests, dots = {}, {}, {}
     for key, m, sg in PHASES:
         phase = near & (sg * C[m - 1] > 0)
-        h_R, h_mean = ang.resultant(geo.heading[phase])
+        h_R = ang.resultant(geo.heading[phase])[0]
         rng = np.random.default_rng(0)
         groups, pts = [], []
         for g, name in enumerate(cf.GROUPS):
@@ -73,25 +72,25 @@ def headings(tr, C, near):
             idx = np.flatnonzero(sel)
             cell = cf.resident_centred(geo, idx)
             groups.append(dict(name=name, n=int(idx.size), share=float(idx.size / phase.sum()), share_near=float(np.mean(geo.group[near] == g)),
-                               position_R=cell["position_R"], position_mean_deg=float(np.degrees(cell["position_mean"])), heading_R=cell["heading_R"],
-                               folds=nulls.enrichment(tr.labels, sel, near).tolist(), intruder=cell["intruder"].tolist(),
-                               intruder_centre=cell["dots"].mean(0).tolist(), resident=cell["resident"].tolist(),
+                               position_R=cell["position_R"], folds=nulls.enrichment(tr.labels, sel, near).tolist(), intruder=cell["intruder"].tolist(),
+                               resident=cell["resident"].tolist(),
                                deviation=(cell["resident"] - global_shape).tolist()))
             if sg > 0:
                 pts.append(cell["dots"][np.sort(rng.choice(idx.size, min(N_DOTS, idx.size), replace=False))].round(1).tolist())
-        results[key] = dict(op=m, sign=sg, n=int(phase.sum()), heading_R=h_R, heading_mean_deg=float(np.degrees(h_mean)), groups=groups,
+        results[key] = dict(op=m, sign=sg, n=int(phase.sum()), heading_R=h_R, groups=groups,
                             resident_phase=cf.resident_centred(geo, np.flatnonzero(phase))["resident"].tolist())
-        if key in DRAWN:
+        if key in DRAWN:  # the group the figure draws: same heading for f_9+ (tested), the most attack-enriched one for f_15+
             label = DRAWN[key]
             draw = 0 if m == 9 else int(np.argmax([gr["folds"][label] for gr in groups]))
-            r = nulls.circular_shift_enrichment(phase & (geo.group == draw), near, tr.labels, tr.bounds)
             results[key].update(drawn=draw, drawn_label=label)
-            tests[key] = nulls.report(r["enrichment"][label], r["null"][label], f"enrichment of {dy.LABELS[label]} in the {cf.GROUPS[draw]} group",
-                                      "the group's indicator, per session")
+            if m == 9:
+                r = nulls.circular_shift_enrichment(phase & (geo.group == draw), near, tr.labels, tr.bounds)
+                tests[key] = nulls.report(r["enrichment"][label], r["null"][label], f"enrichment of {dy.LABELS[label]} in the {cf.GROUPS[draw]} group",
+                                          "the group's indicator, per session")
             dots[key] = pts
         print(f"{key} near: n {phase.sum():,}, heading R {h_R:.2f}; " + ", ".join(
             f"{gr['name']} {gr['share']:.3f} (near {gr['share_near']:.3f}; attack {gr['folds'][0]:.2f}x, mount {gr['folds'][2]:.2f}x)" for gr in groups)
-              + (f"; tested {cf.GROUPS[results[key]['drawn']]} {tests[key]['obs']:.2f}x p {tests[key]['p']:.3f}" if key in DRAWN else ""))
+              + (f"; tested {cf.GROUPS[results[key]['drawn']]} {tests[key]['obs']:.2f}x p {tests[key]['p']:.3f}" if key in tests else ""))
     return results, tests, dots
 
 
@@ -112,8 +111,7 @@ def attack_distance(tr, C):
         folds[str(m)] = [float(atk[on & b].mean() / atk[P & b].mean()) for b in ((dist >= lo) & (dist < hi) for lo, hi in zip(FOLD_EDGES[:-1], FOLD_EDGES[1:]))
                          if np.sum(on & b) >= MIN_BIN]
     out = dict(edges=DIST_EDGES.tolist(), all=curve(P), phases={str(m): curve(P & (C[m - 1] > 0)) for m in BEHIND},
-               share_below_200=float(np.mean(dist[P & atk] < 200)), share_50_200=float(np.mean((dist[P & atk] >= 50) & (dist[P & atk] < 200))),
-               folds_50_200=folds)
+               share_below_200=float(np.mean(dist[P & atk] < 200)), folds_50_200=folds)
     print(f"attack vs distance: {out['share_below_200']:.3f} of attack frames below 200 px; f_15+ / all {min(folds['15']):.1f}-{max(folds['15']):.1f}x")
     return out
 
@@ -146,8 +144,7 @@ def claims(R, T):
         dict(id="social.headings_f15", claim="f_15+ has no dominant relative heading",
              value=f"groups {100 * min(shares('f_15+')):.0f}-{100 * max(shares('f_15+')):.0f}% of the f_15+ near frames (all near frames "
                    f"{100 * min(base):.0f}-{100 * max(base):.0f}%, largest difference {100 * max(abs(a - b) for a, b in zip(shares('f_15+'), base)):.1f} "
-                   f"points), heading R {H['f_15+']['heading_R']:.2f}; most attack-enriched group: {drawn('f_15+')}",
-             test=f"descriptive; circular-shift null of the group indicator, N {nulls.N_SHIFT}"),
+                   f"points), heading R {H['f_15+']['heading_R']:.2f}", test="descriptive"),
         dict(id="social.attack_distance", claim="f_15+ raises P(attack) at every close distance",
              value=f"P(attack | f_15+) / P(attack) {min(A['folds_50_200']['15']):.1f}-{max(A['folds_50_200']['15']):.1f}x at 50-200 px; "
                    f"{100 * A['share_below_200']:.0f}% of attack frames are below 200 px", test="descriptive"),

@@ -134,12 +134,6 @@ def near(C: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=None)
-def tracked() -> np.ndarray:
-    """True when all seven resident keypoints have MARS confidence >= 0.5 on the input frame"""
-    tr = transitions()
-    return np.concatenate([(mars_keypoints(s)[1][:k, 0] >= 0.5).all(1) for s, k in zip(tr.sids, tr.n)])
-
-
 @lru_cache(maxsize=None)
 def intruder_position(frame: str = "next") -> np.ndarray:
     """(N, 2) the intruder's centre in the resident's frame (DIRC, px; x forward, y left) on t + 1 ('next') or t ('input')"""

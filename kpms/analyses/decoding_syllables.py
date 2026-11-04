@@ -39,8 +39,7 @@ def compute():
         out["behaviours"][name] = dict(references=refs, syllable_enrichment={str(s): e for s, e in enr.items()}, syllables_vs_all=vs)
         print(f"{name}: syllables enriched {spec} {refs['enriched']['auc']:.3f}, 28 {refs['substantive']['auc']:.3f}")
         for k, v in vs.items():
-            print(f"  {k} - all 8: {v['diff']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}], P(>=0) {v['p_nonneg']:.4f}, "
-                  f"sessions higher {v['sessions_higher']:.0%}")
+            print(f"  {k} - all 8: {v['diff']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]")
     return out
 
 

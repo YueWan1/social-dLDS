@@ -23,7 +23,8 @@ page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
 def view(A, S):
-    """each phase's SELF-row prediction and DIRC bearing, and the near frames by heading with their dots and tested group"""
+    """each phase's SELF-row prediction and DIRC bearing, and the near frames by heading with their dots and drawn group (its test for
+    f_9+)"""
     AP, R, dots = A["results"]["operators"], S["results"], S["display"]["dots"]
     predictions = {k: dict(AP[k[:-1]]["phases"][k[-1]], **R["bearing"][k], op=int(k[2:-1]), sign=1 if k[-1] == "+" else -1)
                    for k in ("f_9+", "f_9-", "f_15+", "f_15-")}
@@ -31,8 +32,10 @@ def view(A, S):
     for k, h in R["headings"].items():
         near[k] = dict(h, groups=[dict(g, dots=dots[k][i]) if k in dots else dict(g) for i, g in enumerate(h["groups"])])
         if "drawn" in h:
-            t = S["tests"]["headings"][k]
-            near[k].update(drawn_fold=t["obs"], drawn_p=t["p"], drawn_null_mean=t["null_mean"])
+            near[k]["drawn_fold"] = h["groups"][h["drawn"]]["folds"][h["drawn_label"]]
+            if k in S["tests"]["headings"]:
+                t = S["tests"]["headings"][k]
+                near[k].update(drawn_p=t["p"], drawn_null_mean=t["null_mean"])
     return dict(predictions=predictions, near=near, attack_distance=R["attack_distance"], self_px=A["display"]["self_px"],
                 xbar=A["display"]["xbar"])
 
@@ -172,9 +175,9 @@ def main():
         g = draw_positive_cell(ax, e, L)
         cell_axes(ax)
         label = dy.LABELS[e["drawn_label"]]
+        test = f" (null {lb.fold(e['drawn_null_mean'])}), {lb.p_label(e['drawn_p'], floor)}" if "drawn_p" in e else ""
         ax.set_title(f"{lb.phase(m, '+')} on the near frames, {g['name']} group:\n{lb.share(g['share'], 'of the phase on the near frames')}"
-                     f"\n{label} {lb.fold(e['drawn_fold'])} (null {lb.fold(e['drawn_null_mean'])}), {lb.p_label(e['drawn_p'], floor)}",
-                     fontsize=9)
+                     f"\n{label} {lb.fold(e['drawn_fold'])}{test}", fontsize=9)
         marks = [Line2D([], [], color=sk.RESIDENT, lw=1.0, marker="o", ms=3), arrow_mark(sk.EMPIRICAL),
                  Line2D([], [], color=sk.INTRUDER, lw=1.0, marker="o", ms=3), Line2D([], [], color=sk.INTRUDER_DOT, marker="o", ms=3, ls="")]
         ax.legend(marks, ["resident, mean shape", "its deviation from the mean shape\nof all frames (×1.25)", "intruder, mean shape",

@@ -1,4 +1,4 @@
-"""The output rows of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S5), from out/analyses/geometry.json; one pdf per
+"""The output rows of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S3), from out/analyses/geometry.json; one pdf per
 panel in out/figures/geometry_rows/."""
 
 import matplotlib.pyplot as plt
@@ -129,8 +129,7 @@ def main():
         xl, yl = level_form_axis_labels(m, lf, R["rows"][key]["rows"])
         ax.set_xlabel(xl)
         ax.set_ylabel(yl)
-        ax.set_title(f"{lb.op(m)}: {lb.r(R['level_form'][key]['pooled_r'], kind='pooled')}, {lb.p_label(tl['pooled']['p'], floor)}\n"
-                     f"{lb.r(R['level_form'][key]['median_r'], kind='median session')}, {lb.p_label(tl['median']['p'], floor)}")
+        ax.set_title(f"{lb.op(m)}: {lb.r(R['level_form'][key]['pooled_r'], kind='pooled')}, {lb.p_label(tl['pooled']['p'], floor)}")
         fig.colorbar(mesh, ax=ax, label="frames")
         pn.despine(ax)
     fig.suptitle("level form on the active frames, with the least-squares line")

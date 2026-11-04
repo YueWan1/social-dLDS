@@ -60,14 +60,13 @@ def scalar_inputs(v, X_in):
     return v[:14] @ X_in[:14], v[14:] @ X_in[14:25]
 
 
-def scalar_signs(v, c, X_in, valid, tracked):
-    """signs of z and s on the active frames (c != 0): shares > 0, frames with z + s <= 0 (and how many fully tracked), min of v_d
-    (s > 0 by construction when it is positive); v from row_svd, X_in the SELF u DIST rows of the input frames"""
+def scalar_signs(v, c, X_in, valid):
+    """on the active frames (c != 0): their number, the shares with z > 0 and with z + s > 0, and the frames with z + s <= 0; v from
+    row_svd, X_in the SELF u DIST rows of the input frames"""
     z, s = scalar_inputs(v, X_in)
     act = valid & (c != 0)
-    bad = act & (z + s <= 0)
-    return dict(n_active=int(act.sum()), z_pos=float(np.mean(z[act] > 0)), s_pos=float(np.mean(s[act] > 0)), zs_pos=float(np.mean((z + s)[act] > 0)),
-                zs_nonpos=int(bad.sum()), zs_nonpos_tracked=int((bad & tracked).sum()), v_d_min=float(v[14:].min()))
+    return dict(n_active=int(act.sum()), z_pos=float(np.mean(z[act] > 0)), zs_pos=float(np.mean((z + s)[act] > 0)),
+                zs_nonpos=int((act & (z + s <= 0)).sum()))
 
 
 def output_share(B, c, X_in, valid, thr=0.0):
@@ -79,33 +78,13 @@ def output_share(B, c, X_in, valid, thr=0.0):
 
 
 def level_form(c, sg, y, present, bounds, min_frames=MIN_SESSION):
-    """(per-session r, median, pooled r, pooled w, pooled y): Pearson r of w_t = c(t) sigma_1 v_1 . x_t and y_t = u_1 . x_{t+1} on
-    present transitions with c != 0 (c may be shifted); sessions with < min_frames left out"""
-    rs, W, Y = [], [], []
+    """(pooled Pearson r, w, y) of w_t = c(t) sigma_1 v_1 . x_t and y_t = u_1 . x_{t+1} on the present transitions with c != 0 (c may
+    be shifted), pooled over the sessions with at least min_frames of them"""
+    W, Y = [], []
     for a, b in zip(bounds[:-1], bounds[1:]):
         m = present[a:b] & (c[a:b] != 0)
-        if m.sum() < min_frames:
-            continue
-        w = c[a:b][m] * sg[a:b][m]
-        rs.append(np.corrcoef(w, y[a:b][m])[0, 1])
-        W.append(w)
-        Y.append(y[a:b][m])
+        if m.sum() >= min_frames:
+            W.append(c[a:b][m] * sg[a:b][m])
+            Y.append(y[a:b][m])
     W, Y = np.concatenate(W), np.concatenate(Y)
-    return np.array(rs), float(np.median(rs)), float(np.corrcoef(W, Y)[0, 1]), W, Y
-
-
-def rigid_rotation(pose, disp, pivot=3):
-    """Rigid-rotation fit of (k, 2) page displacements disp at pose (px): pivot and largest displacement, angle (deg, ccw = the
-    resident's left) and R^2 about the pivot (neck = 3), R^2 about a free pivot; SS_tot about zero"""
-    pose, disp = np.asarray(pose, float), np.asarray(disp, float)
-    rot = lambda q: np.column_stack([-q[:, 1], q[:, 0]])  # displacement of a unit counter-clockwise rotation about the origin
-    y = disp.ravel()
-    g = rot(pose - pose[pivot]).ravel()
-    theta = float(g @ y / (g @ g))
-    r2_pivot = 1 - float(np.sum((y - theta * g) ** 2) / np.sum(y ** 2))
-    k = len(pose)
-    A = np.column_stack([rot(pose).ravel(), np.tile([1.0, 0.0], k), np.tile([0.0, 1.0], k)])
-    r2_free = 1 - float(np.sum((y - A @ np.linalg.lstsq(A, y, rcond=None)[0]) ** 2) / np.sum(y ** 2))
-    mag = np.linalg.norm(disp, axis=1)
-    return dict(pivot_px=float(mag[pivot]), largest_px=float(mag.max()), largest=int(mag.argmax()), angle_deg=float(np.degrees(theta)),
-                r2_pivot=r2_pivot, r2_free=r2_free)
+    return float(np.corrcoef(W, Y)[0, 1]), W, Y

@@ -151,33 +151,3 @@ def singular_values(ax, s, used=1):
 
 
 PHASE_COLOUR = {"+": "#a01818", "-": "#0d3d63"}  # measured deviation of the positive / negative phase (dots: coolwarm by c)
-AXIS_GREY = "#8a8a8a"  # leading directions v_1, v_2
-
-
-def eigenplane_cloud(ax, points, c, d_pred, axes_vectors=(), phases=None, lim=None, dot=2.2, labels=True):
-    """Active frames in an operator's leading plane (points (n, 2), dots by c), grey v_k, green d_pred, unit d_emp per phase
-    (phases {'+': (x, y), '-': (x, y)}); labels=False leaves the arrows unlabelled for small panels"""
-    points, c = np.asarray(points), np.asarray(c)
-    vmax = max(float(np.abs(c).max()), 1e-6)
-    ax.scatter(points[:, 0], points[:, 1], c=c, cmap="coolwarm", vmin=-vmax, vmax=vmax, s=dot, alpha=0.3, linewidths=0, rasterized=True)
-    arrow = lambda xy, col, lw, ms: ax.annotate("", xy=xy, xytext=(0, 0), zorder=6,
-                                                arrowprops=dict(arrowstyle="-|>", color=col, lw=lw, mutation_scale=ms, shrinkA=0, shrinkB=0))
-    for k, v in enumerate(axes_vectors):
-        arrow(v, AXIS_GREY, 0.6, 5)
-        if labels:
-            ax.annotate(lb.vec("v", k + 1), xy=v, xytext=(1.5, 1.5), textcoords="offset points", fontsize=style.MIN_PT, color=BLACK)
-    arrow(d_pred, sk.PREDICTED, 1.2, 7)
-    if labels:
-        ax.annotate(lb.D_PRED, xy=d_pred, xytext=(2, 2), textcoords="offset points", fontsize=style.MIN_PT, color=BLACK)
-    for tag, v in (phases or {}).items():
-        arrow(v, PHASE_COLOUR[tag], 1.1, 7)
-        if labels:
-            ax.annotate(lb.d_emp(tag), xy=v, xytext=(2, -7), textcoords="offset points", fontsize=style.MIN_PT, color=BLACK)
-    ax.axhline(0, color="#bbbbbb", lw=0.4, zorder=0)
-    ax.axvline(0, color="#bbbbbb", lw=0.4, zorder=0)
-    if lim is None:
-        lim = 1.1 * max([float(np.percentile(np.hypot(points[:, 0], points[:, 1]), 95)), 1.0])
-    ax.set_xlim(-lim, lim)
-    ax.set_ylim(-lim, lim)
-    ax.set_aspect("equal")
-    despine(ax)

@@ -95,7 +95,6 @@ def cos(v) -> str:
     return f"$|\\cos|$ = {v:.2f}"
 
 
-R_ABSC_PROJ = r"|c|,\,|{\rm proj}|"  # r between |c| and |projection of the pose deviation on d_pred| (ap.plane)
 
 
 def r(v, of=None, kind="") -> str:
@@ -119,13 +118,8 @@ def fold(v) -> str:
 
 
 def share(v, of) -> str:
-    """'98% in plane', '5% of attack frames'"""
+    """'5% of attack frames'"""
     return f"{v:.0%} {of}"
-
-
-def in_plane(v, sign) -> str:
-    """share of a measured deviation inside the plotted plane: 'd_emp+: 98% in plane'"""
-    return f"{d_emp(sign)}: {share(v, 'in plane')}"
 
 
 def output_on(v, name="u", k=1, sep="\n") -> str:

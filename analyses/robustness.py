@@ -4,34 +4,14 @@ Needs the re-fitted coefficients (bash reproduce.sh refits)."""
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import action_prediction as ap, nulls, refits
+from dlds_release.methods import nulls, refits
 
 FUNCTIONS = ("hold", "bend", "gate", "compass", "attack", "mount")
-UNITS = (("attack", dy.ATTACK), ("mount", dy.MOUNT))
-I8, I9, I15 = 7, 8, 14  # f_8, f_9, f_15
-N_DRAWN = 4
+I8, I15 = 7, 14  # f_8, f_15
 
 
 def name(kind, seed):
     return "F_30" if kind == "published" else f"{kind} seed {seed}"
-
-
-def best(out, unit):
-    """the passing phase of largest enrichment / null mean, or None"""
-    ok = [x for x in out[unit]["phases"] if x["passed"]]
-    return max(ok, key=lambda x: x["test"]["obs"] / x["test"]["null_mean"]) if ok else None
-
-
-def unit_cell(F, C, tr, near, ph, b):
-    """one dictionary's attack or mount phase: (its numbers, its matrix made positive and its action prediction for the figure)"""
-    k, sg = ph["op"] - 1, ph["sign"]
-    Fk, ck = F[k] * sg, C[k] * sg
-    r = ap.phases(dy.prediction_block(Fk, "row"), "row", ck, tr.XI, tr.XO, tr.present, frames.THRESHOLD, frames.POSE_FRAME)
-    on_near = tr.present & (ck > 0) & near
-    t = ph["test"]
-    summary = dict(op=k + 1, sign=sg, cos=r["+"]["cos"], n=r["+"]["n"], enrichment=t["obs"], null_mean=t["null_mean"], p=t["p"],
-                   cover=float((on_near & (tr.labels == b)).sum() / (near & (tr.labels == b)).sum()))
-    return summary, dict(F=Fk.tolist(), pose=r["+"]["mean"].tolist(), d_emp=r["+"]["d_emp"].tolist(), u_row=r["d_pred"].tolist())
 
 
 def unit_rows(X, mask):
@@ -59,23 +39,14 @@ def f8_in_f15(A, Au, B, PR):
 
 def recurrence_row(kind, seed, out, ig):
     """one dictionary's row of the recurrence table: which functions pass, and what passed"""
-    return dict(kind=kind, seed=seed, passed={f: out[f]["passed"] for f in FUNCTIONS}, passed_005={u: out[u]["passed_005"] for u, _ in UNITS},
-                gate_op=int(ig + 1), hold=out["hold"]["ops"], gate=out["gate"]["ops"], bend={s: out["bend"][s] for s in ("left", "right")},
+    return dict(kind=kind, seed=seed, passed={f: out[f]["passed"] for f in FUNCTIONS}, gate_op=int(ig + 1), hold=out["hold"]["ops"], gate=out["gate"]["ops"], bend={s: out["bend"][s] for s in ("left", "right")},
                 compass=out["compass"]["axes"], investigation_max=out["investigation_max"])
 
 
-def units_entry(kind, seed, F, C, tr, near, a, m):
-    """a dictionary in which both units recur: their numbers with the score (the smaller |cos|), and what the figure draws"""
-    cells = {u: unit_cell(F, C, tr, near, ph, b) for (u, b), ph in zip(UNITS, (a, m))}
-    entry = dict(kind=kind, seed=seed, score=min(cells["attack"][0]["cos"], cells["mount"][0]["cos"]), **{u: c[0] for u, c in cells.items()})
-    return entry, dict(kind=kind, seed=seed, **{u: c[1] for u, c in cells.items()})
-
-
-def claims(counts, iv, units, f8):
-    cos = [u["score"] for u in units[1:]]
+def claims(counts, iv, f8):
     return [
         dict(id="robustness.recurrence", claim="how many of the 14 re-fits each function of F_30 recurs in",
-             value=", ".join(f"{f} {counts[f]}" for f in FUNCTIONS) + f", attack and mount both {counts['both']} of 14; F_30 has all six",
+             value=", ".join(f"{f} {counts[f]}" for f in FUNCTIONS) + f", all six {counts['all']} of 14; F_30 has all six",
              test="hold, bend, gate, compass: criteria on the matrix and the activation; attack, mount: circular shift of the phase "
                   f"indicator on the near frames, N {nulls.N_SHIFT}, at the floor p, no other label at p < {refits.OTHER_P}, kept "
                   "with the top session left out"),
@@ -83,9 +54,6 @@ def claims(counts, iv, units, f8):
              value=f"{iv['enrichment']:.2f}x (f_{iv['op']}{'+' if iv['sign'] > 0 else '-'}, {iv['name']}; null mean {iv['null_mean']:.2f}, "
                    f"p {nulls.p_text(iv['p'], nulls.N_SHIFT)}), under the {refits.MIN_FOLD:g}-fold asked of an attack or mount phase",
              test=f"circular shift of the phase indicator, N {nulls.N_SHIFT}"),
-        dict(id="robustness.units", claim="the action prediction of the attack and mount phases of the re-fits in which both recur",
-             value=f"smaller |cos| {min(cos):.2f}-{max(cos):.2f} over {len(cos)} re-fits; F_30 f_15+ {units[0]['attack']['cos']:.2f}, "
-                   f"f_9+ {units[0]['mount']['cos']:.2f}", test="descriptive"),
         dict(id="robustness.f8_in_f15", claim="whether f_8 is the operator that, added to |c_15|, best matches the re-fit operator closest to f_15",
              value=f"f_8 first of 14 additions in {sum(r['f8_rank'] == 1 for r in f8)} of 14 re-fits; |c_15| + |c_8| above |c_15| alone in "
                    f"{sum(r['r15_8'] > r['r15'] for r in f8)} of 14", test="descriptive"),
@@ -95,44 +63,35 @@ def claims(counts, iv, units, f8):
 def compute():
     tr = dy.transitions()
     PR = tr.present
-    recurrence, tests, units, drawn, f8 = [], {u: {} for u, _ in UNITS}, [], {}, []
+    recurrence, tests, f8 = [], {u: {} for u in ("attack", "mount")}, []
     lat_thr = None
     for kind, seed, rel in [("published", 0, None)] + dy.REFITS:
         cs_dir = None if rel is None else dy.refit_dir(rel)
         F, C = dy.dictionary(cs_dir), dy.pooled_coefficients(cs_dir)
-        out, lat_thr, ig, near = refits.functions(F, C, tr, lat_thr)
+        out, lat_thr, ig, _ = refits.functions(F, C, tr, lat_thr)
         key = name(kind, seed)
         recurrence.append(recurrence_row(kind, seed, out, ig))
-        for u, _ in UNITS:
+        for u in tests:
             tests[u][key] = out[u]["phases"]
-        a, m = best(out, "attack"), best(out, "mount")
-        if rel is None:  # F_30: its units, and the |c| the re-fits are matched against
-            assert (a["op"], a["sign"], m["op"], m["sign"]) == (I15 + 1, 1, I9 + 1, 1), "F_30's units are expected to be f_15+ and f_9+"
+        if rel is None:  # F_30: the |c| the re-fits are matched against
             A = np.abs(C)
             Au = unit_rows(A, PR)
         else:
             f8.append(dict(kind=kind, seed=seed, **f8_in_f15(A, Au, np.abs(C), PR)))
-        if a and m:
-            entry, drawn[key] = units_entry(kind, seed, F, C, tr, near, a, m)
-            units.append(entry)
         print(f"{key:<18} " + " ".join(f"{f} {'Y' if out[f]['passed'] else '.'}" for f in FUNCTIONS)
               + (f"   f_8 rank {f8[-1]['f8_rank']}/14" if rel else ""), flush=True)
-    units = units[:1] + sorted(units[1:], key=lambda u: -u["score"])
     re_ = recurrence[1:]
     counts = {f: sum(r["passed"][f] for r in re_) for f in FUNCTIONS}
-    counts["both"] = len(units) - 1
+    counts["all"] = sum(all(r["passed"].values()) for r in re_)
     iv = max((dict(name=name(r["kind"], r["seed"]), **r["investigation_max"]) for r in re_), key=lambda x: x["enrichment"])
     print("counts over the 14 re-fits:", counts)
-    print("drawn:", [name(u["kind"], u["seed"]) for u in units[1:1 + N_DRAWN]])
     return dict(
         settings=dict(frames="present transitions", threshold=frames.THRESHOLD, n_present=int(PR.sum()), n_transitions=int(PR.size),
                       dictionaries=[["published", 0, None]] + [list(r) for r in dy.REFITS], diverged_seeds=[6, 12, 13, 16],
                       criteria=dict(p_floor=refits.P_FLOOR, min_near=refits.MIN_NEAR, min_fold=refits.MIN_FOLD, other_p=refits.OTHER_P),
-                      n_shift=nulls.N_SHIFT, seed=nulls.SEED, n_drawn=N_DRAWN),
-        results=dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=recurrence, investigation_max=iv, units=units, f8_in_f15=f8),
-        tests=tests, claims=claims(counts, iv, units, f8),
-        display=dict(drawn=[drawn[name(u["kind"], u["seed"])] for u in units[:1 + N_DRAWN]], xbar=tr.XI[:, PR].mean(1).tolist(),
-                     self_px=dy.self_px().tolist()))
+                      n_shift=nulls.N_SHIFT, seed=nulls.SEED),
+        results=dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=recurrence, investigation_max=iv, f8_in_f15=f8),
+        tests=tests, claims=claims(counts, iv, f8))
 
 
 def main():

@@ -93,17 +93,8 @@ def test_level_form_is_one_for_an_exact_relation():
     bounds = np.array([0, 200, 400])
     c = RNG.normal(size=400) * (RNG.random(400) < 0.5)
     sg = RNG.normal(size=400)
-    rs, med, pooled, _, _ = operators.level_form(c, sg, 2.0 * c * sg + 1.0, np.ones(400, bool), bounds)
-    assert np.allclose(rs, 1.0) and np.isclose(med, 1.0) and np.isclose(pooled, 1.0)
-
-
-def test_rigid_rotation_of_a_rotated_pose():
-    pose = RNG.normal(size=(7, 2)) * 50
-    theta = np.radians(10.0)
-    R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
-    disp = (pose - pose[3]) @ R.T + pose[3] - pose  # a rotation about the neck (index 3)
-    r = operators.rigid_rotation(pose, disp)
-    assert r["r2_free"] > 0.99 and r["angle_deg"] > 0 and r["pivot_px"] < 1e-9
+    pooled, _, _ = operators.level_form(c, sg, 2.0 * c * sg + 1.0, np.ones(400, bool), bounds)
+    assert np.isclose(pooled, 1.0)
 
 
 def test_action_prediction_recovers_a_planted_direction():
@@ -175,16 +166,11 @@ def test_events_need_a_peak_and_the_frame_set():
     assert timecourse.events(c, inside, np.ones(100, bool)) == []
 
 
-def test_greedy_minimum_order_and_tie_rule():
-    def ladder(per_op):
-        ev = lambda ops: (np.mean([per_op[o] for o in ops], 0), np.ones(3))
-        return decoding.greedy_minimum(ev, candidates=tuple(per_op), first=10)
-    spread = {2: np.full(3, 0.70), 3: np.array([0.45, 0.55, 0.65]), 10: np.full(3, 0.56)}  # f_10 within one s.d. of f_3
-    rungs, note = ladder(spread)
-    assert [g["op"] for g in rungs] == [10, 3, 2] and note
-    clear = {2: np.full(3, 0.70), 3: np.full(3, 0.40), 10: np.full(3, 0.56)}  # f_3 clearly lowest: no tie
-    rungs, note = ladder(clear)
-    assert [g["op"] for g in rungs] == [3, 10, 2] and note is None
+def test_greedy_minimum_order():
+    per_op = {2: np.full(3, 0.70), 3: np.full(3, 0.40), 10: np.full(3, 0.56)}
+    ev = lambda ops: (np.mean([per_op[o] for o in ops], 0), np.ones(3))
+    rungs = decoding.greedy_minimum(ev, candidates=tuple(per_op))
+    assert [g["op"] for g in rungs] == [3, 10, 2]
 
 if __name__ == "__main__":
     tests = [(k, f) for k, f in sorted(globals().items()) if k.startswith("test_")]

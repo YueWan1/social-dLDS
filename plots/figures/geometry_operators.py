@@ -1,4 +1,4 @@
-"""The geometry operators f_4, f_11 and f_10 (Fig 5a, b), from out/analyses/geometry.json; one pdf per panel in
+"""The geometry operators f_4, f_11 and f_10 (Fig 5), from out/analyses/geometry.json; one pdf per panel in
 out/figures/geometry_operators/."""
 
 import matplotlib.pyplot as plt

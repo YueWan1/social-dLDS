@@ -96,8 +96,8 @@ def specific_phases(C, tr, near, ig):
                 test = nulls.report(e[b], r["null"][b], f"enrichment of {dy.LABELS[b]} on the near frames", "the phase indicator, per session")
                 spec[b].append(dict(op=k + 1, sign=sg, n_near=int((act_k & near).sum()), test=test, p_other_min=float(others),
                                     top_session=int(tr.sids[top]), p_without_top_session=p_drop,
-                                    passed=bool(others >= OTHER_P and p_drop <= 0.01), passed_005=bool(others >= 0.05 and p_drop <= 0.01)))
-    phases = {name: dict(passed=any(x["passed"] for x in spec[b]), passed_005=any(x["passed_005"] for x in spec[b]), phases=spec[b])
+                                    passed=bool(others >= OTHER_P and p_drop <= 0.01)))
+    phases = {name: dict(passed=any(x["passed"] for x in spec[b]), phases=spec[b])
               for b, name in ((dy.ATTACK, "attack"), (dy.MOUNT, "mount"))}
     return phases, max(invest, key=lambda x: x["enrichment"])
 

@@ -15,9 +15,7 @@ from sklearn.preprocessing import StandardScaler
 from ..data import dyadic as dy, paths
 
 ELIGIBLE = {dy.ATTACK: 0.005, dy.MOUNT: 0.01, dy.INVESTIGATION: 0.02}
-CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the seven analysed operators and f_10 (f_7 is not a candidate)
-# f_10 starts the ladder when within one bootstrap s.d. of the lowest AUC (it was left out of the operator analysis as impure)
-FIRST = 10
+CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the eight interpreted operators
 N_BOOT, N_JOBS = 200, 12
 N_PAIRED, PAIRED_SEED = 10000, 20261022  # the paired session bootstrap of the comparisons in the text
 PROTOCOL = "present, label t+1, v2"  # stamps the cache: a cache written under another protocol is discarded
@@ -56,23 +54,18 @@ def boot_sd(auc, w, n_boot=N_BOOT, seed=0):
     return float(np.std([weighted(auc[i], w[i]) for i in (rng.integers(0, auc.size, auc.size) for _ in range(n_boot))], ddof=1))
 
 
-def greedy_minimum(evaluate, candidates=CANDIDATES, first=FIRST):
-    """Rungs from the single operator with the lowest AUC, each step adding the one that gives the lowest AUC, and a note
-    when f_first was put first; evaluate(ops) -> (per-session AUC, weight)"""
-    cur, rem, rungs, note = [], list(candidates), [], None
+def greedy_minimum(evaluate, candidates=CANDIDATES):
+    """Rungs from the single operator with the lowest AUC, each step adding the one that gives the lowest AUC; evaluate(ops) ->
+    (per-session AUC, weight)"""
+    cur, rem, rungs = [], list(candidates), []
     while rem:
         res = {o: evaluate(tuple(cur + [o])) for o in rem}
         auc = {o: weighted(*res[o]) for o in rem}
         op = min(rem, key=lambda o: auc[o])
-        if not cur and first in rem and op != first:
-            sd = boot_sd(*res[op])
-            if auc[first] - auc[op] <= sd:
-                note = f"f_{first} {auc[first]:.3f} within one bootstrap s.d. ({sd:.3f}) of f_{op} {auc[op]:.3f}: f_{first} first"
-                op = first
         cur.append(op)
         rem.remove(op)
         rungs.append(dict(op=op, ops=list(cur), auc=auc[op], sd=boot_sd(*res[op]), candidates={str(o): auc[o] for o in res}))
-    return rungs, note
+    return rungs
 
 
 def cache():
@@ -106,9 +99,7 @@ def paired_draws(rng, n_sessions, n=N_PAIRED):
 
 
 def paired_difference(a1, a0, w, idx):
-    """weighted AUC of a1 minus a0 (same sessions, weights w) with its paired bootstrap over idx: 95% interval, P(difference >= 0)
-    and the share of sessions where a1 is higher"""
+    """weighted AUC of a1 minus a0 (same sessions, weights w) with the 95% interval of its paired bootstrap over idx"""
     a1, a0 = np.asarray(a1), np.asarray(a0)
     d = (a1[idx] * w[idx]).sum(1) / w[idx].sum(1) - (a0[idx] * w[idx]).sum(1) / w[idx].sum(1)
-    return dict(diff=weighted(a1, w) - weighted(a0, w), lo=float(np.percentile(d, 2.5)), hi=float(np.percentile(d, 97.5)),
-                p_nonneg=float(np.mean(d >= 0)), sessions_higher=float(np.mean(a1 > a0)))
+    return dict(diff=weighted(a1, w) - weighted(a0, w), lo=float(np.percentile(d, 2.5)), hi=float(np.percentile(d, 97.5)))

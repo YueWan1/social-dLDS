@@ -24,15 +24,14 @@ def compute():
             return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[o - 1 for o in ops]].T, labels, session, sessions, b)
 
         print(f"{name}: {len(sessions)} sessions", flush=True)
-        rungs, note = dec.greedy_minimum(evaluate)
+        rungs = dec.greedy_minimum(evaluate)
         A = [evaluate(tuple(g["ops"]))[0] for g in rungs]
         W = evaluate(tuple(rungs[-1]["ops"]))[1]
         idx = dec.paired_draws(rng, len(sessions))
-        tests[name] = dict(steps=[dict(op=rungs[r]["op"], **dec.paired_difference(A[r], A[r - 1], W, idx)) for r in range(1, len(rungs))],
-                           to_all=[dict(rung=r + 1, **dec.paired_difference(A[-1], A[r], W, idx)) for r in range(len(rungs) - 1)])
-        results[name] = dict(code=b, sessions=[tr.sids[s] for s in sessions], n_sessions=len(sessions), rungs=rungs, tie_rule=note,
+        tests[name] = dict(steps=[dict(op=rungs[r]["op"], **dec.paired_difference(A[r], A[r - 1], W, idx)) for r in range(1, len(rungs))])
+        results[name] = dict(code=b, sessions=[tr.sids[s] for s in sessions], n_sessions=len(sessions), rungs=rungs,
                              per_session=dict(weights=W.tolist(), rungs=[a.tolist() for a in A]))
-        print("  ladder: " + " -> ".join(f"f{g['op']} {g['auc']:.3f}" for g in rungs) + (f"  ({note})" if note else ""))
+        print("  ladder: " + " -> ".join(f"f{g['op']} {g['auc']:.3f}" for g in rungs))
         for d in tests[name]["steps"]:
             print(f"    +f{d['op']:<3} {d['diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]")
     names = [dy.LABELS[b] for b in BEHAVIOURS]
@@ -49,7 +48,7 @@ def compute():
     ]
     return dict(
         settings=dict(frames="present transitions", label="produced frame", protocol=dec.PROTOCOL, candidates=list(dec.CANDIDATES),
-                      first=dec.FIRST, eligible={dy.LABELS[b]: v for b, v in dec.ELIGIBLE.items()},
+                      eligible={dy.LABELS[b]: v for b, v in dec.ELIGIBLE.items()},
                       model="StandardScaler + logistic regression (balanced classes, max_iter 500), leave one session out",
                       auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=dec.N_BOOT, boot_seed=0, n_paired=dec.N_PAIRED,
                       paired_seed=dec.PAIRED_SEED),

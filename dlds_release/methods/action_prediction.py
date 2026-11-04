@@ -65,34 +65,6 @@ def circular_shift_test(B, kind, c, XI, XO, valid, bounds, thr, frame="next", n_
     return res
 
 
-def plane(B, kind, ph, c, XO, valid, thr, n_show=2200, seed=0, min_frames=1000):
-    """Display data of one operator in its leading plane (axis 1 signed along d_emp+, axis 2 orthogonalised): at most n_show
-    random points (t + 1 minus the mean input pose) with c, d_pred, vectors, per-phase values; ph: phases() of this operator"""
-    if kind == "row":
-        U = np.linalg.svd(B)[0]
-        v1, v2 = U[:, 0], U[:, 1]
-    else:
-        (v1, v2), _ = leading_directions(B, "eig2")
-    e1 = v1 * (1.0 if v1 @ ph["+"]["d_emp"] >= 0 else -1.0)
-    e2 = unit(v2 - (v2 @ e1) * e1)
-    proj = lambda v: [float(v @ e1), float(v @ e2)]
-    active = np.where(valid & (np.abs(c) > thr))[0]
-    show = np.sort(np.random.default_rng(seed).choice(active, min(n_show, active.size), replace=False))
-    dev = XO[:, show] - ph["mean_input"][:, None]
-    proj_dpred = (XO[:, active] - ph["mean_input"][:, None]).T @ ph["d_pred"]
-    out = dict(points=np.column_stack([dev.T @ e1, dev.T @ e2]).round(4).tolist(), c=c[show].round(4).tolist(),
-               d_pred=proj(ph["d_pred"]), vectors=[proj(v) for v in ph["vectors"]],
-               corr_absc_absproj=float(np.corrcoef(np.abs(c[active]), np.abs(proj_dpred))[0, 1]), phases={})
-    for tag in ("+", "-"):
-        d = ph[tag]["d_emp"]
-        if d is None or ph[tag]["n"] < min_frames:
-            continue
-        u = unit(d)
-        out["phases"][tag] = dict(n=ph[tag]["n"], cos=ph[tag]["cos"], angle_deg=float(np.degrees(np.arccos(min(ph[tag]["cos"], 1.0)))),
-                                  in_plane=float(np.hypot(u @ e1, u @ e2)), norm=float(np.linalg.norm(d)), unit=proj(u))
-    return out
-
-
 def testable(ph, n_valid):
     """the tested phases: >= MIN_FRAMES transitions and <= MAX_FRAC of the valid ones (a phase on almost every frame has the mean
     pose as its mean)"""
@@ -100,12 +72,11 @@ def testable(ph, n_valid):
 
 
 def spectrum(B, kind, ph, c=None, X_in=None, valid=None, thr=0.0):
-    """square block: every eigenvalue as [re, im] by |lambda|; row: singular values, sigma_1^2 / sum sigma^2 and, given X_in,
-    output_share"""
+    """square block: every eigenvalue as [re, im] by |lambda|; row: singular values and, given X_in, output_share"""
     if kind != "row":
         return dict(eigenvalues=[[float(z.real), float(z.imag)] for z in ph["values"]])
     sv = np.linalg.svd(B, compute_uv=False)
-    out = dict(singular_values=sv.tolist(), sigma1_sq_share=float(sv[0] ** 2 / np.sum(sv ** 2)))
+    out = dict(singular_values=sv.tolist())
     if X_in is not None:
         out["output_share"] = output_share(B, c, X_in, valid, thr)
     return out

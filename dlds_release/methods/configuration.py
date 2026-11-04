@@ -56,12 +56,11 @@ def two_animals():
 
 def resident_centred(geo, idx):
     """One group of frames in the resident's frame (px, x forward, y left): mean shapes (the intruder's at its mean position and
-    heading), intruder centres, R and mean of the intruder's bearing (rad, + = the resident's left) and R of the heading"""
+    heading), intruder centres and the R of the intruder's bearing"""
     pos = geo.intruder_in_resident[idx]
-    R_head, h = resultant(geo.heading[idx])
-    R_pos, b = resultant(np.arctan2(pos[:, 1], pos[:, 0]))
+    h = resultant(geo.heading[idx])[1]
     return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ rotation(h).T + pos.mean(0), dots=pos,
-                position_R=R_pos, position_mean=b, heading_R=R_head)
+                position_R=resultant(np.arctan2(pos[:, 1], pos[:, 0]))[0])
 
 
 def _cdiff(a):
@@ -73,8 +72,8 @@ def _cdiff(a):
 
 @lru_cache(maxsize=None)
 def kinematics(sid: int):
-    """Per transition of one session on t + 1 (px, px/s): centroid distance, chase / flee speed along the line joining them,
-    forward speed, speed; neck and tail from the hip midpoint on the resident's x axis, hips_on_intruder on the intruder's"""
+    """Per transition of one session on t + 1 (px, px/s): centroid distance, chase / flee speed along the line joining them, speed;
+    neck and tail from the hip midpoint on the resident's x axis"""
     n = dy.coefficients(sid).shape[1]
     kin = keypoints(sid)
     assert kin.shape[-1] >= n + 1, sid
@@ -87,9 +86,6 @@ def kinematics(sid: int):
     axis = R[:, NECK] - cR
     axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
     hips = R[:, list(HIPS)].mean(1)
-    iaxis = I[:, NECK] - cI
-    iaxis /= np.linalg.norm(iaxis, axis=1, keepdims=True) + 1e-9
-    q = dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), forward=np.sum(vR * axis, 1),
-             speed=np.linalg.norm(vR, axis=1), neck=np.sum((R[:, NECK] - hips) * axis, 1), tail=np.sum((R[:, TAIL] - hips) * axis, 1),
-             hips_on_intruder=np.sum((hips - cI) * iaxis, 1))
+    q = dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), speed=np.linalg.norm(vR, axis=1),
+             neck=np.sum((R[:, NECK] - hips) * axis, 1), tail=np.sum((R[:, TAIL] - hips) * axis, 1))
     return SimpleNamespace(**{k: v[1:n + 1] for k, v in q.items()})

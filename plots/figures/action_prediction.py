@@ -1,13 +1,10 @@
-"""The tests of the action predictions of f_2, f_3, f_6, f_9 and f_15 (Supp. Fig. S4), from out/analyses/action_prediction.json;
+"""The tests of the action predictions of f_2, f_3, f_6, f_9 and f_15 (Supp. Fig. S2b, c), from out/analyses/action_prediction.json;
 one pdf per panel in out/figures/action_prediction_tests/."""
 
 import matplotlib.pyplot as plt
-import numpy as np
-from matplotlib import colormaps
-from matplotlib.lines import Line2D
 
 from dlds_release.data import paths
-from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
+from dlds_release.plotting import labels as lb, panels as pn, style
 
 OPS = [("f_2", 2), ("f_3", 3), ("f_6", 6), ("f_9", 9), ("f_15", 15)]
 BLOCK = {"eig2": r"SELF$\leftarrow$SELF, two leading eigenvectors", "eig1": r"SELF$\leftarrow$SELF, leading eigenvector",
@@ -15,9 +12,9 @@ BLOCK = {"eig2": r"SELF$\leftarrow$SELF, two leading eigenvectors", "eig1": r"SE
 
 
 def view(G):
-    """one entry per operator: the results, its plane and its tests with their null"""
+    """one entry per operator: the results and its tests with their null"""
     R, T, D = G["results"]["operators"], G["tests"]["circular_shift"], G["display"]
-    return {k: dict(R[k], plane=D["plane"][k], tests={t: dict(T[k][t], null=D["null"][k][t]) for t in T[k]}) for k in R}
+    return {k: dict(R[k], tests={t: dict(T[k][t], null=D["null"][k][t]) for t in T[k]}) for k in R}
 
 
 def n_used(e):
@@ -41,25 +38,6 @@ def spectrum_numbers(e):
     return [lb.eigenvalue(k + 1, e["eigenvalues"][k][0]) for k in range(n_used(e))]
 
 
-def plane_limit(st, ops=OPS):
-    """one axis range for every leading plane: 1.1 x the largest 95th percentile of the points' distance from 0 (at least 1.15)"""
-    return max(1.15, 1.1 * max(float(np.percentile(np.hypot(*np.asarray(st[k]["plane"]["points"]).T), 95)) for k, _ in ops))
-
-
-def draw_plane(ax, e, lim):
-    """the active frames in the leading plane (coloured by c), v_1, v_2 (f_2, f_6), d_pred and each phase's unit d_emp"""
-    pl = e["plane"]
-    pn.eigenplane_cloud(ax, pl["points"], pl["c"], pl["d_pred"], axes_vectors=pl["vectors"] if e["kind"] == "eig2" else (),
-                        phases={k: v["unit"] for k, v in pl["phases"].items()}, lim=lim, labels=False)
-
-
-def plane_numbers(e):
-    """the values written under a leading plane: the in-plane share of each d_emp and, with both phases, r(|c|, |proj|)"""
-    pl = e["plane"]
-    lines = [lb.in_plane(v["in_plane"], k) for k, v in pl["phases"].items()]
-    return lines + ([lb.r(pl["corr_absc_absproj"], of=lb.R_ABSC_PROJ)] if len(pl["phases"]) == 2 else [])
-
-
 def draw_null(ax, t, floor):
     """one phase's circular-shift null (grey) with the observed |cos| (red), |cos| and p written at the top left"""
     pn.null_histogram(ax, t["null"], t["obs"], f"{lb.cos(t['obs'])}\n{lb.p_label(t['p'], floor)}")
@@ -69,17 +47,6 @@ def untested(e, tag):
     """why a phase has no test: it covers almost every frame, or it has too few frames"""
     frac = e["frac"][tag]
     return lb.not_tested(frac=frac) if frac > 0.5 else lb.not_tested(n=e["n"][tag])
-
-
-def plane_key():
-    """legend handles of a leading plane (draw_plane)"""
-    cmap = colormaps["coolwarm"]
-    return [Line2D([], [], color=sk.PREDICTED, lw=1.2, label=lb.D_PRED),
-            Line2D([], [], color=pn.PHASE_COLOUR["+"], lw=1.1, label=lb.d_emp("+")),
-            Line2D([], [], color=pn.PHASE_COLOUR["-"], lw=1.1, label=lb.d_emp("-")),
-            Line2D([], [], color=pn.AXIS_GREY, lw=0.6, label=f"{lb.vec('v', 1)}, {lb.vec('v', 2)}"),
-            Line2D([], [], color=cmap(1.0), ls="", marker="o", ms=4, label="active frame, $c > 0$"),
-            Line2D([], [], color=cmap(0.0), ls="", marker="o", ms=4, label="active frame, $c < 0$")]
 
 
 def main():
@@ -104,20 +71,6 @@ def main():
     fig.suptitle("spectrum of the block each action prediction uses: eigenvalues of SELF$\\leftarrow$SELF and the unit circle, or "
                  "singular values of the SELF output row; green, the values the prediction uses")
     style.save_panel(fig, out / "spectra.pdf")
-
-    lim = plane_limit(st)
-    fig, axes = plt.subplots(1, len(OPS), figsize=(14, 3.9), layout="constrained")
-    for ax, (key, m) in zip(axes, OPS):
-        e = st[key]
-        draw_plane(ax, e, lim)
-        name = "u" if e["kind"] == "row" else "v"
-        ax.set_xlabel(f"along {lb.vec(name, 1)}")
-        ax.set_ylabel(f"along {lb.vec(name, 2)}")
-        ax.set_title("\n".join([lb.op(m)] + plane_numbers(e)), fontsize=9)
-    fig.legend(handles=plane_key(), loc="outside lower center", ncol=6, frameon=False)
-    fig.suptitle("active frames of each operator in its leading plane, coloured by $c$, with the prediction and the measured "
-                 "deviation of each phase (unit length)")
-    style.save_panel(fig, out / "leading_planes.pdf")
 
     floor = 1 / (n_shift + 1)
     fig, axes = plt.subplots(2, len(OPS), figsize=(14, 5.4), layout="constrained")

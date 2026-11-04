@@ -3,7 +3,7 @@
 Each script in `plots/figures/` reads the json of the analyses (`out/analyses/<topic>.json`) and writes one folder,
 `out/figures/<name>/`, with one pdf per panel. The figures reproduce the curves, points and numbers of the paper's panels in a
 plain matplotlib layout; the printed layout (panel sizes, letters, the arrangement of each composite) was done separately and is
-not part of the release.
+not part of the release. The rules for the text on the figures are in [FIGURE_TEXT.md](FIGURE_TEXT.md).
 
 ```bash
 bash reproduce.sh analyses                                  # every analysis first

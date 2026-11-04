@@ -1,19 +1,5 @@
-"""Action prediction: how an operator predicts the change of the pose on each of its phases, and the circular-shift test of that
-prediction (Methods, 'Pose read-out and its test').
-
-Prediction (Eq. core_dpred), from a matrix B that maps onto the pose:
-  'eig1'  one leading real eigenvalue of a square block (SELF<-SELF):                                 d = s1 v1
-  'eig2'  two leading real eigenvalues of opposite sign, a turn:                                        d = unit(s1 v1 + s2 v2)
-  'row'   a rectangular output row (dyadic f[SELF, SELF+DIST], 14 x 25): leading left singular vector  d = s1 u1
-v_k are the real parts of the leading eigenvectors (by |lambda|), each sign s_k = sign(v_k . d_emp+) set by the positive phase;
-the negative phase is predicted to move the body the opposite way (|cos| is the same for +d and -d).
-
-Measurement: d_emp(+/-) = mean pose over the phase frames (c > thr, c < -thr; valid transitions only) minus the mean input pose over
-all valid transitions.  The pose is read on the produced frame x_{t+1} (frame='next') or the input frame x_t (frame='input').
-
-Statistic: the alignment |cos(d_pred, d_emp)|, one per phase.  Null: the coefficient is circularly shifted within each session
-(nulls.session_lags) and the whole prediction, signs included, is recomputed for every replicate.
-"""
+"""How an operator predicts the pose change of each phase ('eig1', 'eig2' or 'row'), and the prediction's circular-shift test.
+d_emp = a phase's mean pose minus the mean input pose; each leading direction is signed along d_emp of the positive phase."""
 
 from __future__ import annotations
 
@@ -36,8 +22,8 @@ def _cos(d, e):
 
 
 def phases(B, kind, c, XI, XO, valid, thr, frame="next"):
-    """the prediction and the measured deviation of both phases of one operator (c pooled over sessions, aligned with XI / XO /
-    valid)"""
+    """d_pred and, per phase (c > thr, c < -thr), n, mean pose and d_emp, read on t + 1 ('next') or t ('input'); c is aligned
+    with XI / XO / valid"""
     X = XO if frame == "next" else XI
     mean_in = XI[:, valid].mean(1)
     out = dict(mean_input=mean_in)
@@ -53,8 +39,8 @@ def phases(B, kind, c, XI, XO, valid, thr, frame="next"):
 
 
 def circular_shift_test(B, kind, c, XI, XO, valid, bounds, thr, frame="next", n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_frames=1):
-    """The alignment of each phase with its circular-shift null.  Returns {'+': {obs, null, p, z, n}, '-': {...}} (phases with fewer than
-    min_frames frames are left out)."""
+    """{'+': dict(obs, null, p, n), '-': ...}: |cos(d_pred, d_emp)| against shifts of c, signs recomputed in every
+    replicate; phases with fewer than min_frames frames left out"""
     X = XO if frame == "next" else XI
     lags = nulls.session_lags(bounds, n_shift, seed)
     mean_in = XI[:, valid].mean(1)
@@ -80,13 +66,8 @@ def circular_shift_test(B, kind, c, XI, XO, valid, bounds, thr, frame="next", n_
 
 
 def plane(B, kind, ph, c, XO, valid, thr, n_show=2200, seed=0, min_frames=1000):
-    """Display data for one operator in its leading plane.  The plane is spanned by the two leading
-    eigen-directions of a square block ('eig1' / 'eig2') or the two leading left singular vectors of a row ('row'); its first axis is
-    signed along the positive phase and the second is orthogonalised.  Returns the active frames' pose (produced frame) minus the
-    mean input pose projected on the plane (at most n_show of them, drawn at random; display only) with their c; the projected
-    d_pred and leading direction(s) as signed by phases() ('vectors'); for each phase with at least min_frames frames, n, |cos|,
-    the angle (deg), the in-plane share and norm of d_emp and its projected unit vector; and r(|c|, |projection on d_pred|) over
-    the active frames.  ph: the output of phases() for the same operator."""
+    """Display data of one operator in its leading plane (axis 1 signed along d_emp+, axis 2 orthogonalised): at most n_show
+    random points (t + 1 minus the mean input pose) with c, d_pred, vectors, per-phase values; ph: phases() of this operator"""
     if kind == "row":
         U = np.linalg.svd(B)[0]
         v1, v2 = U[:, 0], U[:, 1]
@@ -113,14 +94,14 @@ def plane(B, kind, ph, c, XO, valid, thr, n_show=2200, seed=0, min_frames=1000):
 
 
 def testable(ph, n_valid):
-    """the phases that are tested: at least MIN_FRAMES transitions and at most MAX_FRAC of the valid ones (a phase on
-    almost every frame has the mean pose as its mean)"""
+    """the tested phases: >= MIN_FRAMES transitions and <= MAX_FRAC of the valid ones (a phase on almost every frame has the mean
+    pose as its mean)"""
     return [t for t in ("+", "-") if ph[t]["n"] >= MIN_FRAMES and ph[t]["n"] / n_valid <= MAX_FRAC]
 
 
 def spectrum(B, kind, ph, c=None, X_in=None, valid=None, thr=0.0):
-    """the spectrum of the block the prediction uses: every eigenvalue as [re, im] by |lambda| for a square block; for a row its singular values,
-    the share sigma_1^2 / sum sigma^2 and, with its input frames X_in, the share of its output on the active frames along u_1"""
+    """square block: every eigenvalue as [re, im] by |lambda|; row: singular values, sigma_1^2 / sum sigma^2 and, given X_in,
+    output_share"""
     if kind != "row":
         return dict(eigenvalues=[[float(z.real), float(z.imag)] for z in ph["values"]])
     sv = np.linalg.svd(B, compute_uv=False)

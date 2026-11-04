@@ -1,17 +1,5 @@
-"""The negative bends of f_2 and f_6 (their action prediction, out/analyses/action_prediction.json) and the positive social phases
-f_9+ and f_15+ on the near frames by the intruder's relative heading (out/analyses/social.json).  One file per panel, in
-out/figures/bends_and_headings/:
-
-  negative_bends.pdf        f_2- and f_6- on their mean pose (resident blue, mean pose of all frames grey dashed), the measured
-                            deviation (red) and the predicted direction (green) at the same length, arrows x1.25, one scale; |cos|
-  f9_plus_by_heading.pdf    f_9+ on the near frames in the four relative-heading groups: the resident's (blue) and the intruder's
-                            (orange) mean shapes in the resident's frame, the intruder's centre on each frame (light orange); each
-                            group's share of the phase, the bearing R and the group's mount enrichment
-  f15_plus_by_heading.pdf   the same for f_15+, with the attack enrichment; the two heading panels share one pixel scale
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""The negative bends f_2- and f_6- (Fig 4e) and f_9+, f_15+ by the intruder's relative heading (Supp. Fig. S6), from
+out/analyses/action_prediction.json and social.json; one pdf per panel in out/figures/bends_and_headings/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,8 +10,7 @@ from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, st
 
 
 def view(A, S):
-    """the two analyses as the panels draw them: the negative bends' action prediction and the positive social phases by
-    heading (social), each group with its display dots and its enrichment in the phase's label"""
+    """the negative bends' action prediction and the positive social phases by heading, each group with its dots and enrichment"""
     AP, R, dots = A["results"]["operators"], S["results"], S["display"]["dots"]
     bends = {f"f_{m}": dict(AP[f"f_{m}"]["phases"]["-"], op=m, sign=-1) for m in (2, 6)}
     headings = {}
@@ -35,10 +22,8 @@ def view(A, S):
     return dict(bends=bends, headings=headings, self_px=A["display"]["self_px"], xbar=A["display"]["xbar"])
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def bend_cells(st):
-    """the two negative bends (f_2-, f_6-) in page px and one box for both cells (one scale); returns the cells, the mean pose in
-    page px and the box, for panels.draw_prediction"""
+    """the cells f_2- and f_6-, the mean pose in page px and one box for both (one scale), for panels.draw_prediction"""
     cells = [st["bends"]["f_2"], st["bends"]["f_6"]]
     mean_xy = pn.prediction_cells(cells, np.asarray(st["self_px"]), st["xbar"])
     return cells, mean_xy, pn.prediction_box(cells, mean_xy)
@@ -52,8 +37,7 @@ def heading_limits(st, pad=25.0):
 
 
 def draw_heading_group(ax, g, lim):
-    """one relative-heading group in the resident's frame: the intruder's centre on each frame (light orange dots), the intruder's
-    mean shape (orange) and the resident's (blue), in the box lim (heading_limits)"""
+    """one heading group in the resident's frame: the intruder's centre on each frame and both mean shapes, in the box lim"""
     pn.two_animal_cell(ax, sk.to_page(np.asarray(g["resident"])), [(sk.to_page(np.asarray(g["intruder"])), sk.INTRUDER, False)],
                        lim, dots=sk.points_to_page(np.asarray(g["dots"])))
 
@@ -65,7 +49,6 @@ def heading_key():
             Line2D([], [], color=sk.INTRUDER_DOT, ls="", marker="o", ms=3, label="intruder centre on each frame")]
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def main():
     st = view(paths.read_result("action_prediction"), paths.read_result("social"))
     out = paths.out_dir("figures", "bends_and_headings")

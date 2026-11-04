@@ -1,20 +1,5 @@
-"""The output rows of the geometry operators f_4, f_11 and f_10 (the operators in style.OPERATOR_COLOUR), from
-out/analyses/geometry.json (analyses/geometry.py).  One file per panel, in out/figures/geometry_rows/:
-
-  v_s_on_mean_pose.pdf             v_{k,s} of each operator as a skeleton (drawn at the length of the mean pose) over the mean pose (grey,
-                                   dashed), with the angle between the two
-  distance_weights.pdf             -u_4 and v_{k,d} of the three operators (unit length) on the eleven distances, in the fixed display
-                                   order, against the uniform weights 1/sqrt(11) (dashed); in the key, the angle of each to uniform
-  level_form.pdf                   the level form on the active frames: 2-D histogram of y_t = u_k . x_{t+1} against
-                                   w_t = c_k sigma_k v_k . x_t with the least-squares line; the pooled r and the p of its circular-shift
-                                   null, and the median r over sessions
-  labels_and_separation_by_c4.pdf  the shares of 'other' and of the social labels in bins of |c_4| (c_4 = 0, then equal-count bins of
-                                   |c_4| > 0), with the median separation of each bin (right axis); the share of social frames with
-                                   c_4 = 0 and of 'other' among the frames with c_4 != 0
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""The output rows of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S5), from out/analyses/geometry.json; one pdf per
+panel in out/figures/geometry_rows/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +14,6 @@ COL = style.OPERATOR_COLOUR
 GATE = {"other": "#6b6b6b", "social": "#1f4e79", "separation": COL[4]}
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def v_s_poses(G):
     """[(m, angle of v_{m,s} to the mean pose, mean pose, v_{m,s}), ...] in px; v_{m,s} scaled to the length of the mean pose"""
     D, rows = G["display"], G["results"]["rows"]
@@ -53,8 +37,7 @@ def draw_v_s(ax, xbar, vs, colour):
 
 
 def distance_profiles(G):
-    """the lines of draw_distance_lines: -u_4 (dashed), then v_{k,d} of each operator at unit length; [(weights, colour, label, dashed)],
-    each label with its angle to the uniform vector"""
+    """[(weights, colour, label, dashed)]: -u_4 (dashed), then each v_{k,d} at unit length, labelled with its angle to uniform"""
     rows = G["results"]["rows"]
     e4 = rows["f_4"]
     profiles = [(-np.asarray(e4["u"]), COL[4], lb.angle_to(r"$-\mathbfit{u}_4$", e4["angle_u_uniform"]), True)]
@@ -66,8 +49,7 @@ def distance_profiles(G):
 
 
 def draw_distance_lines(ax, profiles, order, uniform=True):
-    """weights of unit vectors on the eleven distances, one line each (labelled), in the display order `order` (dyadic.DIST_ORDER),
-    against the uniform vector 1 / sqrt(11) (black dashed).  profiles: [(weights, colour, label, dashed), ...]"""
+    """one line per profile (distance_profiles) on the eleven distances in the display order, against the uniform 1 / sqrt(11)"""
     x = np.arange(11)
     for w, colour, label, dashed in profiles:
         ax.plot(x, np.asarray(w)[list(order)], color=colour, lw=1.0, ls=(0, (3, 1.5)) if dashed else "-", marker="o", ms=2.2,
@@ -77,8 +59,7 @@ def draw_distance_lines(ax, profiles, order, uniform=True):
 
 
 def draw_level_form(ax, lf, line_colour=pn.BLACK):
-    """a 2-D histogram of the active frames (grey, log counts; empty cells blank) with its least-squares line, on the histogram's
-    range; lf: display.level_form[f_k].  Returns the mesh, for a colour bar."""
+    """2-D histogram of the active frames (log counts, empty cells blank) with its least-squares line; returns the mesh"""
     H, xedges, yedges, line = np.asarray(lf["hist"], float), lf["xedges"], lf["yedges"], lf["line"]
     mesh = ax.pcolormesh(xedges, yedges, np.where(H > 0, H, np.nan), cmap="Greys", norm=LogNorm(vmin=1, vmax=H.max()), rasterized=True)
     if line is not None:
@@ -115,7 +96,6 @@ def strength_tick_labels(edges):
     return ["0"] + [f"{edges[i]:.2f}–{edges[i + 1]:.2f}" for i in range(len(edges) - 1)]
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def main():
     G = paths.read_result("geometry")
     D, R, T = G["display"], G["results"], G["tests"]

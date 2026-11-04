@@ -1,16 +1,5 @@
-"""What the figures write, and how, in one place, so that a quantity reads the same in every figure.
-
-Rules
-  1. Every number carries its symbol, or words that say what it is: '|cos| = 0.97', 'd_emp+: 98% in plane', never a bare '0.97'
-     or '14°, 98%'.  A column header counts as the label of the numbers below it.
-  2. Notation as in the manuscript: operators bold italic (f_m, the manuscript's \\bm{f}_m), a phase as a superscript sign (f_m^+,
-     f_m^-), vectors bold italic (d_pred, d_emp^+, u_1, v_1); a minus is a true minus sign.
-  3. Formats: |cos|, r, lambda and sigma with two decimals; z with one; angles in whole degrees; fold enrichment with one decimal
-     and 'x'; a share as a whole percent
-     followed by what it is a share of; p as p_label (three decimals, '<' at the resolution floor of the test).
-  4. The words for a quantity are fixed here ('in plane', 'of output on u_1', 'not tested'); figure scripts do not write their own.
-  5. Text is black; colour is for data (panels.py).
-"""
+"""Every word and number format the figures write, in one place, so that a quantity reads the same in every figure; every
+number carries its symbol, with the manuscript's notation."""
 
 from __future__ import annotations
 
@@ -23,9 +12,7 @@ def _sign(s) -> str:
     return "+" if s in ("+", 1, 1.0) or (not isinstance(s, str) and s > 0) else "-"
 
 
-# ---- symbols -------------------------------------------------------------------------------------------------------------------
 def op(m) -> str:
-    """operator f_m"""
     return f"$\\mathbfit{{f}}_{{{m}}}$"
 
 
@@ -68,7 +55,6 @@ def delta(deg) -> str:
 
 
 def coef(m) -> str:
-    """the coefficient c_m"""
     return f"$c_{{{m}}}$"
 
 
@@ -88,7 +74,6 @@ KEY_MEASURED = f"measured deviation {D_EMP}"
 KEY_MEAN_POSE = "mean pose of all frames"
 
 
-# ---- numbers -------------------------------------------------------------------------------------------------------------------
 def p_text(p, floor=None) -> str:
     """p as printed: three decimals, '<' at the resolution floor of the test (1/1001 -> '<.001'), mantissa x 10^k below 0.001"""
     if floor is not None and p <= floor * (1 + 1e-9):

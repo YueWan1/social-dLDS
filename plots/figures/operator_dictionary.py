@@ -1,11 +1,5 @@
-"""The 15 dyadic operators of the published dictionary F_30 (out/analyses/operators.json, analyses/operators.py: results "operators",
-display "matrices").  A release figure, not in the paper.  One file, in out/figures/operator_dictionary/:
-
-  operators.pdf   one 27 x 27 matrix per operator (rows: the target block at t + 1; columns: the source block at t; SELF, DIST, DIRC
-                  separated by thin lines; DIRC, two columns, is the narrow strip at the right) on one symmetric colour scale, the
-                  99.5th percentile of |entry| over all 15 operators; above each, the operator, its family (f_7 and f_8 are read with
-                  their partners f_4 and f_15) and the share of present transitions on which it is active
-"""
+"""The 15 dyadic operators of F_30 on one colour scale, from out/analyses/operators.json; a release figure, not in the paper (one
+pdf in out/figures/operator_dictionary/)."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -25,19 +19,16 @@ def family(e):
     return f"{lb.op({7: 4, 8: 15}[m])} partner" if m in (7, 8) else e["family"]
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def colour_limit(st):
     """the one colour scale of every matrix: the 99.5th percentile of |entry| over all operators (larger entries saturate)"""
     return float(np.percentile(np.abs(np.concatenate([np.ravel(e["matrix"]) for e in st.values()])), 99.5))
 
 
 def draw_operator(ax, e, vmax, row_labels=False):
-    """one operator's matrix on -vmax..vmax (RdBu_r) with its block edges; SELF / DIST / DIRC named when row_labels; returns the
-    image, for a colour bar"""
+    """one operator's matrix on -vmax..vmax with its block edges (SELF / DIST / DIRC named when row_labels); returns the image"""
     return pn.operator_matrix(ax, e["matrix"], vmax=vmax, row_labels=row_labels)
 
 
-# ---- the release panel ---------------------------------------------------------------------------------------------------------
 def main():
     st = view(paths.read_result("operators"))
     vmax = colour_limit(st)

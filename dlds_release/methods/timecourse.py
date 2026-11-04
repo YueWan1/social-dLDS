@@ -1,19 +1,5 @@
-"""Coefficients in time around labelled bouts, c_9 pulses and c_15 events.
-
-Every series here is one session's, indexed by transition (dyadic.transitions(): transition i maps x_i to x_{i+1} and carries the label
-of frame i + 1); times are in transitions at FPS.
-
-Bouts: maximal runs of one label lasting at least MIN_BOUT transitions whose window of MARGIN transitions before the onset and after
-the offset lies in the session and holds only present transitions.  The onset is the bout's first transition, the offset the first
-transition after it; an aligned window holds the HALF transitions before and after one of them.
-Gate (f_4 silent, c_4 = 0) around a bout: it closes at the transition after the last c_4 != 0 in the LOOKBACK before the onset (or was
-closed throughout), and reopens at the first c_4 != 0 at or after the offset within LOOKBACK.
-c_9 pulses: peaks of c_9 with prominence >= PROMINENCE, at least PEAK_DISTANCE apart and c_9 > 0; between two consecutive peaks the
-trough is the transition of minimum c_9 (the middle of the run when the minimum is held, f_9 silent); a pulse runs from one trough to the
-next around one peak and is kept when it lasts PULSE_S, its peak reaches MIN_PEAK, and every transition is in the given frame set.
-c_15 events: maximal runs of c_15 > 0 whose transitions all lie in the given frame set, aligned on the transition of the run's largest
-c_15, kept when that peak reaches MIN_PEAK and the EVENT_HALF transitions on either side are present.
-"""
+"""Coefficients in time around labelled bouts, c_9 pulses and c_15 events.  Series are one session's, indexed by transition
+(transition i maps x_i to x_{i+1} and carries the label of frame i + 1)."""
 
 from __future__ import annotations
 
@@ -41,7 +27,7 @@ def runs(mask):
 
 
 def bouts(labels, present, behaviour, margin=MARGIN, min_len=MIN_BOUT):
-    """bouts (onset, offset) of one behaviour in one session with a clean +/- margin window"""
+    """(onset, offset) of the runs of one behaviour of >= min_len with a present +/- margin window; offset is end-exclusive"""
     n = labels.size
     return [(a, e) for a, e in runs(labels == behaviour)
             if e - a >= min_len and a - margin >= 0 and e + margin <= n and present[a - margin:e + margin].all()]
@@ -69,9 +55,8 @@ def majority_side(bearing, a, e):
 
 
 def gate(c4, a, e, look=LOOKBACK):
-    """the gate around one bout: closing time relative to onset (s; None when closed over the whole look-back), reopening time
-    relative to offset (s; None when still closed after it), the share of bout transitions with c_4 = 0, whether it stayed closed
-    on every one, and its reopenings per second of bout"""
+    """the gate (c_4 = 0) around one bout: closing after the last c_4 != 0 in the look-back (s from onset; None: closed
+    throughout), reopening (s from offset; None: not within look), closed share, closed on every transition, reopenings per s"""
     lo = max(0, a - look)
     opened = np.flatnonzero(c4[lo:a] != 0)
     close = (lo + opened[-1] + 1 - a) / FPS if opened.size else None
@@ -92,6 +77,7 @@ def first_on_after_close(c, c4, a, e, look=LOOKBACK):
 
 
 def _trough(c, a, b):
+    """the transition of minimum c between peaks a and b (the middle of the longest run when the minimum is held, f_9 silent)"""
     seg = c[a + 1:b]
     idx = np.flatnonzero(seg == seg.min())
     run = max(np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1), key=len)
@@ -99,7 +85,7 @@ def _trough(c, a, b):
 
 
 def pulses(c, keep, min_peak=MIN_PEAK):
-    """c_9 pulses of one session: (start trough, peak, end trough), every transition from start to end trough in ``keep``"""
+    """c_9 pulses (start trough, peak, end trough): c > 0 peaks of prominence >= PROMINENCE, lasting PULSE_S (s), all in keep"""
     pk, _ = find_peaks(c, prominence=PROMINENCE, distance=PEAK_DISTANCE)
     pk = pk[c[pk] > 0]
     tr = [_trough(c, a, b) for a, b in zip(pk[:-1], pk[1:])]
@@ -117,8 +103,7 @@ def landmark_phase(a, p, b):
 
 
 def events(c, inside, present, min_peak=MIN_PEAK, half=EVENT_HALF):
-    """c_15 events of one session: (run start, run end, peak); every transition of the run in ``inside``, +/- half around the peak
-    present"""
+    """c_15 events (run start, run end, peak): runs of c > 0 within inside, peak >= min_peak, +/- half around the peak present"""
     out = []
     for a, b in runs(c > 0):
         if not inside[a:b].all():

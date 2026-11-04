@@ -1,27 +1,5 @@
-"""The social operators f_9 and f_15, from out/analyses/action_prediction.json (the resident's action, the SELF row) and
-out/analyses/social.json (the intruder's bearing, the near frames (c_4 = 0) by relative heading, attack against the distance).  One
-file per panel, in out/figures/social_operators/; per operator k (9, 15):
-
-  f<k>_action_and_bearing.pdf    the two phases f_k+ and f_k-: the phase's mean pose (blue) over the mean pose of all frames (grey,
-                                 dashed), the measured deviation d_emp (red) and the predicted direction d_pred at the same length (green),
-                                 arrows x skeleton.ARROW_GAIN; the intruder bearing the DIRC row predicts, +-u'_k (grey arrow), and the
-                                 measured mean bearing (star); |cos(d_pred, d_emp)|, the bearing error Delta and the share of frames with
-                                 the intruder on the predicted side
-  f<k>_plus_near_frames.pdf      f_k+ on the near frames, in its tested heading group (f_9+: same heading, tested for mount; f_15+: the
-                                 group most enriched in attack): the resident's mean shape with its deviation from the mean shape of all
-                                 frames (red arrows), the intruder's mean shape and its centre on each frame (dots); the group's share
-                                 of the phase's near frames, the enrichment with its circular-shift null and p
-  f<k>_minus_near_frames.pdf     f_k- on the near frames: the resident's mean shape and the intruder's mean shape in each of the four
-                                 heading groups (dashed), with each group's share of the phase's near frames
-
-and attack_against_distance.pdf: P(attack) against the centroid distance over all present transitions and on the frames of f_15+,
-f_9+, f_6+, f_3+ and f_2+ (bands, +-1 s.e. for all frames and f_15+; bins with fewer than MIN_BIN frames left out), with the range of
-P(attack | f_15+) / P(attack) at 50-200 px and the share of attack frames below 200 px.
-
-The cells of one kind share one scale across the two operators.  The draw_* functions draw the data of a panel on an axes and are
-shared with the print layout of the paper's figure (kept by the authors, not in the release); everything else here is the plain
-layout of this release.
-"""
+"""The social operators f_9 and f_15 (Fig 6), from out/analyses/action_prediction.json and social.json; one pdf per panel in
+out/figures/social_operators/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,7 +8,7 @@ from matplotlib.lines import Line2D
 from dlds_release.data import dyadic as dy, paths
 from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
 
-# the attack-distance plot, the colours of the published panel (make_fig6_f15_attack_vs_distance.py)
+# the colours of the published attack-distance panel
 PHASE_COLOUR = {15: "#d62728", 9: "#2ca02c", 6: "#1f77b4", 3: "#9467bd", 2: "#8c564b"}
 ALL_FRAMES = "#444444"
 GROUP_COLOURS = ["#e67e22", "#8e44ad", "#8c564b", "#d6589f"]  # heading groups: same heading, faces left, opposite, faces right
@@ -44,10 +22,8 @@ MIN_BIN = 50  # attack against distance: a bin is drawn with at least this many 
 page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
-# ---- what the cells share -------------------------------------------------------------------------------------------------------
 def view(A, S):
-    """the two analyses as the cells draw them: the SELF-row prediction of each phase (action_prediction) with its DIRC bearing
-    (social), and the near frames by heading with their display dots and the tested group"""
+    """each phase's SELF-row prediction and DIRC bearing, and the near frames by heading with their dots and tested group"""
     AP, R, dots = A["results"]["operators"], S["results"], S["display"]["dots"]
     predictions = {k: dict(AP[k[:-1]]["phases"][k[-1]], **R["bearing"][k], op=int(k[2:-1]), sign=1 if k[-1] == "+" else -1)
                    for k in ("f_9+", "f_9-", "f_15+", "f_15-")}
@@ -81,7 +57,6 @@ def scales(s):
     return dict(predictions=cells, mean_xy=mean_xy, r_star=r_star, half=r_star + 30.0, lim=lim, lim_f=lim_f)
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def unit(deg):
     """a bearing (degrees, 0 = ahead, positive to the resident's left) as a unit vector on the page"""
     a = np.radians(deg)
@@ -89,8 +64,7 @@ def unit(deg):
 
 
 def draw_prediction_cell(ax, c, L):
-    """one phase: the SELF-row prediction (panels.draw_prediction), the predicted intruder bearing (grey dashed arrow) and the
-    measured one (star) on a circle just outside the skeletons; returns where the label of the predicted bearing goes"""
+    """a phase's SELF-row prediction, the predicted (arrow) and measured (star) intruder bearing; returns the label position"""
     r_star, half = L["r_star"], L["half"]
     pn.draw_prediction(ax, c, L["mean_xy"], (half, -half, half))
     v = unit(c["dirc_pred_deg"])
@@ -100,8 +74,7 @@ def draw_prediction_cell(ax, c, L):
 
 
 def draw_positive_cell(ax, e, L):
-    """the drawn heading group of a positive phase on the near frames (panels.two_animal_cell: the intruder's centre on each frame,
-    its mean shape, the resident's mean shape and its deviation); returns the group"""
+    """the drawn heading group of a positive phase on the near frames, with the resident's deviation; returns the group"""
     g = e["groups"][e["drawn"]]
     pn.two_animal_cell(ax, page(g["resident"]), [(page(g["intruder"]), sk.INTRUDER, False)], L["lim"], dots=page(g["dots"]),
                        deviation=page(g["deviation"]))
@@ -109,15 +82,13 @@ def draw_positive_cell(ax, e, L):
 
 
 def draw_negative_cell(ax, e, key, L):
-    """a negative phase on the near frames: the resident's mean shape and the intruder's mean shape in each heading group (dashed,
-    GROUP_COLOURS)"""
+    """a negative phase on the near frames: the resident's mean shape and the intruder's in each heading group (dashed)"""
     intr = [(page(g["intruder"]), GROUP_COLOURS[i], True) for i, g in enumerate(e["groups"])]
     pn.two_animal_cell(ax, page(e["resident_phase"]), intr, L["lim_f"][key])
 
 
 def share_positions(e, lf):
-    """where each group's share is written: beside its intruder's nose, at the candidate farthest from every skeleton and every
-    label placed so far (data units of the negative cell, frame lf)"""
+    """where each group's share goes: beside its intruder's nose, as far as possible from every skeleton and earlier label"""
     res = page(e["resident_phase"])
     shapes = [page(g["intruder"]) for g in e["groups"]]
     placed = []
@@ -139,8 +110,7 @@ def attack_curve(cur):
 
 
 def draw_attack_distance(ax, ad):
-    """P(attack) per distance bin on the frames of f_9+, f_6+, f_3+, f_2+ (thin), then over all frames (grey) and on f_15+ (red),
-    each of these two with a +-1 s.e. band"""
+    """P(attack) per distance bin on f_9+, f_6+, f_3+, f_2+ (thin), then on all frames and f_15+ with +-1 s.e. bands"""
     ed = np.asarray(ad["edges"])
     xc = (ed[:-1] + ed[1:]) / 2
     for m in ("9", "6", "3", "2"):
@@ -156,7 +126,6 @@ def attack_handles():
     return [Line2D([], [], color=ALL_FRAMES, lw=0.9)] + [Line2D([], [], color=PHASE_COLOUR[m], lw=1.0) for m in (15, 9, 6, 3, 2)]
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def cell_axes(ax):
     """a cell keeps the frame its draw function sets: the box, not the data limits, takes the equal aspect"""
     ax.set_aspect("equal", adjustable="box")

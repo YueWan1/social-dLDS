@@ -1,20 +1,5 @@
-"""Methods, Re-fitted dictionaries: the functions of the paper looked for in any dictionary, each on its own.
-
-On the frames of the main analyses (dyadic.transitions(): present transitions, an operator on when its coefficient is exactly
-non-zero, poses and labels on the produced frame, separation on the input frame; near = the dictionary's own distance gate exactly
-zero):
-  forward hold     an operator on >= 50% of frames whose leading SELF<-SELF eigenvalue, signed by its more used phase, is real and >= 0.9
-  bend substrate   a left-bend and a right-bend phase, each on >= 5% of frames: the phase's mean nose lateral offset from the mean
-                   input pose (px; + = left) at least half of F_30's largest left / right offset
-  distance gate    an operator with P(on | separation < 150 px) <= 0.05 and P(on | separation > 400 px) >= 0.8 (the sharpest switch
-                   is the dictionary's gate; when none passes, its sharpest distance switch defines the near frames)
-  bearing compass  two operators >= 45 deg apart whose DIRC<-DIST block holds > 8% of |F|^2, reads the distances uniformly (> 0.9)
-                   and that are on > 1% of frames; each axis points to the more used phase (a line when neither phase holds 60%)
-  attack / mount   a phase on >= 500 near frames whose label is enriched >= 2-fold at the floor p (1 / 1,001) against 1,000
-  -specific        per-session circular shifts of the phase indicator (nulls.circular_shift_enrichment, reference = near frames), no other
-                   label enriched at p < OTHER_P = 0.01, and the label still p <= 0.01 with the session that gives the phase most of
-                   its near label frames left out; each phase that passes the first two conditions keeps its test (nulls.report)
-"""
+"""The functions of the paper looked for in any dictionary, each on its own, on the frames of dyadic.transitions(); an
+operator is on when its coefficient is exactly non-zero."""
 
 from __future__ import annotations
 
@@ -25,6 +10,7 @@ from ..data import dyadic as dy
 from . import nulls
 from .angles import line_distance_deg, wrap_deg
 
+# P_FLOOR: the smallest p of 1,000 circular shifts
 P_FLOOR, MIN_NEAR, MIN_FOLD, OTHER_P = 1 / 1001, 500, 2.0, 0.01
 
 
@@ -40,8 +26,8 @@ def forward_hold(F, Cp, on, act):
 
 
 def distance_gate(on, sep):
-    """operators off when the animals are close (P(on | separation < 150 px) <= 0.05) and on when they are far (P(on | > 400 px)
-    >= 0.8); the result and the slot of the dictionary's gate (the sharpest switch, passing or not)"""
+    """(result, slot of the gate): operators with P(on | separation < 150 px) <= 0.05 and P(on | > 400 px) >= 0.8; the
+    dictionary's gate is the sharpest switch, passing or not"""
     near_, far_ = sep < 150, sep > 400
     diff = {k: on[k][far_].mean() - on[k][near_].mean() for k in range(15)}
     gates = [k for k in range(15) if on[k][near_].mean() <= 0.05 and on[k][far_].mean() >= 0.8]
@@ -50,8 +36,8 @@ def distance_gate(on, sep):
 
 
 def bend_substrate(Cp, tr, lat_thr):
-    """a left-bend and a right-bend phase: the nose's lateral offset (px) of every phase on >= 5% of frames against the thresholds,
-    half of F_30's largest left / right offset (lat_thr None: F_30 itself, which sets them); the result and the thresholds"""
+    """(result, thresholds): phases on >= 5% of frames whose nose lateral offset from the mean input pose (px, + = left) reaches
+    half of F_30's largest left / right offset; lat_thr None: F_30 itself, which sets them"""
     K = dy.self_px()
     xbar = tr.XI[:, tr.present].mean(1)
     XO = tr.XO[:, tr.present]
@@ -70,8 +56,8 @@ def bend_substrate(Cp, tr, lat_thr):
 
 
 def bearing_compass(F, Cp, on, act):
-    """two operators >= 45 deg apart whose DIRC<-DIST block holds > 8% of |F|^2, reads the distances uniformly (> 0.9) and that are
-    on > 1% of frames; each axis points to the more used phase (a line when neither phase holds 60%)"""
+    """two operators >= 45 deg apart whose DIRC<-DIST block holds > 8% of |F|^2, reads the distances uniformly (> 0.9) and that
+    are on > 1% of frames; each axis points to the more used phase (a line when neither phase holds 60%)"""
     axes = []
     for k in range(15):
         share = float(np.sum(F[k][dy.DIRC, dy.DIST] ** 2) / np.sum(F[k] ** 2))
@@ -87,8 +73,8 @@ def bearing_compass(F, Cp, on, act):
 
 
 def specific_phases(C, tr, near, ig):
-    """attack- and mount-specific phases on the near frames (criteria in the header), each candidate with its test, and the largest
-    near investigation enrichment of any phase"""
+    """Attack- / mount-specific phases on the near frames (>= MIN_NEAR, >= MIN_FOLD at P_FLOOR, other labels p >= OTHER_P,
+    p <= 0.01 without the top session), each candidate with its test, and the largest near investigation enrichment"""
     spec, invest = {dy.ATTACK: [], dy.MOUNT: []}, []
     for k in range(15):
         if k == ig:
@@ -117,9 +103,8 @@ def specific_phases(C, tr, near, ig):
 
 
 def functions(F, C, tr, lat_thr=None):
-    """The five functions looked for in one dictionary (F, its coefficients C pooled as dyadic.transitions() tr); returns (results
-    per function, the bend thresholds in px, the slot of the dictionary's own distance gate, its near mask).  lat_thr: the bend
-    thresholds, calibrated on F_30 (None) and passed on to the re-fits."""
+    """(results per function, bend thresholds (px), slot of the dictionary's gate, its near mask) for F with C pooled as tr;
+    lat_thr: the bend thresholds, calibrated on F_30 (None) and passed on to the re-fits"""
     Cp = C[:, tr.present]
     on = Cp != 0
     act = on.mean(1)

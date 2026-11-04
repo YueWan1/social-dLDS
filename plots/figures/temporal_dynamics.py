@@ -1,29 +1,5 @@
-"""The operators in time: the bouts, the c_9 pulses and the f_15+ events of out/analyses/timecourse.json (analyses/timecourse.py) and
-the decoding ladders of out/analyses/decoding.json (analyses/decoding.py).  One file per panel, in out/figures/temporal_dynamics/:
-
-  gate_around_mount.pdf       c_9 and |c_4| (right axis) around the onset and the offset of the mount bouts, mean and s.e.m.; n bouts
-  mount_bout_example.pdf      one mount bout: c_9 and the pose along u_9 (right axis), with their r
-  c9_pulses.pdf               the c_9 pulses on the near frames, trough to trough with the peak in the middle: the pose along u_9 (red);
-                              the neck (orange) and the tail base (purple) along the body axis from the pulse start; n pulses
-  gate_around_attack.pdf      as gate_around_mount.pdf, for c_15 around the attack bouts
-  chase_flee_around_f15.pdf   the f_15+ events in attack bouts, aligned at the c_15 peak (dashed): the resident's chase speed (blue)
-                              and the intruder's flee speed (orange) along the line joining the centroids; dotted, and written,
-                              the time at which the two speeds cross (the closest approach); n events
-  investigation_by_side.pdf   the investigation bouts by the intruder's side: c_2, c_6 and |c_4| (right axis) around onset and
-                              offset, dashed the means of c_2 and c_6 over the present transitions; below, when
-                              timecourse_syllables.json is present, the share of the bouts' frames per syllable in 0.1 s bins, stacked by the
-                              syllable's mean angular velocity (green right turn, purple left turn, grey outside the 28 syllables)
-  decoding_ladders.pdf        the greedy-minimum decoding ladders of attack, mount and investigation (operators added one at a time,
-                              weakest first, each named beside its point; all eight orange) and, when keypoint-MoSeq's
-                              decoding_syllables.json is present, the syllable references (enriched, all 28; grey); error bars,
-                              bootstrap s.d. over sessions; the AUC of all eight operators and of the syllables written on the plot
-
-The syllable parts read out/statistics/kpms/timecourse_syllables.json and decoding_syllables.json (kpms/analyses, 'bash reproduce.sh
-kpms') and are left out when those files are missing.  The video frames of the figure are drawn by video_frames.py.
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""The operators in time (Fig 7a-c, e, f), from out/analyses/timecourse.json and decoding.json; one pdf per panel in
+out/figures/temporal_dynamics/.  The syllable parts need `bash reproduce.sh kpms` and are left out without it."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -44,7 +20,6 @@ MEAN = dict(color="#9298a0", lw=0.5, ls=(0, (3, 1.5)), zorder=1)  # a coefficien
 EVENTS = (("on", "onset"), ("off", "offset"))
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def band(ax, x, c, colour, lw=1.1, alpha=0.22):
     """a mean (line) and its s.e.m. (band)"""
     m, s = np.asarray(c["mean"]), np.asarray(c["sem"])
@@ -98,7 +73,7 @@ def draw_pulse_shifts(bx, q):
 
 
 def draw_chase_flee(ax, ev):
-    """the chase and flee speeds around the f_15+ events; dashed, the c_15 peak; dotted, where the speeds cross.  Returns the lags (s)"""
+    """the chase and flee speeds around the f_15+ events; dashed, the c_15 peak; dotted, where they cross; returns the lags (s)"""
     lag = np.asarray(ev["lag"])
     for k in ("chase", "flee"):
         band(ax, lag, ev[k], COL[k], alpha=0.25)
@@ -124,7 +99,7 @@ def syllable_colours(sy):
     omega = np.array([sy["omega"][str(s)] for s in stack])
     vmax = float(np.abs(omega).max())
     left_side = sy["sides"]["left"]["omega_weighted"] > sy["sides"]["right"]["omega_weighted"]
-    cmap = plt.get_cmap("PRGn_r" if left_side else "PRGn")  # purple = turning to the left
+    cmap = plt.get_cmap("PRGn_r" if left_side else "PRGn")  # purple = turns toward the intruder's more frequent side
     norm = Normalize(-vmax, vmax)
     order = [i for i in range(len(stack)) if omega[i] < 0] + [len(stack)] + [i for i in range(len(stack)) if omega[i] >= 0]
     colours = [cmap(norm(omega[i])) if i < len(stack) else COL["other"] for i in order]
@@ -143,10 +118,8 @@ def draw_syllable_bars(bx, bars, colours, fps, half_e):
 
 
 def ladder_labels(ax, x, y, sd, ops, steep=0.05, size=style.MIN_PT):
-    """the operator added at each rung beside its point ('f_10', '+f_15', ...).  On a steep climb the label goes where the line is not:
-    below-right or above-left when the line rises on both sides (opposite to the right neighbour's label), above-left when it rises
-    only into the point, below when it rises only out of it; the last label sits right of its point; along the flat part labels
-    alternate, opposite to their right neighbour."""
+    """the operator added at each rung beside its point ('f_10', '+f_15', ...): on a steep climb where the line is not, the last
+    one to the right, along the flat part alternating above and below"""
     n = len(y)
     rise = np.diff(y)
     side = [None] * n
@@ -172,8 +145,8 @@ def ladder_labels(ax, x, y, sd, ops, steep=0.05, size=style.MIN_PT):
 
 
 def draw_ladder(ax, r, refs, label_size=style.MIN_PT):
-    """one behaviour's ladder: the AUC of each rung (all eight a diamond) with its bootstrap s.d., the operator added beside each
-    point, and the syllable references (enriched, all 28) to the right.  Returns the x of the rungs and of the references"""
+    """one behaviour's ladder (AUC and bootstrap s.d. of each rung, all eight a diamond) and the syllable references (enriched,
+    all 28) to the right; returns the x of the rungs and of the references"""
     rungs = r["rungs"]
     xr = np.arange(1, len(rungs) + 1)
     ya = np.array([g["auc"] for g in rungs])
@@ -210,7 +183,6 @@ def optional_statistics(name):
     return paths.read_statistics("kpms", name) if paths.statistics_path("kpms", name).exists() else None
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def align_zeros(ax, rx):
     """the same fraction of the height below zero on the left and the right axis, so both zeros sit on the zero line"""
     (a0, a1), (b0, b1) = ax.get_ylim(), rx.get_ylim()

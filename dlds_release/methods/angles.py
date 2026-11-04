@@ -1,8 +1,5 @@
-"""Vector and angle helpers used by the analyses and the figures: unit vectors, the acute angle between two lines, directions in an
-animal's frame (x forward, y left; + = toward the left), angles wrapped to (-180, 180], the line distance of two axes, angular
-velocity, rotations into a frame, page coordinates of a pose (the animal faces up, its left on the left), the mean resultant length
-of a set of angles.
-"""
+"""Vector and angle helpers.  An animal's frame has x forward and y to its left (+ angle = toward the left); on the page
+the animal faces up with its left on the left."""
 
 from __future__ import annotations
 
@@ -27,12 +24,12 @@ def angle_deg(v):
 
 
 def wrap(a):
-    """angle wrapped to (-pi, pi]"""
+    """angle wrapped to [-pi, pi)"""
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
 def wrap_deg(a):
-    """angle wrapped to (-180, 180] deg"""
+    """angle wrapped to [-180, 180) deg"""
     return (a + 180) % 360 - 180
 
 
@@ -42,8 +39,7 @@ def line_distance_deg(a, b):
 
 
 def angular_velocity(heading, fps=FPS):
-    """deg/s across each step of a heading series (rad; Methods, Eq. core_heading): wrap(h_{t+1} - h_t) x fps x 180 / pi; > 0 is a
-    turn toward +y, the animal's left"""
+    """deg/s across each step of a heading series in rad; > 0 is a turn toward +y, the animal's left"""
     return np.degrees(wrap(np.diff(heading))) * fps
 
 
@@ -64,8 +60,7 @@ def rotation(h):
 
 
 def to_page(v: np.ndarray) -> np.ndarray:
-    """a pose vector of k (forward, left) pairs (the 14 SELF numbers) -> (k, 2) page (x, y): x = -left, y = forward (the animal
-    faces up, its left on the left)."""
+    """k (forward, left) pairs (e.g. the 14 SELF numbers) -> (k, 2) page (x, y) = (-left, forward): the animal faces up"""
     v = np.asarray(v).reshape(-1, 2)
     return np.column_stack([-v[:, 1], v[:, 0]])
 

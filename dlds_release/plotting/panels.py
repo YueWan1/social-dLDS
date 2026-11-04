@@ -1,18 +1,5 @@
-"""Drawing primitives shared by the figure scripts.  Every word and number format comes from labels.py.  All text is black;
-colour is kept for data (operator matrices: RdBu_r; skeletons: see skeleton.py).  Building blocks:
-
-  operator_matrix                one operator (or a block of one) on a symmetric RdBu_r scale with thin block edges
-  prediction_cells / prediction_box    prediction cells in px (mean pose, measured deviation, SELF-row prediction) and one common box
-  draw_prediction                one prediction cell: mean pose dashed grey, the animal's pose, prediction (green), measurement (red);
-                                 the animal drawn as a skeleton.Body (the resident by default)
-  prediction_key                 the legend handles of a prediction cell
-  despine                        remove the top and right frame lines of a plot
-  two_animal_cell                the two animals in the resident's frame: dots, intruder shape(s), mean shape, resident, deviation
-  histogram / null_histogram     values on a fixed range with one marked value and a label; a null with the observed value
-  eigenvalues / singular_values  the spectrum of the block a prediction uses (eigenvalues in the complex plane / singular values as bars), the
-                                 values the reading uses in green
-  eigenplane_cloud               an operator's active frames in its leading plane with d_pred and the measured deviations
-"""
+"""Drawing primitives shared by the figure scripts; every word and number format comes from labels.py, text is black and colour
+is for data."""
 
 from __future__ import annotations
 
@@ -26,7 +13,6 @@ BLOCK_EDGES = {27: (13.5, 24.5), 25: (13.5,), 14: (), 11: (), 2: ()}  # SELF | D
 
 
 def despine(ax, sides=("top", "right")):
-    """remove these frame lines of a plot (by default the top and the right one)"""
     for side in sides:
         ax.spines[side].set_visible(False)
 
@@ -53,8 +39,8 @@ def operator_matrix(ax, M, vmax=None, row_labels=False, lw=0.3):
 
 
 def prediction_cells(cells, K, xbar):
-    """cells: dicts with normalised 'pose', 'd_emp', 'u_row' (14); adds page coordinates in px ('_pose', '_emp', '_pred'); the
-    prediction is drawn along K * u_row at the length of the measured deviation.  Returns the mean pose in page coordinates."""
+    """Add page px coordinates '_pose', '_emp', '_pred' to cells (normalised 'pose', 'd_emp', 'u_row', 14 each); the prediction
+    is drawn at the length of d_emp.  Returns the mean pose on the page"""
     for c in cells:
         emp = K * np.asarray(c["d_emp"])
         pred = K * np.asarray(c["u_row"])
@@ -95,9 +81,8 @@ def prediction_key():
 
 
 def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mean_shape=None):
-    """two animals in the resident's frame (page px): the other animal's centre on each frame as light dots,
-    the intruders' mean shapes [(shape, colour, dashed), ...], the mean shape over all frames (grey, dashed), the resident (blue) and its
-    deviation from the mean shape as red arrows (x skeleton.ARROW_GAIN).  lim = (xmin, xmax, ymin, ymax) shared by the cells of a figure"""
+    """The two animals in the resident's frame (page px): intruder centres as dots, intruders [(shape, colour, dashed)], mean
+    shape, resident and its deviation (red, x ARROW_GAIN); lim = (xmin, xmax, ymin, ymax), shared by a figure's cells"""
     ax.set_aspect("equal", adjustable="datalim")
     ax.set_xlim(lim[0], lim[1])
     ax.set_ylim(lim[2], lim[3])
@@ -115,8 +100,8 @@ def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mea
 
 def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(0, 0.5, 1), line_colour=sk.EMPIRICAL,
               colour="#c4c7cc"):
-    """grey histogram of values on a fixed range with one marked value (a vertical line) and `text` (built with labels.py) in black
-    at the top left; bars and line keep to the lower half so the text never sits on them; no y tick labels"""
+    """grey histogram on a fixed range with one marked value and `text` at the top left; bars and line keep to the lower half so
+    the text never sits on them"""
     counts, _, _ = ax.hist(values, bins=np.linspace(*xlim, n_bins + 1), color=colour, edgecolor="white", linewidth=0.3)
     top = 2.0 if text else 1.08
     ax.set_ylim(0, top * counts.max())
@@ -136,8 +121,7 @@ def null_histogram(ax, null, obs, text, **kw):
 
 
 def eigenvalues(ax, values, used, lim=1.15):
-    """eigenvalues of a square block in the complex plane with the unit circle (every |lambda| <= 1 since |f|_2 = 1); the ones the
-    prediction uses (the first `used`, by |lambda|) in green, the rest grey"""
+    """eigenvalues in the complex plane with the unit circle (|lambda| <= 1 since |f|_2 = 1); the first `used` in green"""
     values = np.asarray(values)
     t = np.linspace(0, 2 * np.pi, 200)
     ax.plot(np.cos(t), np.sin(t), color="#9a9a9a", lw=0.5, ls=(0, (3, 2)), zorder=0)
@@ -154,7 +138,7 @@ def eigenvalues(ax, values, used, lim=1.15):
 
 
 def singular_values(ax, s, used=1):
-    """singular values of a rectangular block as bars; the ones the reading uses (the first `used`) in green, the rest grey"""
+    """singular values as bars, the first `used` in green"""
     s = np.asarray(s)
     i = np.arange(1, s.size + 1)
     ax.bar(i, s, width=0.75, color=[sk.PREDICTED if k < used else "#b9bcc1" for k in range(s.size)], edgecolor="none")
@@ -171,10 +155,8 @@ AXIS_GREY = "#8a8a8a"  # leading directions v_1, v_2
 
 
 def eigenplane_cloud(ax, points, c, d_pred, axes_vectors=(), phases=None, lim=None, dot=2.2, labels=True):
-    """Active frames of one operator in its leading plane: dots coloured by the coefficient (blue negative, red positive), the
-    leading directions (grey, v_1, v_2), the prediction d_pred (green, unit length) and the unit measured deviation of each phase
-    (dark red +, navy -).  points: (n, 2) projected pose deviations; phases: {'+': (x, y), '-': (x, y)}.  labels=False leaves the
-    arrows unlabelled for small panels, which then carry one arrow_key."""
+    """Active frames in an operator's leading plane (points (n, 2), dots by c), grey v_k, green d_pred, unit d_emp per phase
+    (phases {'+': (x, y), '-': (x, y)}); labels=False leaves the arrows unlabelled for small panels"""
     points, c = np.asarray(points), np.asarray(c)
     vmax = max(float(np.abs(c).max()), 1e-6)
     ax.scatter(points[:, 0], points[:, 1], c=c, cmap="coolwarm", vmin=-vmax, vmax=vmax, s=dot, alpha=0.3, linewidths=0, rasterized=True)

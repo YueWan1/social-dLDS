@@ -1,16 +1,5 @@
-"""Decoding the labelled behaviours from the operators (or, in kpms/, the syllables) (Methods, Behavior enrichment of an operator phase, last
-paragraph).
-
-Frames: the present transitions; a transition's features (signed coefficients c_t, or the one-hot syllable of the produced frame) are
-paired with the label of the produced frame (frames.py).  One-vs-rest for one behaviour at a time, on the sessions in which the
-behaviour fills at least ELIGIBLE of the present transitions; leave one of those sessions out at a time; StandardScaler + logistic
-regression with balanced class weights (max_iter 500) fitted on the others.  The AUC of a feature set is the mean of the held-out
-sessions' AUCs weighted by n_pos x n_neg, which counts only pairs of a behaviour frame and another frame from the same session; its
-error is the s.d. over N_BOOT resamples of the sessions (seed 0).
-Greedy-minimum ladder: start from the single operator with the lowest AUC; at each step add the remaining
-operator whose addition gives the lowest AUC, until all CANDIDATES are in.  Tie rule at the first step: f_10 starts
-the ladder when its AUC is within one bootstrap s.d. of the lowest (it was left out of the operator analysis as impure).
-"""
+"""Decoding the labelled behaviours from the coefficients (or the keypoint-MoSeq syllables): leave-one-session-out AUC on the
+present transitions (labels of t + 1), the greedy-minimum ladder and the session bootstrap."""
 
 from __future__ import annotations
 
@@ -27,6 +16,7 @@ from ..data import dyadic as dy, paths
 
 ELIGIBLE = {dy.ATTACK: 0.005, dy.MOUNT: 0.01, dy.INVESTIGATION: 0.02}
 CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the seven analysed operators and f_10 (f_7 is not a candidate)
+# f_10 starts the ladder when within one bootstrap s.d. of the lowest AUC (it was left out of the operator analysis as impure)
 FIRST = 10
 N_BOOT, N_JOBS = 200, 12
 N_PAIRED, PAIRED_SEED = 10000, 20261022  # the paired session bootstrap of the comparisons in the text
@@ -67,8 +57,8 @@ def boot_sd(auc, w, n_boot=N_BOOT, seed=0):
 
 
 def greedy_minimum(evaluate, candidates=CANDIDATES, first=FIRST):
-    """The ladder: evaluate(ops) -> (auc array, weight array) per session.  Returns the rungs, each dict(op, ops, auc, sd, candidates
-    = {op: AUC of the current set plus op}), and a note when the tie rule was applied."""
+    """Rungs from the single operator with the lowest AUC, each step adding the one that gives the lowest AUC, and a note
+    when f_first was put first; evaluate(ops) -> (per-session AUC, weight)"""
     cur, rem, rungs, note = [], list(candidates), [], None
     while rem:
         res = {o: evaluate(tuple(cur + [o])) for o in rem}
@@ -91,8 +81,8 @@ def cache():
 
 
 class Cache:
-    """Per-session AUCs of feature sets in a json file (the fits of the decoding take about 100 s), keyed by 'behaviour|feature set';
-    delete the file to refit."""
+    """Per-session AUCs of feature sets in a json file, keyed by 'behaviour|feature set' (the fits take about 100 s);
+    delete the file to refit"""
 
     def __init__(self, path):
         self.path = path
@@ -116,8 +106,8 @@ def paired_draws(rng, n_sessions, n=N_PAIRED):
 
 
 def paired_difference(a1, a0, w, idx):
-    """weighted AUC of a1 minus that of a0 (per-session AUCs over the same sessions, weights w), with its paired bootstrap over the
-    resamples idx: 95% interval, P(difference >= 0) and the share of sessions where a1 is higher"""
+    """weighted AUC of a1 minus a0 (same sessions, weights w) with its paired bootstrap over idx: 95% interval, P(difference >= 0)
+    and the share of sessions where a1 is higher"""
     a1, a0 = np.asarray(a1), np.asarray(a0)
     d = (a1[idx] * w[idx]).sum(1) / w[idx].sum(1) - (a0[idx] * w[idx]).sum(1) / w[idx].sum(1)
     return dict(diff=weighted(a1, w) - weighted(a0, w), lo=float(np.percentile(d, 2.5)), hi=float(np.percentile(d, 97.5)),

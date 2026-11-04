@@ -1,17 +1,5 @@
-"""Operator selection: which of the 15 operators are engaged and where each puts its weight (out/analyses/operators.json), and f_8 as
-part of f_15's unit in the re-fits (out/analyses/robustness.json).  One file per panel, in out/figures/operator_selection/:
-
-  activation.pdf      the share of present transitions on which each operator is active, ranked, in the family colours; dashed, the
-                      gap after rank 10 and its size
-  block_profile.pdf   the block-pair profile pi of the ten engaged operators; boxes, the blocks each is read from; beside each row the
-                      share of pi inside its boxes and the p of its shuffle test
-  dist_rows.pdf       the DIST rows of f_4 and f_7 on one colour scale
-  f8_in_f15.pdf       in each re-fit, r of the operator closest to f_15 with |c_15|, with |c_15| + |c_8| and with |c_15| plus the best
-                      other operator
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/operators.json)
+and f_8 in f_15's unit in the re-fits (out/analyses/robustness.json); one pdf per panel in out/figures/operator_selection/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,7 +12,6 @@ GREY = "#8a8a8a"
 SOCIAL = style.FAMILY_COLOUR["social"]
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def draw_activation(ax, activation):
     """bars: the share of present transitions with c_m != 0 (log), ranked; dashed line between rank 10 and 11"""
     nz, order = np.array(activation["nonzero_pct"]), activation["order"]
@@ -34,9 +21,8 @@ def draw_activation(ax, activation):
 
 
 def draw_block_profile(ax, rows, pairs):
-    """the profile of each engaged operator (rows) over the nine block pairs (grey); boxes in its family colour on the blocks it is
-    read from (solid: output rows; dashed: the DIRC rows of f_9 / f_15, and the partner's rows on f_7 / f_8); lines between families.
-    Returns the image, for a colour bar."""
+    """the profile of each engaged operator over the nine block pairs, boxes on the blocks it is read from (dashed: the DIRC rows
+    of f_9 / f_15 and the partner's rows on f_7 / f_8) and lines between families; returns the image"""
     prof = np.array([r["block_profile"] for r in rows])
     im = ax.imshow(prof, cmap="Greys", aspect="auto", vmin=0, vmax=prof.max())
     for i, r in enumerate(rows):
@@ -60,8 +46,8 @@ def dist_rows(matrices):
 
 
 def draw_f8_in_f15(ax, rows):
-    """per re-fit (the two all-frames fits, then the twelve snippet fits): r with |c_15| (open) and with |c_15| + |c_8| (filled) joined
-    by a line, and with |c_15| plus the best other operator (grey bar); returns the x positions"""
+    """per re-fit (two all-frames fits, then twelve snippet fits), r with |c_15| (open), |c_15| + |c_8| (filled) and |c_15| plus
+    the best other operator (grey); returns the x positions"""
     xs = [0, 1] + [2.3 + i for i in range(len(rows) - 2)]
     for x, r in zip(xs, rows):
         ax.plot([x, x], [r["r15"], r["r15_8"]], color=SOCIAL, lw=0.9, zorder=2)
@@ -84,7 +70,6 @@ def engaged_rows(G):
     return [dict(R[f"f_{m}"], share=T[f"f_{m}"]["obs"], p=T[f"f_{m}"]["p"]) for m in G["settings"]["engaged"]]
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def main():
     G = paths.read_result("operators")
     act, rows, pairs = G["results"]["activation"], engaged_rows(G), G["settings"]["block_pairs"]

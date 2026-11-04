@@ -1,10 +1,5 @@
-"""Skeletons as drawn in the figures: the resident of the dyadic figures.
-
-A pose is (forward, left) pairs of its keypoints in the animal's egocentric frame (+x forward, +y = left): the 14 SELF numbers of the
-resident (nose, left ear, right ear, neck, left hip, right hip, tail base).  On the page the animal faces up and its left side is drawn on the left (angles.to_page).
-Colours: resident blue, measured deviation d_emp red, prediction d_pred green, mean pose grey dashed; arrows are drawn x1.25
-(stated in the captions).
-"""
+"""Skeletons as drawn in the figures: a pose is the (forward, left) pairs of the 7 SELF keypoints, drawn facing up with its
+left on the left."""
 
 from __future__ import annotations
 

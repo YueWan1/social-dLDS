@@ -1,22 +1,5 @@
-"""The geometry operators f_4, f_11 and f_10: their two scalars against the separation, the gate of f_4, and where the intruder is
-when they are active, from out/analyses/geometry.json (analyses/geometry.py).  One file per panel, in
-out/figures/geometry_operators/:
-
-  z_and_s_against_separation.pdf   the median of z (solid) and s (dashed) of the three operators against the separation (band: 25-75%
-                                   for f_4); dashed line, the separation where P(c_4 != 0) = 0.5; in the key, the range of each z
-                                   median over its mean and r(s, separation)
-  gate_by_bearing_octant.pdf       P(c_4 != 0) against the separation, one line per bearing octant of the intruder; the share of the
-                                   variance of P left to the bearing, and the separation where P(c_4 != 0) = 0.5
-  intruder_position_f4.pdf         the intruder's position in the resident's frame (resident at the origin, facing up) on frames with
-                                   c_4 != 0; dashed circle, the centroid distance where P(c_4 != 0) = 0.5, and the share of the active
-                                   frames inside it
-  intruder_position_f11_f10.pdf    the same on frames with c_11 or c_10 != 0 in the eight sign groups (stars, group means; lines, the
-                                   bearing axes u_11 and u_10); the share of each group, and the share of frames on the side (one
-                                   operator active) or in the quadrant (both active) that the signs select
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""The geometry operators f_4, f_11 and f_10 (Fig 5a, b), from out/analyses/geometry.json; one pdf per panel in
+out/figures/geometry_operators/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,8 +12,7 @@ OPC = style.OPERATOR_COLOUR
 GREY = "#4a4f55"
 S_DASH = (0, (3, 1.5))  # the dash of s
 OCTANT_COLOURS = [plt.get_cmap("twilight")(o / 8) for o in range(8)]
-# the colours of the published compass panel (fig_c11_with_f7f10.py --both4top): the four one-operator lobes, then the four
-# co-active sign pairs drawn on top, a little more opaque
+# (colour, alpha) of each sign group, as in the published panel: the four one-operator lobes, then the four co-active pairs
 COMPASS = {"f11+": ("#8e4585", 0.11), "f11-": ("#2e7d8f", 0.15), "f10+": ("#e08a2b", 0.10), "f10-": ("#c0392b", 0.10),
            "f11+f10+": ("#2ca02c", 0.12), "f11+f10-": ("#1f5fbf", 0.12), "f11-f10+": ("#d6278a", 0.20), "f11-f10-": ("#d4a000", 0.16)}
 AXIS_COLOUR = {11: "#5b2c6f", 10: "#8a4b12"}
@@ -38,15 +20,13 @@ AXIS_COLOUR = {11: "#5b2c6f", 10: "#8a4b12"}
 page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def nan_rows(rows):
     """a json table with None for empty cells, as floats with nan"""
     return np.array([[np.nan if v is None else v for v in r] for r in rows])
 
 
 def draw_z_and_s(ax, G):
-    """the median of z (solid) and s (dashed) of f_4, f_11, f_10 in the separation bins, the 25-75% band for f_4, and the
-    separation where P(c_4 != 0) = 0.5 (grey dashed); returns the bin edges"""
+    """median z (solid) and s (dashed) per separation bin, 25-75% band for f_4, and where P(c_4 != 0) = 0.5; returns the edges"""
     ze = np.asarray(G["settings"]["scalar_edges"])
     xc = (ze[:-1] + ze[1:]) / 2
     for key, m in (("f_4", 4), ("f_11", 11), ("f_10", 10)):
@@ -77,8 +57,7 @@ def draw_gate_by_octant(ax, G):
 
 
 def draw_polar_frame(ax, lim=800):
-    """the resident's frame: rings at 200, 400 and 600 px, the two axes, the resident at the origin facing up (arrow); square
-    limits +-lim"""
+    """the resident's frame: rings at 200, 400 and 600 px, the two axes and the resident at the origin facing up; limits +-lim"""
     for r in (200, 400, 600):
         ax.add_patch(plt.Circle((0, 0), r, fill=False, ec="#d8d8d8", lw=0.4, zorder=0))
     ax.axhline(0, color="#e6e6e6", lw=0.4, zorder=0)
@@ -90,8 +69,7 @@ def draw_polar_frame(ax, lim=800):
 
 
 def draw_f4_positions(ax, G, dot=0.5, alpha=0.08):
-    """the intruder's position on (a sample of) the frames with c_4 != 0 (dots of size `dot`), the polar frame and the radius where
-    P(c_4 != 0) = 0.5 (black dashed circle); returns the radius"""
+    """the intruder's position on (a sample of) the frames with c_4 != 0 and the radius where P(c_4 != 0) = 0.5; returns it"""
     pts = page(G["display"]["f4_points"])
     ax.scatter(pts[:, 0], pts[:, 1], s=dot, color=OPC[4], alpha=alpha, linewidths=0, rasterized=True, zorder=2)
     draw_polar_frame(ax)
@@ -102,9 +80,8 @@ def draw_f4_positions(ax, G, dot=0.5, alpha=0.08):
 
 
 def draw_compass(ax, G, dot=0.5, alpha_gain=1.0, star=28):
-    """the intruder's position on (a sample of) the frames of each sign group of c_11 and c_10 (the four one-operator groups first,
-    so the co-active groups lie on top; dots of size `dot`, each group's alpha x alpha_gain), the group means (stars of size `star`),
-    the polar frame and the bearing axes u_11 (thicker) and u_10; returns {m: the end of the drawn axis u_m}"""
+    """the intruder's position in each sign group of c_11 and c_10 (co-active groups on top), the group means (stars) and the
+    bearing axes u_11 and u_10; returns {m: the end of the drawn axis u_m}"""
     cp, points = G["results"]["compass"], G["display"]["compass_points"]
     for z, grp in enumerate(cp["groups"]):
         p_ = page(points[grp["name"]])
@@ -129,7 +106,6 @@ def compass_label(name):
     return lb.phase(11, name[3]) + lb.phase(10, name[7])
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def polar_axes(ax):
     ax.set_xticks([-600, 0, 600])
     ax.set_yticks([-600, 0, 600])

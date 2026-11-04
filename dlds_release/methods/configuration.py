@@ -1,17 +1,5 @@
-"""Where the two animals are relative to each other and how they move, from the CalMS21 keypoints.
-
-Keypoints: the raw CalMS21 keypoints cleaned as for the model input but smoothed with sigma 1 frame (keypoints.qc_confidence,
-keypoints.smooth_keypoints_simple).  Order as SELF: nose, left ear, right ear, neck, left hip, right hip, tail base.
-Frame of each animal (the feature frame, features.encode_dyadic): origin at the centroid of its seven keypoints, x axis from that
-centroid to its neck (forward), y to the animal's left.
-Every quantity is read on the produced frame t + 1 of each transition and is aligned with dyadic.transitions().
-Relative heading h = intruder axis angle - resident axis angle, wrapped to (-180, 180] deg.  Heading groups (90 deg sectors): same
-heading |h| < 45, faces left 45 <= h < 135, opposite |h| > 135, faces right -135 <= h < -45.
-Kinematics: velocities of the two centroids are central differences in image pixels x FPS (px/s).  Along the line from the
-resident's to the intruder's centroid, the resident's chase speed is its velocity toward the intruder and the intruder's flee speed its
-velocity away from the resident; their difference (flee - chase) is the rate of change of the centroid distance.  Neck and tail base
-are measured along the resident's x axis from its hip midpoint.
-"""
+"""Where the two animals are relative to each other and how they move, from the CalMS21 keypoints (smoothed, sigma 1 frame).
+Each animal's frame: origin at the centroid of its 7 keypoints, x to its neck, y to its left; everything is read on t + 1."""
 
 from __future__ import annotations
 
@@ -43,9 +31,8 @@ def heading_group(h):
 
 @lru_cache(maxsize=None)
 def two_animals():
-    """Per transition, pooled as dyadic.transitions(), on the produced frame: resident (7, 2) and intruder (7, 2) shapes in their own
-    frames (px), the intruder centre in the resident frame and the resident centre in the intruder frame (px), the relative heading
-    (rad) and its heading group."""
+    """Per transition on t + 1, pooled as dyadic.transitions(): both shapes (n, 7, 2) in their own frames, each centre in the
+    other's frame (px), the relative heading h = intruder - resident angle (rad) and its heading group"""
     tr = dy.transitions()
     RS, IS, IR, RI, H = [], [], [], [], []
     for sid, n in zip(tr.sids, tr.n):
@@ -68,9 +55,8 @@ def two_animals():
 
 
 def resident_centred(geo, idx):
-    """one group of frames in the resident's frame: the resident's mean shape, the intruder's mean shape at the group's mean position
-    and circular-mean heading, the intruder centre on every frame (px, x forward, y left), the R and circular mean of the intruder's
-    bearing (position R, position mean; rad, + = the resident's left) and the R of the relative heading"""
+    """One group of frames in the resident's frame (px, x forward, y left): mean shapes (the intruder's at its mean position and
+    heading), intruder centres, R and mean of the intruder's bearing (rad, + = the resident's left) and R of the heading"""
     pos = geo.intruder_in_resident[idx]
     R_head, h = resultant(geo.heading[idx])
     R_pos, b = resultant(np.arctan2(pos[:, 1], pos[:, 0]))
@@ -87,10 +73,8 @@ def _cdiff(a):
 
 @lru_cache(maxsize=None)
 def kinematics(sid: int):
-    """Per transition of one session, on its produced frame t + 1 (aligned with that session's part of dyadic.transitions()):
-    distance between the centroids (px); the resident's chase speed and the intruder's flee speed along the line joining them,
-    the resident's forward speed along its x axis and its speed (px/s); the resident's neck and tail base along its x axis from
-    the hip midpoint (px, + forward); the resident's hip midpoint relative to the intruder's centroid along the intruder's x axis (px)."""
+    """Per transition of one session on t + 1 (px, px/s): centroid distance, chase / flee speed along the line joining them,
+    forward speed, speed; neck and tail from the hip midpoint on the resident's x axis, hips_on_intruder on the intruder's"""
     n = dy.coefficients(sid).shape[1]
     kin = keypoints(sid)
     assert kin.shape[-1] >= n + 1, sid

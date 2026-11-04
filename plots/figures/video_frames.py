@@ -1,20 +1,5 @@
-"""Video frames of the operators in time: f_15+ events of the attack bouts and two investigation frames, from the CalMS21 videos
-(paths.RAW_ROOT/calms21/task1_videos_mp4/train; not shipped, so reproduce.sh test does not run this script) and the event list of
-out/analyses/timecourse.json (analyses/timecourse.py).  One file per panel, in out/figures/video_frames/:
-
-  attack_event_frames.pdf   two f_15+ events (temporal_dynamics.py, chase_flee_around_f15.pdf), five frames each (-0.2, -0.1 s, the
-                            c_15 peak, +0.1, +0.2 s), one crop per event holding both mice over the five frames; beside each row its
-                            session, frame and c_15 at the peak
-  investigation_photos.pdf  two investigation frames (mouse054 frame 1226, mouse055 frame 2443)
-
-Drawing: the video frame (grey) with the raw MARS keypoints of that frame drawn over it as vectors, resident blue and intruder orange
-(skeleton.py colours), nose larger; a keypoint with MARS confidence < 0.5 as a ring.  Frame numbers are video frames (= keypoint and
-annotation frames; the event list gives the produced frame t + 1 of the peak transition).  --events S:F,S:F picks the two events
-(default DEFAULT_EVENTS).
-
-The draw_* functions draw the data of a panel on an axes and are shared with the print layout of the paper's figure (kept by the
-authors, not in the release); everything else here is the plain layout of this release.
-"""
+"""Video frames of two f_15+ events in the attack bouts and two investigation frames (Fig 7d, e), from the CalMS21 videos and
+out/analyses/timecourse.json; one pdf per panel in out/figures/video_frames/."""
 
 import sys
 
@@ -34,7 +19,6 @@ COLOURS = (sk.RESIDENT, sk.INTRUDER)
 MARGIN_PX = 40
 
 
-# ---- the frames and keypoints ----------------------------------------------------------------------------------------------------
 def video(sid):
     return paths.videos() / f"mouse{sid:03d}_task1_annotator1.mp4"
 
@@ -52,14 +36,13 @@ def frames(sid, idx):
 
 
 def raw_keypoints(sid):
-    """(T, mouse, 7, 2) MARS keypoints as tracked and (T, mouse, 7) confidences (dyadic.mars_keypoints, keypoint-major for drawing)"""
+    """(T, mouse, 7, 2) MARS keypoints as tracked and (T, mouse, 7) confidences"""
     kp, sc = dy.mars_keypoints(sid)
     return kp.transpose(0, 1, 3, 2), sc
 
 
 def box(points, shape, aspect=1.0, margin=MARGIN_PX, min_h=200):
-    """crop (x0, y0, w, h) around the points with a margin, at the given width / height (kept exactly, so the crop may cut the
-    points when they span more than the frame allows), inside the frame"""
+    """crop (x0, y0, w, h) inside the frame around the points with a margin, at exactly this aspect (so it may cut the points)"""
     lo, hi = points.min(0) - margin, points.max(0) + margin
     h = max(hi[1] - lo[1], (hi[0] - lo[0]) / aspect, min_h)
     h = min(h, shape[0], shape[1] / aspect)
@@ -71,7 +54,7 @@ def box(points, shape, aspect=1.0, margin=MARGIN_PX, min_h=200):
 
 
 def picked_events(ev):
-    """the two events to draw: DEFAULT_EVENTS, or those of --events S:F,S:F, each checked against the event list"""
+    """(session, video frame) of the two events: DEFAULT_EVENTS or --events S:F,S:F; the frame is t + 1 of the peak transition"""
     pick = DEFAULT_EVENTS
     if "--events" in sys.argv:
         pick = tuple(tuple(int(v) for v in e.split(":")) for e in sys.argv[sys.argv.index("--events") + 1].split(","))
@@ -89,7 +72,6 @@ def event_crops(sid, f):
     return idx, imgs, kp, sc, crop
 
 
-# ---- the data of each panel ----------------------------------------------------------------------------------------------------
 def draw_frame(ax, img, kp, sc, crop, lw=0.6, dot=1.6):
     """one video frame inside the crop with both mice's keypoints over it (intruder first, then resident)"""
     x0, y0, w, h = crop
@@ -109,7 +91,6 @@ def draw_frame(ax, img, kp, sc, crop, lw=0.6, dot=1.6):
     ax.set_axis_off()
 
 
-# ---- the release panels --------------------------------------------------------------------------------------------------------
 def mouse_legend(fig, **kw):
     handles = [Line2D([], [], color=COLOURS[0], marker="o", ms=4, lw=1), Line2D([], [], color=COLOURS[1], marker="o", ms=4, lw=1),
                Line2D([], [], color="grey", marker="o", ms=4, mfc="none", lw=0)]

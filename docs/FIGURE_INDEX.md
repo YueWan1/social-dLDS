@@ -46,9 +46,9 @@ Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels
 | S1a, b | `operator_selection` | `activation`, `block_profile` | operators |
 | S1c | `operator_selection` | `dist_rows`, `f8_in_f15` | operators, robustness |
 | S2b, c | `action_prediction` (writes `out/figures/action_prediction_tests/`) | `spectra`, `alignment_nulls` | action_prediction |
-| S3a | `geometry_rows` | `level_form` | geometry |
-| S3b | `geometry_rows` | `labels_and_separation_by_c4` | geometry |
-| S4a, b | `bends_and_headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
+| S3a | `geometry_validation` | `level_form` | geometry |
+| S3b | `geometry_validation` | `labels_and_separation_by_c4` | geometry |
+| S4a, b | `headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
 
 ## Release figures, not in the paper
 
@@ -56,8 +56,6 @@ Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels
 | --- | --- | --- |
 | `operator_dictionary`: all 15 dyadic operators of F_30 | `operators` | operators |
 | `action_prediction_skeletons`: both phases of the five pose operators, with the alignment and its circular-shift p | `phases` | action_prediction |
-| `geometry_rows`: v_{k,s} on the mean pose and the weights on the eleven distances (the angles quoted in the text) | `v_s_on_mean_pose`, `distance_weights` | geometry |
-| `bends_and_headings`: the negative bends f_2- and f_6- (the cells of Fig 4e at their own scale) | `negative_bends` | action_prediction |
 
 ## Tables and numbers in the text
 

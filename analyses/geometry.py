@@ -28,7 +28,7 @@ def row_results(F, C, tr, m_hat):
     for m, (name, R) in dy.GEOMETRY_ROWS.items():
         key, M, c = f"f_{m}", F[m - 1][R, dy.INPUT], C[m - 1]
         u, S, v = op.row_svd(M, m_hat)
-        rows[key] = dict(op=m, rows=name, output_share=op.output_share(M, c, X[dy.INPUT], P), u=u.tolist(), v_s=v[:14].tolist(), v_d=v[14:].tolist(),
+        rows[key] = dict(op=m, rows=name, output_share=op.output_share(M, c, X[dy.INPUT], P),
                          angle_vs_mean_pose=ang.line_angle(v[:14], m_hat), angle_vd_uniform=ang.line_angle(v[14:], one))
         if name == "DIST":
             rows[key]["angle_u_uniform"] = ang.line_angle(u, one)
@@ -176,8 +176,7 @@ def compute():
                       scalar_edges=SCALAR_EDGES.tolist(), gate_edges=GATE_EDGES.tolist(), octants=list(OCTANTS), radius_step=RADIUS_STEP,
                       near_px=NEAR_PX, n_strength=N_STRENGTH),
         results=results, tests=dict(level_form=tests), claims=claims(results, dict(level_form=tests)),
-        display=dict(f4_points=f4_points, compass_points=compass_points, level_form=hist, mean_pose=tr.X27[dy.SELF][:, tr.present].mean(1).tolist(),
-                     self_px=dy.self_px().tolist(), dist_order=list(dy.DIST_ORDER), dist_names=list(dy.DIST_NAMES)))
+        display=dict(f4_points=f4_points, compass_points=compass_points, level_form=hist))
     return out
 
 

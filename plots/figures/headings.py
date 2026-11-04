@@ -1,5 +1,5 @@
-"""The negative bends f_2- and f_6- and f_9+, f_15+ by the intruder's relative heading (Supp. Fig. S4), from
-out/analyses/action_prediction.json and social.json; one pdf per panel in out/figures/bends_and_headings/."""
+"""f_9+ and f_15+ on the near frames by the intruder's relative heading (Supp. Fig. S4), from out/analyses/social.json; one pdf per
+panel in out/figures/headings/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -9,24 +9,16 @@ from dlds_release.data import paths
 from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
 
 
-def view(A, S):
-    """the negative bends' action prediction and the positive social phases by heading, each group with its dots and enrichment"""
-    AP, R, dots = A["results"]["operators"], S["results"], S["display"]["dots"]
-    bends = {f"f_{m}": dict(AP[f"f_{m}"]["phases"]["-"], op=m, sign=-1) for m in (2, 6)}
+def view(S):
+    """the positive social phases by heading, each group with its dots and enrichment"""
+    R, dots = S["results"], S["display"]["dots"]
     headings = {}
     for k in ("f_9+", "f_15+"):
         h = R["headings"][k]
         b = h["drawn_label"]
         headings[k] = dict(op=h["op"], sign=1, label=S["settings"]["labels"][b], n=h["n"], fold_phase=R["enrichment"][k]["near"]["enrichment"][b],
                            groups=[dict(g, fold=g["folds"][b], label_folds=g["folds"], dots=dots[k][i]) for i, g in enumerate(h["groups"])])
-    return dict(bends=bends, headings=headings, self_px=A["display"]["self_px"], xbar=A["display"]["xbar"])
-
-
-def bend_cells(st):
-    """the cells f_2- and f_6-, the mean pose in page px and one box for both (one scale), for panels.draw_prediction"""
-    cells = [st["bends"]["f_2"], st["bends"]["f_6"]]
-    mean_xy = pn.prediction_cells(cells, np.asarray(st["self_px"]), st["xbar"])
-    return cells, mean_xy, pn.prediction_box(cells, mean_xy)
+    return dict(headings=headings)
 
 
 def heading_limits(st, pad=25.0):
@@ -50,18 +42,8 @@ def heading_key():
 
 
 def main():
-    st = view(paths.read_result("action_prediction"), paths.read_result("social"))
-    out = paths.out_dir("figures", "bends_and_headings")
-
-    cells, mean_xy, box = bend_cells(st)
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 4.4), layout="constrained")
-    for ax, c in zip(axes, cells):
-        pn.draw_prediction(ax, c, mean_xy, box)
-        ax.set_title(lb.phase(c["op"], c["sign"]))
-        ax.text(0.5, -0.04, lb.cos(c["cos"]), transform=ax.transAxes, ha="center", va="top")
-    fig.legend(handles=pn.prediction_key(), loc="outside lower center", ncol=2, frameon=False)
-    fig.suptitle(f"negative bends {lb.phase(2, '-')} and {lb.phase(6, '-')}: action prediction on the phase's mean pose")
-    style.save_panel(fig, out / "negative_bends.pdf")
+    st = view(paths.read_result("social"))
+    out = paths.out_dir("figures", "headings")
 
     lim = heading_limits(st)
     for key, name in (("f_9+", "f9_plus_by_heading"), ("f_15+", "f15_plus_by_heading")):

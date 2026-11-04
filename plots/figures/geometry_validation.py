@@ -1,61 +1,16 @@
-"""The output rows of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S3), from out/analyses/geometry.json; one pdf per
-panel in out/figures/geometry_rows/."""
+"""The checks of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S3): the level form of each output row and the labels by
+|c_4|, from out/analyses/geometry.json; one pdf per panel in out/figures/geometry_validation/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LogNorm
-from matplotlib.lines import Line2D
 
 from dlds_release.data import dyadic as dy, paths
-from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
+from dlds_release.plotting import labels as lb, panels as pn, style
 
 OPS = [("f_4", 4), ("f_11", 11), ("f_10", 10)]
 COL = style.OPERATOR_COLOUR
 GATE = {"other": "#6b6b6b", "social": "#1f4e79", "separation": COL[4]}
-
-
-def v_s_poses(G):
-    """[(m, angle of v_{m,s} to the mean pose, mean pose, v_{m,s}), ...] in px; v_{m,s} scaled to the length of the mean pose"""
-    D, rows = G["display"], G["results"]["rows"]
-    K = np.asarray(D["self_px"])
-    xbar = K * np.asarray(D["mean_pose"])
-    out = []
-    for key, m in OPS:
-        e = rows[key]
-        vs = K * np.asarray(e["v_s"])
-        vs *= np.linalg.norm(xbar) / np.linalg.norm(vs)
-        out.append((m, e["angle_vs_mean_pose"], xbar, vs))
-    return out
-
-
-def draw_v_s(ax, xbar, vs, colour):
-    """v_{k,s} as a skeleton in the operator's colour over the mean pose (grey, dashed), facing up, no frame"""
-    ax.set_aspect("equal", adjustable="datalim")
-    ax.set_axis_off()
-    sk.draw_pose(ax, sk.to_page(xbar), colour=sk.MEAN_POSE, lw=0.6, dashed=True, dots=False, zorder=0)
-    sk.draw_pose(ax, sk.to_page(vs), colour=colour, lw=1.1)
-
-
-def distance_profiles(G):
-    """[(weights, colour, label, dashed)]: -u_4 (dashed), then each v_{k,d} at unit length, labelled with its angle to uniform"""
-    rows = G["results"]["rows"]
-    e4 = rows["f_4"]
-    profiles = [(-np.asarray(e4["u"]), COL[4], lb.angle_to(r"$-\mathbfit{u}_4$", e4["angle_u_uniform"]), True)]
-    for key, m in OPS:
-        e = rows[key]
-        v = np.asarray(e["v_d"])
-        profiles.append((v / np.linalg.norm(v), COL[m], lb.angle_to(lb.vec_part("v", m, "d"), e["angle_vd_uniform"]), False))
-    return profiles
-
-
-def draw_distance_lines(ax, profiles, order, uniform=True):
-    """one line per profile (distance_profiles) on the eleven distances in the display order, against the uniform 1 / sqrt(11)"""
-    x = np.arange(11)
-    for w, colour, label, dashed in profiles:
-        ax.plot(x, np.asarray(w)[list(order)], color=colour, lw=1.0, ls=(0, (3, 1.5)) if dashed else "-", marker="o", ms=2.2,
-                mfc="white" if dashed else colour, mec=colour, mew=0.7, label=label)
-    if uniform:
-        ax.axhline(1 / np.sqrt(11), color=pn.BLACK, lw=0.6, ls=(0, (2, 2)), zorder=0)
 
 
 def draw_level_form(ax, lf, line_colour=pn.BLACK):
@@ -99,27 +54,7 @@ def strength_tick_labels(edges):
 def main():
     G = paths.read_result("geometry")
     D, R, T = G["display"], G["results"], G["tests"]
-    out = paths.out_dir("figures", "geometry_rows")
-
-    fig, axes = plt.subplots(1, 3, figsize=(7, 3.4), layout="constrained")
-    for ax, (m, angle, xbar, vs) in zip(axes, v_s_poses(G)):
-        draw_v_s(ax, xbar, vs, COL[m])
-        ax.set_title(lb.angle_to(lb.vec_part("v", m, "s"), angle))
-    fig.suptitle(f"{lb.vec_part('v', 'k', 's')} (colour) over the mean pose (grey, dashed): angle between them")
-    style.save_panel(fig, out / "v_s_on_mean_pose.pdf")
-
-    fig, ax = plt.subplots(figsize=(7, 3.8))
-    draw_distance_lines(ax, distance_profiles(G), D["dist_order"])
-    ax.set_xticks(range(11), [D["dist_names"][i] for i in D["dist_order"]], rotation=90)
-    ax.set_xlim(-0.5, 10.5)
-    ax.set_ylabel("weight")
-    hs, ls = ax.get_legend_handles_labels()
-    hs.append(Line2D([], [], color=pn.BLACK, lw=0.6, ls=(0, (2, 2))))
-    ls.append(r"uniform, $1/\sqrt{11}$")
-    ax.legend(hs, ls, title="angle to uniform", loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False)
-    ax.set_title("weights on the eleven distances (unit vectors)")
-    pn.despine(ax)
-    style.save_panel(fig, out / "distance_weights.pdf")
+    out = paths.out_dir("figures", "geometry_validation")
 
     floor = 1 / (G["settings"]["n_shift"] + 1)
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8), layout="constrained")

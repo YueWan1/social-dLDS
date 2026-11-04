@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite both the software and the paper."
-title: "social-dLDS: decomposed linear dynamical systems for mouse social behavior"
+title: "social-dLDS: code for Discovering compositional, interpretable structure in social behavior"
 abstract: >-
   Code accompanying a study that represents mouse action-generating dynamics as a
   signed, graded mixture of shared linear operators acting on kinematic features,
@@ -16,25 +16,30 @@ authors:
   - family-names: Wan
     given-names: Yue
     email: ywan23@jh.edu
-    affiliation: "Biomedical Engineering Department, Johns Hopkins University"
+    affiliation: "Department of Biomedical Engineering, Johns Hopkins University"
     orcid: "https://orcid.org/0009-0006-1144-0417"
   - family-names: Koukuntla
     given-names: Sai
     email: sai.koukunt@gmail.com
+    affiliation: "Department of Biomedical Engineering, Johns Hopkins University"
+  - family-names: El Hady
+    given-names: Ahmed
+    affiliation: "Center for Advanced Study of Collective Behavior, University of Konstanz; Department of Collective Behavior, Max Planck Institute of Animal Behavior"
   - family-names: Aoi
     given-names: Mikio
     email: maoi@ucsd.edu
-    affiliation: "Halicioglu Data Science Institute, University of California San Diego"
+    affiliation: "Department of Neurobiology, University of California San Diego; Halıcıoğlu Data Science Institute, University of California San Diego"
   - family-names: Charles
-    given-names: Adam
+    given-names: Adam S.
     email: adamsc@jhu.edu
-    affiliation: "Biomedical Engineering Department, Johns Hopkins University"
+    affiliation: "Department of Biomedical Engineering, Johns Hopkins University; Kavli Neuroscience Discovery Institute, Johns Hopkins University; Center for Imaging Sciences, Johns Hopkins University"
 
 # The dLDS method is cited in the manuscript as Mudrik et al. 2024.
 
 license: MIT
 repository-code: "https://github.com/YueWan1/social-dLDS"
-version: "0.1.1"
+version: "0.2.0"
+date-released: "2026-11-04"
 
 keywords:
   - behavior
@@ -46,8 +51,7 @@ keywords:
 preferred-citation:
   type: article
   title: >-
-    Decomposed Linear Dynamical Systems (dLDS) reveal interpretable temporal
-    structure in mouse social behavior
+    Discovering compositional, interpretable structure in social behavior
   authors:
     - family-names: Wan
       given-names: Yue

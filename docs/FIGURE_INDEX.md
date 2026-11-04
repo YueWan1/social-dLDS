@@ -21,6 +21,7 @@ The single-mouse figures (Figures 1-3, Supp. Fig. S3) are not in this version of
 | --- | --- | --- | --- |
 | Fig 4b, the 28 keypoint-MoSeq syllables | `syllable_dictionary` (`kpms/figures/syllable_dictionary.py`) | `substantive_syllables` | the keypoint-MoSeq fit, the CalMS21 keypoints |
 | Fig 4d, the operator overview | not regenerated; `operator_dictionary` draws the 15 operators as plain matrices | `operators` | operators |
+| Fig 4e, the action prediction of f_2+, f_2-, f_6+, f_6-, f_3+ | `action_prediction_skeletons` (the f_2, f_3 and f_6 cells); `bends_and_headings` (f_2-, f_6-) | `phases`; `negative_bends` | action_prediction |
 | Fig 5a | `geometry_operators` | `z_and_s_against_separation`, `gate_by_bearing_octant` | geometry |
 | Fig 5b | `geometry_operators` | `intruder_position_f4`, `intruder_position_f11_f10` | geometry |
 | Fig 6a, b | `social_operators` | `f9_*` (a) and `f15_*` (b): `action_and_bearing`, `plus_near_frames`, `minus_near_frames` | action_prediction, social |
@@ -44,15 +45,14 @@ Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels
 | S4a–c | `action_prediction` (writes `out/figures/action_prediction_tests/`) | `spectra`, `leading_planes`, `alignment_nulls` | action_prediction |
 | S5a, b | `geometry_rows` | `v_s_on_mean_pose`, `distance_weights` | geometry |
 | S5c, d | `geometry_rows` | `level_form`, `labels_and_separation_by_c4` | geometry |
-| S6a, b | `bends_and_headings` | `negative_bends` | action_prediction |
-| S6c, d | `bends_and_headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
+| S6a, b | `bends_and_headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
 
 ## Release figures, not in the paper
 
 | Figure | Panel files | Reads |
 | --- | --- | --- |
 | `operator_dictionary`: all 15 dyadic operators of F_30 | `operators` | operators |
-| `action_prediction_skeletons`: the action prediction of both phases of the five pose operators, with the alignment and its circular-shift p | `phases` | action_prediction |
+| `action_prediction_skeletons`: the action prediction of both phases of the five pose operators, with the alignment and its circular-shift p (Fig 4e shows the f_2, f_3 and f_6 cells) | `phases` | action_prediction |
 
 ## Tables and numbers in the text
 

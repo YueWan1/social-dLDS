@@ -1,6 +1,6 @@
 """The action prediction of both phases of the five operators that act on the resident's pose (f_2, f_3, f_6, f_9, f_15), from
 out/analyses/action_prediction.json (analyses/action_prediction.py: results "operators", tests "circular_shift", display "xbar" and
-"self_px").  A release figure, not in the paper.  One file, in out/figures/action_prediction_skeletons/:
+"self_px").  Fig 4e shows the f_2, f_3 and f_6 cells.  One file, in out/figures/action_prediction_skeletons/:
 
   phases.pdf   one column per operator, the c > 0 phase on top and the c < 0 phase below, in the resident's frame (facing up, its left
                on the left): the phase's mean pose (blue), the mean pose of all frames (grey, dashed), the measured deviation d_emp

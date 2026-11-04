@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "social-dlds"
-version = "0.1.0"
-description = "Code accompanying: Decomposed Linear Dynamical Systems reveal interpretable temporal structure in mouse social behavior"
+version = "0.2.0"
+description = "Code for: Discovering compositional, interpretable structure in social behavior"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",
@@ -17,10 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The tests also run as plain scripts (python tests/test_conventions.py); pytest is optional.
 test = ["pytest"]
-# keypoint-MoSeq, for Fig 4b and kpms/fit.py. Optional because the dependency
-# stack is large; both run on a CPU.
 moseq = [
     "jax==0.6.2",
     "keypoint-moseq @ git+https://github.com/dattalab/keypoint-moseq@3f030754868696c43c61a01ac997b3109fc58bf4",

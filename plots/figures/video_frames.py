@@ -36,8 +36,7 @@ MARGIN_PX = 40
 
 # ---- the frames and keypoints ----------------------------------------------------------------------------------------------------
 def video(sid):
-    return paths.require(paths.RAW_ROOT / "calms21" / "task1_videos_mp4" / "train" / f"mouse{sid:03d}_task1_annotator1.mp4",
-                         "calms21_videos")
+    return paths.videos() / f"mouse{sid:03d}_task1_annotator1.mp4"
 
 
 def frames(sid, idx):
@@ -147,6 +146,8 @@ def investigation_photos(path):
 
 
 def main():
+    if not any(paths.videos().glob("mouse*_task1_annotator1.mp4")):
+        raise paths.Skip("needs the CalMS21 videos (README, Data)")
     ev = paths.read_result("timecourse")["results"]["events"]["list"]
     pick = picked_events(ev)
     out = paths.out_dir("figures", "video_frames")

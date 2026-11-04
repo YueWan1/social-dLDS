@@ -67,6 +67,15 @@ class MissingInput(FileNotFoundError):
     """An input of a script is not there yet."""
 
 
+class Skip(Exception):
+    """An optional input of a script is absent (scripts/run.py reports the script as skipped)."""
+
+
+def videos() -> Path:
+    """the CalMS21 videos (optional, only the video frames need them)"""
+    return RAW_ROOT / "calms21" / "task1_videos_mp4" / "train"
+
+
 def _missing(path, step: str = "") -> MissingInput:
     lines = [f"Required input not found: {path}"] + ([f"  next step:         {step}"] if step else [])
     return MissingInput("\n".join(lines))

@@ -44,13 +44,13 @@ def compare(a, b, path=""):
 def run_all():
     results = {}
     with tempfile.TemporaryDirectory() as out:
-        env = {k: v for k, v in os.environ.items() if k != "SOCIAL_DLDS_RUN_REPORT"} | {"SOCIAL_DLDS_OUT": out, "PYTHONPATH": str(REPO)}
+        env = dict(os.environ) | {"SOCIAL_DLDS_OUT": out, "PYTHONPATH": str(REPO)}
         analyses = sorted((REPO / "analyses").glob("*.py"), key=lambda p: (p.stem == "conclusions", p.stem))  # conclusions reads the others
         for script in analyses + sorted((REPO / "kpms" / "analyses").glob("*.py")):
             if "# regression: slow" in script.read_text() and os.environ.get("SOCIAL_DLDS_SLOW_TESTS") != "1":
                 results[script.name] = ("skipped", ["slow; set SOCIAL_DLDS_SLOW_TESTS=1 to include it"])
                 continue
-            p = subprocess.run([sys.executable, str(REPO / "scripts" / "run.py"), str(script.relative_to(REPO))], env=env, cwd=REPO,
+            p = subprocess.run([sys.executable, str(REPO / "scripts" / "run.py"), "--one", str(script.relative_to(REPO))], env=env, cwd=REPO,
                                capture_output=True, text=True)
             status = {0: "ran", 3: "missing", 4: "skipped"}.get(p.returncode, "failed")
             results[script.name] = (status, [] if status == "ran" else (p.stdout + p.stderr).strip().splitlines()[-1:] or [""])

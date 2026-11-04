@@ -1,46 +1,9 @@
 #!/usr/bin/env bash
-#
-# Stage 0b: CalMS21, Task 1 "classic classification"  (CaltechDATA DOI 10.22002/D1.1991)
-#
-# This is the dyadic half of the paper: 70 resident-intruder sessions, MARS
-# 7-keypoint tracking of both mice at 30 fps, with frame-level annotations by a
-# single expert (annotator 1) into attack / investigation / mount / other.
-#
-# By default this takes three files:
-#
-#   task1_classic_classification.zip   457 MB  the train+test JSON, what we need
-#   readme.md                           11 KB  the authoritative schema description
-#   calms21_convert_to_npy.py          4.4 KB  the publisher's own JSON->npy helper
-#
-# and, only with --videos, the 26 GB `task1_videos_mp4.zip`.  The videos are not
-# part of the analysis: they are read solely by the frame-overlay and filmstrip
-# panels, which need <raw_root>/calms21/task1_videos_mp4/train/mouse<NNN>_task1_annotator1.mp4.
-#
-# The JSON is NOT the layout the analyses read.  Run
-#   python features/calms21_to_npy.py
-# afterwards; that step produces <results_root>/calms21_raw/.
-#
-# Files are enumerated through the CaltechDATA (InvenioRDM) REST API rather than
-# hard-coded, both so a re-versioned deposit still resolves and because the API
-# returns the publisher's MD5.  Note that the human-facing record page at
-# https://data.caltech.edu/records/s0vdx-0k302 answers 403 to non-browser
-# clients, while /api/records/... does not; that asymmetry is why this script
-# never touches the HTML page.
-#
-# Usage:
-#   bash features/fetch_calms21.sh                # keypoints + annotations
-#   bash features/fetch_calms21.sh --videos       # also the 26 GB mp4 archive
-#   bash features/fetch_calms21.sh --dry-run      # show what would be fetched
-#   bash features/fetch_calms21.sh --dest DIR     # override the destination
-#   bash features/fetch_calms21.sh --only readme.md
-#                                                # one file by name; the cheap way
-#                                                # to check the transfer and the
-#                                                # MD5 check before committing to
-#                                                # a 457 MB download
-#
-# Licence: CC-BY-4.0 (as recorded by CaltechDATA).  Cite Sun et al., "The
-# Multi-Agent Behavior Dataset: Mouse Dyadic Social Interactions", NeurIPS 2021
-# Datasets and Benchmarks.  Nothing is redistributed here.
+# CalMS21 Task 1 from CaltechDATA (doi 10.22002/D1.1991, CC-BY-4.0; cite Sun et al., NeurIPS 2021 Datasets and Benchmarks):
+# the 457 MB keypoint and annotation archive, of which only calms21_task1_train.json is unpacked, and with --videos the 26 GB
+# videos (only the video frames of Fig 7d, e need them).  Files are listed through the CaltechDATA API, which also gives their MD5.
+#   bash features/fetch_calms21.sh [--videos] [--dry-run] [--dest DIR] [--only FILE]
+# bash reproduce.sh data runs this when the JSON is not there yet, then converts it.
 
 set -euo pipefail
 
@@ -126,17 +89,20 @@ for key in $WANTED; do
   fi
 
   echo ">> $key ($size bytes)"
-  curl -fL --retry 3 --retry-delay 5 -C - -o "$out" "$url"
-  got_md5="$(md5_of "$out")"
-  if [ "$got_md5" != "$want_md5" ]; then
-    echo "MD5 mismatch for $out" >&2
-    echo "  expected $want_md5" >&2
-    echo "  got      $got_md5" >&2
-    exit 1
+  if [ -f "$out" ] && [ "$(md5_of "$out")" = "$want_md5" ]; then
+    echo "   already here, md5 ok"
+  else
+    curl -fL --retry 3 --retry-delay 5 -C - -o "$out" "$url"
+    got_md5="$(md5_of "$out")"
+    if [ "$got_md5" != "$want_md5" ]; then
+      echo "MD5 mismatch for $out (expected $want_md5, got $got_md5)" >&2
+      exit 1
+    fi
+    echo "   md5 ok: $got_md5"
   fi
-  echo "   md5 ok: $got_md5"
   case "$key" in
-    *.zip) unzip -q -o "$out" -x '__MACOSX/*' -d "$DEST" ;;
+    task1_classic_classification.zip) unzip -q -o "$out" '*/calms21_task1_train.json' -d "$DEST" ;;
+    *.zip) unzip -q -o "$out" -d "$DEST" ;;
   esac
 done
 
@@ -154,10 +120,3 @@ if [ "$WITH_VIDEOS" = 1 ]; then
   n_mp4=$(find "$DEST" -name 'mouse*_task1_annotator1.mp4' | wc -l)
   echo "  videos           : $n_mp4 (expected 70)"
 fi
-
-cat <<'NEXT'
-
-Next:
-  python features/calms21_to_npy.py            # JSON -> <results_root>/calms21_raw/
-  python features/build_feature27_dyadic.py --kp-sigma 1.0 --pose-sigma 0.5
-NEXT

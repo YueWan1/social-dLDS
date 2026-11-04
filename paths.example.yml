@@ -1,13 +1,13 @@
-# Copy to paths.yml and edit (paths.yml is git-ignored).  The variables SOCIAL_DLDS_ROOT, SOCIAL_DLDS_RAW_ROOT,
-# SOCIAL_DLDS_RESULTS_ROOT and SOCIAL_DLDS_OUT override the four keys.
+# Optional: without paths.yml everything goes under ./data_root.  Copy to paths.yml to put it elsewhere (paths.yml is git-ignored);
+# the variables SOCIAL_DLDS_ROOT, SOCIAL_DLDS_RAW_ROOT, SOCIAL_DLDS_RESULTS_ROOT and SOCIAL_DLDS_OUT override the four keys.
 
-# Where social_dlds_fits.tar.zst is extracted (it unpacks into dLDS/results/).
-data_root: /path/to/social-dlds-data
+# Where bash reproduce.sh data puts the downloads and the fits.
+data_root: ./data_root
 
-# The CalMS21 download (features/fetch_calms21.sh writes it here).
-raw_data_root: /path/to/social-dlds-raw
+# The CalMS21 download and the GitHub release assets (default data_root/data).
+# raw_data_root: /path/to/social-dlds-raw
 
-# Optional: where the converted CalMS21 arrays, FEATURE27 and the fits are written and read (default data_root/dLDS/results).
+# The converted CalMS21 arrays, FEATURE27 and the fits (default data_root/dLDS/results).
 # results_root: /path/to/social-dlds-work/results
 
 # The regenerated analyses and figures.

@@ -1,5 +1,5 @@
 """Do the functions of F_30 recur in the 14 dictionaries re-fitted from new random initialisations?
-Needs the re-fitted coefficients (bash reproduce.sh refits)."""
+Needs the re-fitted coefficients (bash reproduce.sh data, or bash fit.sh refits)."""
 
 import numpy as np
 

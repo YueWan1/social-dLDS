@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the dependencies, the four roots and the data (bash reproduce.sh check)."""
+"""Check the packages, the four roots and the inputs (bash reproduce.sh check)."""
 
 import importlib
 import importlib.util
@@ -19,8 +19,8 @@ for mod in ("numpy", "scipy", "matplotlib", "sklearn", "h5py", "cv2"):
         ok = False
         print(f"  MISSING {mod} ({e})")
 kpms = importlib.util.find_spec("keypoint_moseq") is not None  # not imported: that would start JAX
-print("  " + ("OK      keypoint_moseq" if kpms else "absent  keypoint_moseq (optional: Fig 4b, fit-kpms; pip install -e '.[moseq]')"))
-print("  " + (f"OK      julia {shutil.which('julia')}" if shutil.which("julia") else "absent  julia (optional: the fits)"))
+print("  " + ("OK      keypoint_moseq" if kpms else "absent  keypoint_moseq (optional: Fig 4b, bash fit.sh kpms; pip install -e '.[moseq]')"))
+print("  " + (f"OK      julia {shutil.which('julia')}" if shutil.which("julia") else "absent  julia (optional: bash fit.sh)"))
 
 print("\nroots")
 for name in ("REPO", "ROOT", "RAW_ROOT", "RESULTS_ROOT", "OUT"):

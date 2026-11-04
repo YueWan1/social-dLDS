@@ -1,5 +1,5 @@
 """The operators in time (Fig 7a-c, e, f), from out/analyses/timecourse.json and decoding.json; one pdf per panel in
-out/figures/temporal_dynamics/.  The syllable parts need `bash reproduce.sh kpms` and are left out without it."""
+out/figures/temporal_dynamics/.  The syllable parts need the keypoint-MoSeq analyses (kpms/analyses/) and are left out without them."""
 
 import matplotlib.pyplot as plt
 import numpy as np

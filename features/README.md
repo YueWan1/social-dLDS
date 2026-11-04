@@ -9,9 +9,7 @@ Input: CalMS21 Task 1 from
 [CaltechDATA](https://doi.org/10.22002/D1.1991).
 
 ```bash
-bash features/fetch_calms21.sh
-bash reproduce.sh convert-calms21
-bash reproduce.sh features-dyadic
+bash reproduce.sh data     # fetch_calms21.sh, then calms21_to_npy.py and build_feature27_dyadic.py (about 15 s after the download)
 ```
 
 `calms21_to_npy.py` first splits the public JSON into per-session keypoints,

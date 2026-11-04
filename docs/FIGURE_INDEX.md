@@ -6,9 +6,8 @@ plain matplotlib layout; the printed layout (panel sizes, letters, the arrangeme
 not part of the release. The rules for the text on the figures are in [FIGURE_TEXT.md](FIGURE_TEXT.md).
 
 ```bash
-bash reproduce.sh analyses                                  # every analysis first
-bash reproduce.sh figures                                   # every figure
-bash reproduce.sh figures geometry_operators temporal_dynamics   # some, by name
+bash reproduce.sh all                                       # every analysis and every figure
+bash reproduce.sh figures geometry_operators temporal_dynamics   # some again, by name
 ```
 
 A figure whose input is missing is reported as such and the others still run. The video frames need the CalMS21 videos and are
@@ -34,8 +33,8 @@ Supp. Tables S1, S3, S4, S6) are not in this version of the release.
 | Fig 7b | `temporal_dynamics` | `mount_bout_example`, `c9_pulses` | timecourse |
 | Fig 7c | `temporal_dynamics` | `gate_around_attack`, `chase_flee_around_f15` | timecourse |
 | Fig 7d | `video_frames` | `attack_event_frames` | timecourse, the CalMS21 videos |
-| Fig 7e | `temporal_dynamics`, `video_frames` | `investigation_by_side` (the syllable bars when `bash reproduce.sh kpms` has run), `investigation_photos` | timecourse, kpms `timecourse_syllables` |
-| Fig 7f | `temporal_dynamics` | `decoding_ladders` (the syllable references when `bash reproduce.sh kpms` has run) | decoding, kpms `decoding_syllables` |
+| Fig 7e | `temporal_dynamics`, `video_frames` | `investigation_by_side` (with the syllable bars of kpms `timecourse_syllables`), `investigation_photos` | timecourse, kpms `timecourse_syllables` |
+| Fig 7f | `temporal_dynamics` | `decoding_ladders` (with the syllable references of kpms `decoding_syllables`) | decoding, kpms `decoding_syllables` |
 
 Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels.
 

@@ -39,11 +39,10 @@ _REL = {
     "moseq_dyadic": "keypoint_moseq/results.h5",
     "feature27": "feature_inputs_feature27_kp1p0_pose0p5",
 }
-_FITS = "download social_dlds_fits.tar.zst (README, Data) and extract it into data_root"
-_CALMS21 = "bash features/fetch_calms21.sh; bash reproduce.sh convert-calms21"
-NEXT_STEP = {"dyadic_cs": _FITS, "moseq_dyadic": _FITS + "; or bash reproduce.sh fit-kpms (about 2.5 h)",
-             "feature27": _CALMS21 + "; bash reproduce.sh features-dyadic", "calms21_raw": _CALMS21,
-             "refits": "bash reproduce.sh refits (about 4 min)"}
+_DATA = "bash reproduce.sh data"
+NEXT_STEP = {"dyadic_cs": _DATA, "feature27": _DATA, "calms21_raw": _DATA,
+             "moseq_dyadic": _DATA + " (a GitHub release asset); or bash fit.sh kpms (about 2.5 h)",
+             "refits": _DATA + " (a GitHub release asset); or bash fit.sh refits (about 4 min)"}
 
 
 class MissingInput(FileNotFoundError):
@@ -57,7 +56,7 @@ class Skip(Exception):
 def _missing(path, step: str) -> MissingInput:
     msg = f"Required input not found: {path}"
     if not ROOT.exists():
-        msg += f"\n  data_root {ROOT} does not exist: set it in paths.yml or SOCIAL_DLDS_ROOT"
+        msg += f"\n  data_root {ROOT} does not exist yet: bash reproduce.sh data makes it (or set it in paths.yml)"
     return MissingInput(msg + (f"\n  next step: {step}" if step else ""))
 
 
@@ -125,7 +124,7 @@ def write_result(analysis: str, data) -> Path:
 
 
 def read_result(analysis: str):
-    return _read(result_path(analysis), f"run analyses/{analysis}.py (bash reproduce.sh analyses)")
+    return _read(result_path(analysis), f"run analyses/{analysis}.py (bash reproduce.sh all)")
 
 
 def statistics_path(group: str, name: str) -> Path:
@@ -137,4 +136,4 @@ def write_statistics(group: str, name: str, data, **dump) -> Path:
 
 
 def read_statistics(group: str, name: str):
-    return _read(statistics_path(group, name), "run the kpms/analyses script that writes it (bash reproduce.sh kpms)")
+    return _read(statistics_path(group, name), "run the kpms/analyses script that writes it (bash reproduce.sh all)")

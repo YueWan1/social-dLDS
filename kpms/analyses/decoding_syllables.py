@@ -1,7 +1,6 @@
 """How well do the keypoint-MoSeq syllables decode attack, mount and investigation, compared with all eight operators?
 Reads the result of analyses/decoding.py and its cache."""
 
-# regression: slow (about 2 min without the cache)
 import numpy as np
 
 from dlds_release.data import dyadic as dy, paths

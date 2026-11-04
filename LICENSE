@@ -51,7 +51,7 @@ Data artifacts are under CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
 
 That covers the fitted operator dictionaries and the small tables in derived/,
 as well as the dLDS dictionaries, coefficient arrays and fit records and the
-keypoint-MoSeq fit in the companion archive (social_dlds_fits.tar.zst).
+keypoint-MoSeq fit (derived/dyadic/coefficients_F30.tar.xz and the GitHub release assets).
 
 This licence does not cover the two public source datasets or repackaged
 coordinate data derived from them. The release therefore directs users to the

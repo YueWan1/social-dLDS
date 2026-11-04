@@ -1,7 +1,7 @@
 # keypoint-MoSeq comparison
 
-The keypoint-MoSeq side of the dyadic analysis. It reads the published keypoint-MoSeq fit (`keypoint_moseq/results.h5` in the
-companion archive, see the Data section of the [README](../README.md#data)); nothing in `dlds_release/`, `analyses/` or `plots/`
+The keypoint-MoSeq side of the dyadic analysis. It reads the published keypoint-MoSeq fit (`keypoint_moseq/results.h5`, a GitHub
+release asset that `bash reproduce.sh data` downloads); nothing in `dlds_release/`, `analyses/` or `plots/`
 imports this folder.
 
 | file | what it does | output |
@@ -13,10 +13,9 @@ imports this folder.
 | `figures/syllable_dictionary.py` | the 28 substantive syllables | `out/figures/syllable_dictionary/` (Fig 4b) |
 
 ```bash
-bash reproduce.sh kpms                          # kpms/analyses
-bash reproduce.sh figures syllable_dictionary   # Fig 4b (pip install -e '.[moseq]')
-bash reproduce.sh fit-kpms --demo               # two sessions, a few iterations: checks that keypoint-MoSeq runs
-bash reproduce.sh fit-kpms --output DIR         # the full fit (it does not overwrite the published one)
+bash reproduce.sh all                           # kpms/analyses and Fig 4b with everything else (Fig 4b: pip install -e '.[moseq]')
+bash fit.sh kpms --demo                         # two sessions, a few iterations: checks that keypoint-MoSeq runs
+bash fit.sh kpms --output DIR                   # the full fit (it does not overwrite the published one)
 ```
 
 A refit is a new Gibbs chain: its syllables are numbered differently and do not match the published fit frame for frame, so the

@@ -7,78 +7,67 @@ Code for
 > bioRxiv (2026), [doi 10.64898/2026.11.03.764108](https://doi.org/10.64898/2026.11.03.764108)
 
 ```text
-CalMS21 keypoints -> FEATURE27 (features/) -> dLDS fit in Julia (julia/) -> dictionary F and coefficients c
-F, c -> analyses/ (statistics and tests, out/analyses/) -> plots/figures/ (out/figures/<name>/, one pdf per panel)
+CalMS21 keypoints -> FEATURE27 (features/) -> dLDS fit in Julia (julia/, fit.sh) -> dictionary F_30 and coefficients c (derived/)
+F_30, c, keypoints -> analyses/ (the claims, out/analyses/) -> plots/figures/ (the panels, out/figures/<name>/)
 ```
 
 ## Install
 
-Python 3.11 or later; Julia 1.12 for the fits.
+Python 3.11 or later.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-python -m pip install -e .                                # '.[moseq]' adds keypoint-MoSeq, for Fig 4b and fit-kpms
-julia --project=julia -e 'using Pkg; Pkg.instantiate()'
-cp paths.example.yml paths.yml
+python -m pip install -e .        # '.[moseq]' adds keypoint-MoSeq, for Fig 4b and for fitting it
 bash reproduce.sh check
 ```
 
-## Data
+Everything is written under `./data_root` and `./out`; `paths.example.yml` says how to put it elsewhere.
 
-- **CalMS21 Task 1** ([CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991)). Download, convert and build the
-  model input (details in [features/README.md](features/README.md)):
-
-  ```bash
-  bash features/fetch_calms21.sh
-  bash reproduce.sh convert-calms21
-  bash reproduce.sh features-dyadic
-  ```
-
-- **The paper's fits**, `social_dlds_fits.tar.zst` (42 MB, [download](link), SHA-256
-  `5e51ce4c4ba171134fc1d23252e7fcd07ce80b9b8353fdeaf9019f7d23a6848d`): the dLDS dictionary F_30 with the coefficients of the
-  69 sessions, and the keypoint-MoSeq fit (`results.h5`, kappa = 3e4). Extract it into `data_root`:
-
-  ```bash
-  tar --zstd -xf social_dlds_fits.tar.zst -C <data_root>
-  ```
-
-  F_30 and the 14 re-fitted dictionaries also ship in `derived/dyadic/`.
-
-- **The CalMS21 videos** (the same record) are needed only for the video frames of Fig 7d and e; unpack them as
-  `raw_data_root/calms21/task1_videos_mp4/train/`. Without them that figure is reported as skipped.
-
-## Reproduce
+## Reproduce the paper
 
 ```bash
-bash reproduce.sh fit-global
-bash reproduce.sh fit-kpms
-bash reproduce.sh refits
-bash reproduce.sh analyses     # every analysis -> out/analyses/<topic>.json and out/analyses/conclusions.md
-bash reproduce.sh kpms         # the keypoint-MoSeq side of the analyses -> out/statistics/kpms/
-bash reproduce.sh figures      # every figure -> out/figures/<name>/
-bash reproduce.sh test         # convention tests, and every analysis against tests/reference/ (about 3 min)
+bash reproduce.sh data            # once: the data below (650 MB of downloads, then about 20 s)
+bash reproduce.sh all             # every analysis and figure panel, compared with the published results (about 4 min)
 ```
 
-The analyses use the published dictionary F_30, the sign-aligned mean of 30 leave-one-session-out fits (Methods; `bash reproduce.sh
-fit-loso`, then `bash reproduce.sh consensus`); the global fit agrees with it (cos 0.997). Fitting and inference options are in [julia/README.md](julia/README.md). A keypoint-MoSeq refit is a new Gibbs
-chain: its syllables are numbered differently from the published fit, so the paper's syllable numbers come from the published
-`results.h5`; see [kpms/README.md](kpms/README.md).
+`all` writes the claims of the paper, each with its value and its test, to `out/analyses/conclusions.md` (one json per analysis
+beside it) and the data panels of the figures to `out/figures/<name>/`, one pdf per panel
+([docs/FIGURE_INDEX.md](docs/FIGURE_INDEX.md) maps them to the paper). It ends by comparing every result with the published one in
+`reproduction/`. A step whose input is absent is reported with the step that makes it, and the others still run.
 
-Each target runs every script and ends with a summary: what ran, what was skipped (an input that is not distributed), what is
-missing (with the step that makes it) and what failed (with its traceback above).
+## Data
+
+`bash reproduce.sh data` gathers:
+
+| | size | from |
+| --- | ---: | --- |
+| CalMS21 Task 1 keypoints and annotations | 457 MB | [CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991), converted and encoded as FEATURE27 ([features/README.md](features/README.md)) |
+| F_30 and the coefficients of the 69 sessions | 11.5 MB | this repository, `derived/dyadic/` |
+| the keypoint-MoSeq fit (`results.h5`, kappa = 3e4) | 29 MB | the [v0.2.0 release](https://github.com/YueWan1/social-dLDS/releases/tag/v0.2.0), `keypoint_moseq_fit.tar.xz` |
+| the coefficients of the 14 re-fitted dictionaries | 161 MB | the same release, `refit_coefficients.tar.xz` |
+| the CalMS21 videos (only for the video frames of Fig 7d, e) | 26 GB | CaltechDATA, with `bash reproduce.sh data --videos` |
+
+## Fit from scratch
+
+`bash fit.sh` fits the models instead of using the published fits: the leave-one-session-out dictionaries and their consensus F_30,
+the coefficients of a dictionary, the 14 re-fits, keypoint-MoSeq ([julia/README.md](julia/README.md),
+[kpms/README.md](kpms/README.md)). A keypoint-MoSeq refit is a new Gibbs chain whose syllables are numbered differently, so the
+paper's syllable numbers come from the published `results.h5`.
 
 ## Layout
 
 ```text
+reproduce.sh    the data, every analysis and figure, and the comparison with reproduction/
+fit.sh          the fits from scratch
 features/       CalMS21 download, conversion and FEATURE27
 julia/          the dLDS model and the drivers of the fits
 dlds_release/   the Methods as a package: data/methods/plotting/
 analyses/       one script per result of the paper, with its tests
 plots/figures/  one script per figure
 kpms/           the keypoint-MoSeq comparison: the fit, its analyses, Fig 4b
-tests/          convention tests on synthetic data; regression against tests/reference/
-derived/        F_30 and the re-fitted dictionaries
-scripts/        environment check and the script runner
+derived/        F_30, its coefficients and the re-fitted dictionaries
+reproduction/   the published results that reproduce.sh all is compared with
+scripts/        the script runner, the data step, the comparison, the environment check
 ```
 
 ## Licence

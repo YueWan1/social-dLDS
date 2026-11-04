@@ -1,14 +1,6 @@
-"""Every analysis (analyses/, conclusions last) and its keypoint-MoSeq side (kpms/analyses), rerun from the data, against the
-accepted outputs in tests/reference/ (analyses/<topic>.json, kpms/<name>.json).
-
-Needs the data (paths.yml or the SOCIAL_DLDS_* variables).  Each script runs through scripts/run.py: one whose optional input is
-not distributed is 'skipped', one whose input is missing is 'missing' (neither is a failure of the test), an error is 'failed'.
-The scripts write into a temporary output root, never into out/.  Numbers must agree to 1e-9 (relative); everything else exactly.  When a
-change of method is intended, rerun the script and copy its json into tests/reference/.
-
-Run with `pytest tests/test_regression.py` or `python tests/test_regression.py` (about five minutes).  Scripts marked
-'# regression: slow' (the keypoint-MoSeq decoding references) run only with SOCIAL_DLDS_SLOW_TESTS=1.
-"""
+"""Every analysis and its keypoint-MoSeq side rerun from the data and compared with tests/reference/ (numbers to 1e-9).
+When a change of method is intended, rerun the script and copy its json into tests/reference/.  Scripts marked
+'# regression: slow' run only with SOCIAL_DLDS_SLOW_TESTS=1."""
 
 import json
 import math

@@ -1,23 +1,14 @@
-# Copy to paths.yml and edit. paths.yml is gitignored.
-#
-# Environment variables override these:
-#   SOCIAL_DLDS_ROOT          -> data_root
-#   SOCIAL_DLDS_RAW_ROOT      -> raw_data_root
-#   SOCIAL_DLDS_RESULTS_ROOT  -> results_root
-#   SOCIAL_DLDS_OUT           -> out_root
+# Copy to paths.yml and edit (paths.yml is git-ignored).  The variables SOCIAL_DLDS_ROOT, SOCIAL_DLDS_RAW_ROOT,
+# SOCIAL_DLDS_RESULTS_ROOT and SOCIAL_DLDS_OUT override the four keys.
 
-# Where the Zenodo derived-artifact bundles are unpacked. The bundles preserve
-# the original analysis layout, so this directory will contain a dLDS/results/
-# subtree. Roughly 650 MB for all four bundles; 105 MB if you only take bundle 1
-# (enough to redraw most figures).
+# Where social_dlds_fits.tar.zst is extracted (it unpacks into dLDS/results/).
 data_root: /path/to/social-dlds-data
 
-# Third-party public datasets.
-# Populated by features/fetch_calms21.sh.
+# The CalMS21 download (features/fetch_calms21.sh writes it here).
 raw_data_root: /path/to/social-dlds-raw
 
-
+# Optional: where the converted CalMS21 arrays, FEATURE27 and the fits are written and read (default data_root/dLDS/results).
 # results_root: /path/to/social-dlds-work/results
 
-# Regenerated figures and recomputed tables
+# The regenerated analyses and figures.
 out_root: ./out

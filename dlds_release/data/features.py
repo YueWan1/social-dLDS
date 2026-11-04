@@ -1,7 +1,5 @@
-"""Egocentric interaction feature encoding
-encode_dyadic builds the 27-D raw feature y of one session from its cleaned, smoothed keypoints (keypoints.clean_calms21,
-smooth_calms21)
-"""
+"""The 27-D state of one session (FEATURE27): the resident's pose in its own frame (SELF), eleven distances to the intruder
+(DIST) and the intruder's position in the resident's frame (DIRC); and its normalisation."""
 
 from __future__ import annotations
 
@@ -22,7 +20,7 @@ INTRUDER_HEAD, INTRUDER_BODY = (1, 0, 2, 3), (3, 4, 6, 5)
 
 
 def encode_dyadic(keypoints: np.ndarray, pose_sigma: float | None = POSE_SIGMA, eps: float = 1e-8) -> np.ndarray:
-    """(27, T) raw feature y of one session from (T, mouse, xy, keypoint) keypoints in px (mouse 0 the resident)."""
+    """(27, T) state y in px from cleaned, smoothed (T, mouse, xy, keypoint) keypoints (mouse 0 the resident)"""
     resident = keypoints[:, 0].transpose(0, 2, 1).astype(float)
     intruder = keypoints[:, 1].transpose(0, 2, 1).astype(float)
     T = len(resident)
@@ -56,11 +54,12 @@ def encode_dyadic(keypoints: np.ndarray, pose_sigma: float | None = POSE_SIGMA, 
 
 
 def normalise(y: np.ndarray) -> np.ndarray:
+    """the dLDS input x = y / std / q99 of one session"""
     x = y.astype(float) / np.maximum(np.std(y, axis=1, ddof=1, keepdims=True), 1e-3)
     return x / max(np.quantile(np.abs(x), 0.99), 1e-6)
 
 
 def pixels_per_unit(y: np.ndarray) -> np.ndarray:
-    """d_i for one session"""
+    """px per unit of x for each of the 27 dimensions (std x q99), one session"""
     sd = np.maximum(np.std(y.astype(float), axis=1, ddof=1), 1e-3)
     return sd * max(np.quantile(np.abs(y / sd[:, None]), 0.99), 1e-6)

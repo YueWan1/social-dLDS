@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Build the paper's 27-D resident-centred CalMS21 features (the Julia input) from the per-session arrays of calms21.convert.
-
-Command-line wrapper around dlds_release.data: keypoints.clean_calms21 and smooth_calms21, then features.encode_dyadic (rows 0-13 the
-resident pose, 14-24 the distances, 25-26 the intruder direction).  The published smoothing values are the defaults.
-"""
+"""Build FEATURE27, the input of the fits, from the CalMS21 arrays (clean, smooth, encode); the defaults are the paper's."""
 
 from __future__ import annotations
 
@@ -17,7 +13,7 @@ from dlds_release.data.paths import results_path
 
 
 def export_session(mouse_id: int, *, kp_sigma: float, pose_sigma: float, out_dir: Path, raw_dir: Path | None, overwrite: bool) -> dict:
-    """Build and save one session: FEATURE27_mouseNNN.npy (27, T) and failure_mask_mouseNNN.npy (T,), the full-pose failures."""
+    """write FEATURE27_mouseNNN.npy (27, T) and failure_mask_mouseNNN.npy (T,) of one session"""
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = f"{mouse_id:03d}"
     outputs = {"feature": out_dir / f"FEATURE27_mouse{tag}.npy", "mask": out_dir / f"failure_mask_mouse{tag}.npy"}

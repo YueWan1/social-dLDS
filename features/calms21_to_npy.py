@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Split the CalMS21 task 1 training JSON into per-session arrays (dlds_release.data.calms21.convert).
-
-Writes <results_root>/calms21_raw/mouseNNN_{keypoints,scores,annotations}.npy: keypoints (T, mouse, xy, keypoint) and scores
-(T, mouse, keypoint) as float32, labels (T,) as int8, values unchanged.  Existing files are kept unless --overwrite is given.
-"""
+"""Split the CalMS21 task 1 training JSON into per-session arrays (results_root/calms21_raw/mouseNNN_<field>.npy)."""
 
 from __future__ import annotations
 

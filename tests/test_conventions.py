@@ -1,7 +1,4 @@
-"""The conventions of the Methods, checked on small synthetic data where the right answer is known (no data needed, seconds).
-
-Run with `pytest tests/` or `python tests/test_conventions.py`.
-"""
+"""The conventions of the Methods on small synthetic data where the answer is known (no data needed, seconds)."""
 
 import numpy as np
 
@@ -12,7 +9,6 @@ from dlds_release.methods import action_prediction as ap, angles, configuration,
 RNG = np.random.default_rng(0)
 
 
-# ---- features: the observation map D -------------------------------------------------------------------------------------------
 def test_normalise_is_D_inverse():
     y = RNG.normal(size=(5, 400)) * np.array([[1.0], [10.0], [0.5], [3.0], [100.0]]) + 7.0
     x = features.normalise(y)
@@ -27,7 +23,6 @@ def test_dyadic_layout():
     assert features.BLOCK_PAIRS[0] == ("SELF", "SELF") and len(features.BLOCK_PAIRS) == 9
 
 
-# ---- frames: the transition table ------------------------------------------------------------------------------------------------
 def test_transition_table_alignment():
     n = [3, 2]
     tr = frames.table(("a", "b"), n, [np.ones(3, bool), np.array([True, False])],
@@ -36,7 +31,6 @@ def test_transition_table_alignment():
     assert list(tr.valid) == [True, True, True, True, False] and tr.XO.shape == (1, 5)
 
 
-# ---- nulls -------------------------------------------------------------------------------------------------------------------------
 def test_p_value_formula():
     null = np.arange(1000, dtype=float)
     assert nulls.p_upper(1e9, null) == 1 / 1001 and nulls.p_upper(-1.0, null) == 1.0
@@ -73,7 +67,6 @@ def test_circular_shift_enrichment_matches_counting():
     assert np.allclose(nulls.enrichment(labels, active, reference), e)  # the ratio alone agrees with the null version
 
 
-# ---- operators: reading a matrix -----------------------------------------------------------------------------------------------
 def test_leading_directions_recover_known_eigenvectors():
     Q, _ = np.linalg.qr(RNG.normal(size=(6, 6)))
     B = Q @ np.diag([0.9, -0.4, 0.2, 0.1, 0.05, 0.01]) @ Q.T
@@ -113,7 +106,6 @@ def test_rigid_rotation_of_a_rotated_pose():
     assert r["r2_free"] > 0.99 and r["angle_deg"] > 0 and r["pivot_px"] < 1e-9
 
 
-# ---- action prediction on a synthetic operator ------------------------------------------------------------------------------------
 def test_action_prediction_recovers_a_planted_direction():
     Q, _ = np.linalg.qr(RNG.normal(size=(6, 6)))
     B = Q @ np.diag([0.95, 0.3, 0.2, 0.1, 0.05, 0.01]) @ Q.T
@@ -125,7 +117,6 @@ def test_action_prediction_recovers_a_planted_direction():
     assert ph["+"]["cos"] > 0.95 and ph["-"]["cos"] > 0.95
 
 
-# ---- geometry ------------------------------------------------------------------------------------------------------------------
 def test_angles_and_page_coordinates():
     assert np.isclose(angles.line_angle(np.array([1.0, 0]), np.array([-1.0, 1])), 45.0)
     assert angles.wrap_deg(190) == -170 and angles.line_distance_deg(10, 190) == 0
@@ -139,7 +130,6 @@ def test_angular_velocity_wraps_and_is_positive_to_the_left():
     assert np.allclose(angles.angular_velocity(h, fps=30.0), [60.0, 30.0, -120.0])
 
 
-# ---- timecourse: bouts, pulses, events -------------------------------------------------------------------------------------------
 def test_bouts_need_length_and_a_clean_window():
     lab = np.zeros(300, int)
     lab[100:130] = 2  # 30 transitions
@@ -185,7 +175,6 @@ def test_events_need_a_peak_and_the_frame_set():
     assert timecourse.events(c, inside, np.ones(100, bool)) == []
 
 
-# ---- decoding ------------------------------------------------------------------------------------------------------------------
 def test_greedy_minimum_order_and_tie_rule():
     def ladder(per_op):
         ev = lambda ops: (np.mean([per_op[o] for o in ops], 0), np.ones(3))

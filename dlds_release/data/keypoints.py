@@ -1,5 +1,4 @@
-"""Cleaning of the CalMS21 keypoints, linear intepolation and Gaussian Filter Smoothing
-"""
+"""Cleaning of the CalMS21 keypoints: low-confidence samples interpolated in time, then Gaussian smoothing."""
 
 from __future__ import annotations
 
@@ -9,14 +8,15 @@ from scipy.ndimage import gaussian_filter1d
 CONF_THRESHOLD, BAD_FRAME_FRACTION = 0.5, 0.6
 KP_SIGMA = 1.0
 
+
 def qc_confidence(
     keypoints: np.ndarray,
     scores: np.ndarray,
     conf_thresh: float = CONF_THRESHOLD,
     bad_frac: float = BAD_FRAME_FRACTION,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(mouse, xy, keypoint, T) keypoints with their low-confidence samples interpolated, and the (T,) full-pose failure mask;
-    scores (mouse, keypoint, T)."""
+    """(mouse, xy, keypoint, T) keypoints with the samples below conf_thresh interpolated, and the (T,) mask of frames where more
+    than bad_frac of the samples are below it; scores (mouse, keypoint, T)"""
     clean = keypoints.astype(float).copy()
     failure = (scores < conf_thresh).mean(axis=(0, 1)) > bad_frac
     time = np.arange(keypoints.shape[-1])
@@ -44,5 +44,4 @@ def clean_calms21(keypoints: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray
 
 
 def smooth_calms21(keypoints: np.ndarray, sigma: float | None = KP_SIGMA) -> np.ndarray:
-    """smooth on (T, mouse, xy, keypoint) keypoints."""
     return smooth_keypoints_simple(keypoints.transpose(1, 2, 3, 0), sigma).transpose(3, 0, 1, 2)

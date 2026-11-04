@@ -32,8 +32,5 @@ plots/print/
 # The single-mouse analysis, parked locally until it is rewritten (see single_mouse/README.md)
 single_mouse/
 
-# The leave-one-session-out fits behind F_30, kept for the authors (see julia/loso/README.md)
-julia/loso/
-
 # The keypoint-MoSeq kappa sweep (Supp. Table, parameter sensitivity), kept for the authors
 kpms/kappa_sweep/

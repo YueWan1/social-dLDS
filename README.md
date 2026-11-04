@@ -3,6 +3,8 @@ Code for
 > **Discovering compositional, interpretable structure in social behavior**
 >
 > Yue Wan, Sai Koukuntla, Ahmed El Hady, Mikio Aoi, Adam S. Charles
+>
+> bioRxiv (2026), [doi 10.64898/2026.11.03.764108](https://doi.org/10.64898/2026.11.03.764108)
 
 ```text
 CalMS21 keypoints -> FEATURE27 (features/) -> dLDS fit in Julia (julia/) -> dictionary F and coefficients c
@@ -57,8 +59,8 @@ bash reproduce.sh figures      # every figure -> out/figures/<name>/
 bash reproduce.sh test         # convention tests, and every analysis against tests/reference/ (about 3 min)
 ```
 
-The analyses use the published dictionary F_30, the mean of 30 leave-one-session-out fits (Methods); the global fit agrees with
-it (cos 0.997). Fitting and inference options are in [julia/README.md](julia/README.md). A keypoint-MoSeq refit is a new Gibbs
+The analyses use the published dictionary F_30, the sign-aligned mean of 30 leave-one-session-out fits (Methods; `bash reproduce.sh
+fit-loso`, then `bash reproduce.sh consensus`); the global fit agrees with it (cos 0.997). Fitting and inference options are in [julia/README.md](julia/README.md). A keypoint-MoSeq refit is a new Gibbs
 chain: its syllables are numbered differently from the published fit, so the paper's syllable numbers come from the published
 `results.h5`; see [kpms/README.md](kpms/README.md).
 

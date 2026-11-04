@@ -1,14 +1,16 @@
 # Julia dLDS
 
-The dLDS model (`src/`, Sai Koukuntla's https://github.com/saikoukunt/dLDS) and the drivers of the fits (`drivers/`):
+The dLDS model (`src/`, Sai Koukuntla's https://github.com/saikoukunt/dLDS) and the drivers of the fits (`drivers/`, `loso/`):
 
 | Driver | What it does |
 | --- | --- |
+| `loso/fit_loso.jl` | the leave-one-session-out fits behind F_30 (`bash reproduce.sh fit-loso`; see [loso/README.md](loso/README.md)) |
+| `loso/consensus.jl` | F_30 from the folds: each operator's sign aligned to the first fold, then the mean (`bash reproduce.sh consensus`) |
 | `fit_joint_sessions.jl` | one dictionary fitted jointly to several sessions, then their coefficients; `bash reproduce.sh fit-global` runs it on all 69 sessions with the paper's settings |
 | `infer_coefficients.jl` | the coefficients of every session for a fixed dictionary (how the published coefficients were made from F_30) |
 | `profiles.jl` | the hyperparameters (`demo`, `dyadic`) and the code the drivers share: loading and normalising the inputs, fitting, inference, naming |
 
-The published dictionary F_30 is the sign-aligned mean of 30 leave-one-session-out fits (Methods); it ships in
+The published dictionary F_30 is the sign-aligned mean of 30 leave-one-session-out fits (Methods; `loso/`); it ships in
 `../derived/dyadic/F_universal.npy` with its fit record `F_universal_params.txt`.  Checks against the published files:
 `infer_coefficients.jl` with F_30 gives the same active frames as the published coefficients and values within 7e-9 (the solver
 tolerance is 1e-8); `fit_joint_sessions.jl --profile dyadic --seed 0` on the 69 sessions reproduces the September global fit bit for

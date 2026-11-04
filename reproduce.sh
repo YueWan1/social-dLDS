@@ -20,6 +20,8 @@ Usage: bash reproduce.sh <target> [options]
   convert-calms21    the CalMS21 JSON -> per-session arrays
   features-dyadic    the arrays -> FEATURE27, the input of the fits
   fit-global         optional: one dictionary fitted to all 69 sessions [--seed 0] [--output DIR] (about 4 min)
+  fit-loso           the leave-one-session-out fits behind F_30 --output DIR [--folds 1-30] (4-6 min per fold)
+  consensus          F_30 from the folds: sign-aligned mean --loso-dir DIR --output DIR [--folds 1-30]
   fit-joint          a dictionary fitted to the sessions given (julia/drivers/fit_joint_sessions.jl options)
   infer              the coefficients of every session for a fixed dictionary (julia/drivers/infer_coefficients.jl options)
   fit-kpms           optional: keypoint-MoSeq with the paper's settings (about 2.5 h; '.[moseq]'; --demo checks the install)
@@ -40,6 +42,8 @@ case "$target" in
     check) "$PYTHON" scripts/check_env.py ;;
     convert-calms21) "$PYTHON" features/calms21_to_npy.py "$@" ;;
     features-dyadic) "$PYTHON" features/build_feature27_dyadic.py "$@" ;;
+    fit-loso) "$JULIA" --project=julia julia/loso/fit_loso.jl --input-dir "$(path 'feature27_dir()')" "$@" ;;
+    consensus) "$JULIA" --project=julia julia/loso/consensus.jl "$@" ;;
     fit-joint) "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl "$@" ;;
     infer) "$JULIA" --project=julia julia/drivers/infer_coefficients.jl "$@" ;;
     fit-global)

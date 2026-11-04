@@ -1,7 +1,4 @@
-"""The conclusions of every analysis in one table: each analyses/<topic>.py lists the claims its results support (id, claim, value,
-test); this script reads them from out/analyses/<topic>.json for every analysis script in analyses/, prints them and writes
-out/analyses/conclusions.md.  An analysis without its json (not run yet, or failed) is left out and named at the top of the table.
-"""
+"""The claims of every analysis in one table (conclusions.md); an analysis without its json (not run or failed) is named first."""
 
 from pathlib import Path
 

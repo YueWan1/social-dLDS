@@ -1,16 +1,5 @@
-"""The keypoint-MoSeq side of analyses/timecourse.py (Fig 7e bottom, result_8:44-46, 56-60): syllables.py gives the dyadic fit's
-syllable of the produced frame on the present transitions, with the raw labels.
-
-  e bottom  investigation bouts (as analyses/timecourse.py), split by the intruder's side: the share of the bouts' frames in each substantive
-            syllable in 0.1 s bins from -1 to +1 s around onset and offset, the syllables stacked by their mean angular velocity
-            (syllables.mean_omega), the rest as 'other'; the syllable-weighted angular velocity inside the bouts of each side
-  text      the share of investigation frames on which f_2, f_3 or f_6 is active, and how many syllables (by their share of investigation
-            frames) it takes to cover 95% of them; the most enriched syllable for investigation among those with >= 1,000 present
-            transitions (nulls.enrichment) and its share of investigation frames; the mean speed of the resident's centroid
-            (configuration.kinematics) in each substantive syllable and in each phase of the eight decoded operators
-
-Writes out/statistics/kpms/timecourse_syllables.json.
-"""
+"""Which keypoint-MoSeq syllables fill the investigation bouts (split by the side the intruder is on), how many syllables cover
+the investigation frames, and how fast is the resident in each syllable and each operator phase?"""
 
 import numpy as np
 
@@ -21,13 +10,13 @@ from dlds_release.methods.decoding import CANDIDATES
 
 from kpms import syllables as syl
 
-HALF_E = 30  # +/- 1 s, as Fig 7e top
+HALF_E = 30  # +/- 1 s, as in analyses/timecourse.py
 BIN = 3  # 0.1 s
 MIN_UNIT = 1000
 
 
 def investigation_sides(tr, Z, SUB, OMEGA, stack):
-    """e bottom: the share of the frames per syllable in 0.1 s bins around the investigation bouts of each side of the intruder, and
+    """by the side the intruder is on: the share of the frames per syllable in 0.1 s bins around the investigation bouts, and
     the mean angular velocity of the syllables inside the bouts"""
     bearing = dy.intruder_bearing()
     win, inside = {1: {"on": [], "off": []}, -1: {"on": [], "off": []}}, {1: [], -1: []}
@@ -76,7 +65,7 @@ def coverage(tr, C, Z, SUB):
 
 
 def speeds(tr, C, Z, SUB):
-    """the resident's mean speed per syllable and per operator phase (phases on >= 1,000 frames), and over all and attack frames"""
+    """the resident's mean speed per syllable and per operator phase (on >= 1,000 frames), and over all and attack frames"""
     speed = np.concatenate([cf.kinematics(s).speed for s in tr.sids])
     ok = tr.present & np.isfinite(speed)
     sy = sorted(((float(speed[ok & (Z == s)].mean()), int(s)) for s in SUB), reverse=True)
@@ -88,7 +77,7 @@ def speeds(tr, C, Z, SUB):
                 syllables=[dict(syllable=s, mean=v) for v, s in sy], phases=[dict(phase=n, mean=v) for v, n in ph])
 
 
-def main():
+def compute():
     tr = dy.transitions()
     C = dy.pooled_coefficients()
     Z, _ = syl.on_transitions()
@@ -96,9 +85,13 @@ def main():
     OMEGA = syl.mean_omega()
     stack = sorted(SUB, key=lambda s: OMEGA[s])
     cov, best = coverage(tr, C, Z, SUB)
-    paths.write_statistics("kpms", "timecourse_syllables", dict(fps=tc.FPS, half_e=HALF_E, bin=BIN, stack=stack, omega={str(s): OMEGA[s] for s in stack},
-                                                   sides=investigation_sides(tr, Z, SUB, OMEGA, stack), coverage=cov, best_syllable=best,
-                                                   speed=speeds(tr, C, Z, SUB)))
+    return dict(fps=tc.FPS, half_e=HALF_E, bin=BIN, stack=stack, omega={str(s): OMEGA[s] for s in stack},
+                sides=investigation_sides(tr, Z, SUB, OMEGA, stack), coverage=cov, best_syllable=best,
+                speed=speeds(tr, C, Z, SUB))
+
+
+def main():
+    paths.write_statistics("kpms", "timecourse_syllables", compute())
 
 
 if __name__ == "__main__":

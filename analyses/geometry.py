@@ -1,33 +1,5 @@
-"""Analysis: what the three geometry operators f_4, f_11 and f_10 read from the state, and how f_4 gates on the separation of the two
-animals while f_11 and f_10 orient towards the intruder.
-
-Each operator is read through one output row M_k = f_k[R, SELF u DIST] (R = DIST for f_4, DIRC for f_11 and f_10) and its leading
-singular triple (u_k, sigma_k, v_k), v_k = [v_{k,s}; v_{k,d}] signed so that v_{k,s} points along the mean pose (operators.row_svd).
-Then u_k . M_k x = sigma_k (z_k + s_k) with z_k = v_{k,s} . x^SELF and s_k = v_{k,d} . x^DIST (operators.scalar_inputs).
-
-  rows         rank one: the share of the output c_k M_k x on the active frames that lies along u_k (operators.output_share); v_{k,s}
-               against the mean pose and v_{k,d} (for f_4 also -u_4) against the uniform vector 1/sqrt(11): acute angles
-  scalars      on the active frames, the signs of z_k, s_k and z_k + s_k (and how many frames with z_k + s_k <= 0 have all seven resident
-               keypoints at confidence >= 0.5); z_k and s_k against the separation (mean of the eleven distances) in SCALAR_EDGES bins
-               (>= MIN_BIN frames): the quartiles, the range of the z medians over their mean, r(s_k, separation) on all frames
-  level_form   output = c_k sigma_k (z_k + s_k) frame by frame: Pearson r between w_t = c_k sigma_k v_k . x_t and y_t = u_k . x_{t+1}
-               on the active frames, pooled and per session (sessions with >= operators.MIN_SESSION active frames)
-               TEST: the circular-shift null (nulls.circular_shift, N = nulls.N_SHIFT, seed nulls.SEED; c_k shifted within each
-               session, the active set follows the shifted c), upper-tail p for the pooled r and for the median of the per-session r,
-               reported with the null mean (no z)
-  gate         f_4 opens with the separation, whatever the bearing: P(c_4 != 0) in GATE_EDGES bins of the separation by the eight
-               bearing octants of the intruder (centred ahead; cells >= MIN_BIN frames), the share of its frame-weighted variance
-               left to the bearing within a separation bin, the separation where P(c_4 != 0) = 0.5; the same against the centroid
-               distance (10 px bins, >= 100 frames) as a radius, and the share of the c_4 != 0 frames inside it and within 100 px;
-               the sign of c_4; the labelled behaviours against |c_4| (c_4 = 0, then N_STRENGTH equal-count bins of |c_4| > 0)
-  compass      the signs of c_11 and c_10 select the intruder's side: the bearing axis of each DIRC row (operators.output_axis); with
-               one of the two active, the share of frames whose intruder lies on the side sign(c_k) u_k selects; with both active,
-               the share in the quadrant both select; the eight sign groups
-Frames: present transitions; active = coefficient exactly non-zero (frames.py); the separation, the intruder's position (DIRC features)
-and the scalars on the input frame x_t, the next pose y_t on x_{t+1}.  Descriptive results carry no test.
-
-Writes out/analyses/geometry.json: settings, results, tests, claims, and display (frame samples and histograms for figures).
-"""
+"""What do the geometry operators read from the state: does f_4 gate on the separation of the two animals, and do the signs of
+f_11 and f_10 select the side the intruder is on?"""
 
 import numpy as np
 
@@ -204,7 +176,7 @@ def claims(r, t):
     ]
 
 
-def main():
+def compute():
     tr = dy.transitions()
     F, C = dy.dictionary(), dy.pooled_coefficients()
     pos = dy.intruder_position("input")
@@ -222,7 +194,11 @@ def main():
         results=results, tests=dict(level_form=tests), claims=claims(results, dict(level_form=tests)),
         display=dict(f4_points=f4_points, compass_points=compass_points, level_form=hist, mean_pose=tr.X27[dy.SELF][:, tr.present].mean(1).tolist(),
                      self_px=dy.self_px().tolist(), dist_order=list(dy.DIST_ORDER), dist_names=list(dy.DIST_NAMES)))
-    paths.write_result("geometry", out)
+    return out
+
+
+def main():
+    paths.write_result("geometry", compute())
 
 
 if __name__ == "__main__":

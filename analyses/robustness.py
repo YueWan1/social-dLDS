@@ -1,25 +1,5 @@
-"""Analysis: do the functions of the paper recur when the dictionary is re-fitted from a new random initialisation?
-
-Dictionaries: F_30 and the 14 re-fits of dyadic.REFITS (two on all frames, twelve on 350 snippets per iteration; the same
-hyperparameters; seeds 6, 12, 13 and 16 diverged).  No re-fit is matched to F_30 operator by operator: each function is looked for in
-every dictionary on its own, and F_30 only calibrates the bend threshold.
-
-  recurrence      forward hold, bend substrate, distance gate, bearing compass, attack- and mount-specific phase in each dictionary
-                  (refits.functions, criteria in its header; Methods, Re-fitted dictionaries); the counts over the 14 re-fits
-                  TEST (attack, mount): the circular-shift null of the phase indicator on the near frames (nulls.circular_shift_enrichment,
-                  N = nulls.N_SHIFT, seed nulls.SEED), upper tail at the floor p; no other label at p < OTHER_P = 0.01 (at 0.05, F_30's
-                  own f_15+ fails through a 1.17-fold enrichment of 'other', p = 0.035); the label still at p <= 0.01 with the session
-                  that gives the phase most of its near label frames left out
-  investigation   the largest near-frame investigation enrichment of any phase in the 14 re-fits (same null)
-  units           the re-fits in which both units recur, ranked by the smaller action-prediction |cos| of their attack and mount phases
-                  (each the passing phase of largest enrichment / null mean; action_prediction.phases of the SELF row); F_30's are f_15+, f_9+
-  f_8 in f_15     in each re-fit, the operator j whose |c| best matches |c_15| (Pearson r over the pooled present transitions); r of
-                  |c_j| with |c_15|, with |c_15| + |c_8| and with |c_15| plus each other canonical operator, and f_8's rank among the
-                  14 additions (descriptive, no labels)
-Frames: present transitions; active = exactly non-zero; near = the dictionary's own gate exactly zero; poses on x_{t+1}.
-Needs the re-fitted coefficients (bash reproduce.sh refits).  Writes out/analyses/robustness.json (settings, results, tests, claims;
-display: the matrices and action predictions of F_30 and of the N_DRAWN re-fits with the largest score).
-"""
+"""Do the functions of F_30 recur in the 14 dictionaries re-fitted from new random initialisations?
+Needs the re-fitted coefficients (bash reproduce.sh refits)."""
 
 import numpy as np
 
@@ -61,8 +41,8 @@ def unit_rows(X, mask):
 
 
 def f8_in_f15(A, Au, B, PR):
-    """A, Au: |c| of F_30 and its unit rows; B: |c| of a re-fit.  The re-fit operator j closest to |c_15|, and r of |c_j| with |c_15|
-    plus each other canonical operator"""
+    """A, Au: |c| of F_30 and its unit rows; B: |c| of a re-fit.  The re-fit operator j closest to |c_15|, and r of |c_j|
+    with |c_15| plus each other canonical operator"""
     Bu = unit_rows(B, PR)
     RF = Au @ Bu.T  # canonical operator x re-fit operator
     j = int(RF[I15].argmax())
@@ -112,7 +92,7 @@ def claims(counts, iv, units, f8):
     ]
 
 
-def main():
+def compute():
     tr = dy.transitions()
     PR = tr.present
     recurrence, tests, units, drawn, f8 = [], {u: {} for u, _ in UNITS}, [], {}, []
@@ -144,7 +124,7 @@ def main():
     iv = max((dict(name=name(r["kind"], r["seed"]), **r["investigation_max"]) for r in re_), key=lambda x: x["enrichment"])
     print("counts over the 14 re-fits:", counts)
     print("drawn:", [name(u["kind"], u["seed"]) for u in units[1:1 + N_DRAWN]])
-    paths.write_result("robustness", dict(
+    return dict(
         settings=dict(frames="present transitions", threshold=frames.THRESHOLD, n_present=int(PR.sum()), n_transitions=int(PR.size),
                       dictionaries=[["published", 0, None]] + [list(r) for r in dy.REFITS], diverged_seeds=[6, 12, 13, 16],
                       criteria=dict(p_floor=refits.P_FLOOR, min_near=refits.MIN_NEAR, min_fold=refits.MIN_FOLD, other_p=refits.OTHER_P),
@@ -152,7 +132,11 @@ def main():
         results=dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=recurrence, investigation_max=iv, units=units, f8_in_f15=f8),
         tests=tests, claims=claims(counts, iv, units, f8),
         display=dict(drawn=[drawn[name(u["kind"], u["seed"])] for u in units[:1 + N_DRAWN]], xbar=tr.XI[:, PR].mean(1).tolist(),
-                     self_px=dy.self_px().tolist())))
+                     self_px=dy.self_px().tolist()))
+
+
+def main():
+    paths.write_result("robustness", compute())
 
 
 if __name__ == "__main__":

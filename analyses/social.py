@@ -1,26 +1,5 @@
-"""Analysis: what the two social operators f_9 and f_15 select in the behaviour: which labels their phases are enriched in, where the
-intruder is when they are active, how the two animals are arranged on the near frames, and how attack depends on the distance.
-The resident's action in each phase (the SELF row) is in analyses/action_prediction.py.
-
-  enrichment      each phase (f_9+, f_9-, f_15+, f_15-) over all present transitions and over the near frames (c_4 = 0):
-                  E_b = P(label b | phase) / P(label b) for every label (Methods, Behavior enrichment)
-                  TEST: the circular-shift null of the phase indicator (nulls.circular_shift_enrichment, N = nulls.N_SHIFT, seed
-                  nulls.SEED; the labels and the reference set stay in place), upper tail for an enrichment, lower for a depletion
-  bearing         the DIRC row of each operator: its axis u'_k (operators.output_axis), the bearing it predicts (+u'_k for c > 0, -u'_k
-                  for c < 0), the circular mean and R of the intruder's bearing on the phase's frames, their difference, and the
-                  share of frames whose intruder lies on the predicted side (sign(c) u'_k . x^DIRC > 0)
-  scalars         the SELF and DIRC rows of f_9 and f_15: the signs of z_k, s_k and z_k + s_k on the active frames (operators.scalar_signs)
-  headings        each phase on the near frames in the four relative-heading groups (geometry.py: same heading, faces left,
-                  opposite, faces right): share of the phase and of all near frames, R of the intruder's position and of the
-                  relative heading, enrichment of every label, the two animals' mean shapes, the resident's deviation from the mean
-                  shape of all present frames; for f_9+ the same-heading group with mount and for f_15+ the group most enriched in
-                  attack, TEST: the circular-shift null of that group's indicator
-  attack_distance P(attack) in 10 px bins of the centroid distance (|DIRC| on the produced frame) over all present transitions and
-                  over the positive phases of BEHIND; P(attack | f_k+) / P(attack) in 25 px bins from 50 to 200 px
-Frames: present transitions; active = exactly non-zero; labels, positions and shapes on the produced frame x_{t+1}; scalars on x_t.
-Writes out/analyses/social.json (settings, results, tests, claims; display: up to N_DOTS intruder centres per heading group of the
-positive phases, drawn with one generator per phase from seed 0).
-"""
+"""What do the social operators f_9 and f_15 select: the labels their phases are enriched in, the side the intruder is on, the
+arrangement of the two animals on the near frames, and how attack depends on the distance?"""
 
 import numpy as np
 
@@ -177,7 +156,7 @@ def claims(R, T):
     ]
 
 
-def main():
+def compute():
     tr = dy.transitions()
     F, C = dy.dictionary(), dy.pooled_coefficients()
     near = dy.near(C)
@@ -186,11 +165,15 @@ def main():
     results = dict(labels=labels, enrichment=enr, bearing=bearing(tr, F, C), scalars=scalars(tr, F, C), headings=head,
                    attack_distance=attack_distance(tr, C))
     tests = dict(enrichment=enr_tests, headings=head_tests)
-    paths.write_result("social", dict(
+    return dict(
         settings=dict(frames="present transitions; near = present with c_4 = 0; labels and geometry on x_{t+1}, scalars on x_t",
                       threshold=frames.THRESHOLD, n_present=int(tr.present.sum()), n_near=int(near.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED,
                       labels=list(dy.LABELS), groups=list(cf.GROUPS), behind=list(BEHIND), n_dots=N_DOTS, min_bin=MIN_BIN),
-        results=results, tests=tests, claims=claims(results, tests), display=dict(dots=dots)))
+        results=results, tests=tests, claims=claims(results, tests), display=dict(dots=dots))
+
+
+def main():
+    paths.write_result("social", compute())
 
 
 if __name__ == "__main__":

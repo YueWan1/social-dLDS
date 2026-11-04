@@ -1,14 +1,5 @@
-"""The keypoint-MoSeq side of analyses/decoding.py (Fig 7f, the grey references; result_8:49-60): decoding attack, mount and
-investigation from the syllables (one-hot syllable of the produced frame, decoding.py), and the comparison with all eight operators.
-
-  f     per behaviour, the substantive syllables enriched in the behaviour (syllables.enrichment, p < syllables.P_ENRICHED) and all
-        28 substantive syllables: AUC and bootstrap s.d.
-  text  each syllable set against all eight operators, with the paired resamples of analyses/decoding.py (same seed and order,
-        so the same resample matrix per behaviour): difference, 95% interval, P(difference >= 0), share of sessions higher
-
-Reads out/analyses/decoding.json (run analyses/decoding.py first) and the decoding cache (decoding.cache()); writes
-out/statistics/kpms/decoding_syllables.json.
-"""
+"""How well do the keypoint-MoSeq syllables decode attack, mount and investigation, compared with all eight operators?
+Reads the result of analyses/decoding.py and its cache."""
 
 # regression: slow (about 2 min without the cache)
 import numpy as np
@@ -21,7 +12,7 @@ from kpms import syllables as syl
 BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 
-def main():
+def compute():
     dc = paths.read_result("decoding")["results"]
     cache = dec.cache()
     tr = dy.transitions()
@@ -50,7 +41,11 @@ def main():
         for k, v in vs.items():
             print(f"  {k} - all 8: {v['diff']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}], P(>=0) {v['p_nonneg']:.4f}, "
                   f"sessions higher {v['sessions_higher']:.0%}")
-    paths.write_statistics("kpms", "decoding_syllables", out)
+    return out
+
+
+def main():
+    paths.write_statistics("kpms", "decoding_syllables", compute())
 
 
 if __name__ == "__main__":

@@ -1,19 +1,5 @@
-"""Fit keypoint-MoSeq to the 69 dyadic sessions with the paper's settings (Methods, keypoint-MoSeq baseline); needs the `moseq` extra.
-
-Input: the resident's seven MARS keypoints of every session with dLDS coefficients (syllables.resident_keypoints: low-confidence
-samples interpolated as for dLDS, not smoothed) with unit confidences, egocentric along centroid -> neck (anterior the neck,
-posterior all seven keypoints, so the heading is the dLDS forward axis).  keypoint-MoSeq's own pipeline: PCA with 5 latent
-dimensions, 50 iterations of the AR-HMM, then 500 of the full model at kappa = 3e4.  The published fit has a median syllable of
-367 ms and 28 syllables on at least 0.5% of frames.  About 2.5 h on a CPU; each checkpoint.h5 is about 3 GB.
-
-    bash reproduce.sh fit-kpms [--output DIR] [--demo]
-
-Writes the keypoint-MoSeq project into DIR/kpms_project (default DIR: results_root/keypoint_moseq, where the analyses read the fit)
-and copies its results.h5 and config.yml to DIR.  It does not overwrite a fit already in DIR (the published one): give another
---output, or set results_root elsewhere for a full refit.  A refit is a new Gibbs chain, so its syllables are numbered differently
-and do not match the published fit frame for frame.  --demo fits two sessions for three iterations of each stage, to check that
-keypoint-MoSeq runs.
-"""
+"""Fit keypoint-MoSeq to the 69 dyadic sessions with the paper's settings (about 2.5 h on a CPU); needs the `moseq` extra.
+A refit is a new Gibbs chain: its syllables are numbered differently from the published fit's (kpms/README.md)."""
 
 import argparse
 import shutil
@@ -48,6 +34,7 @@ def main():
     project = out / "kpms_project"
     project.mkdir(parents=True, exist_ok=True)
     kpms.setup_project(str(project), overwrite=True)
+    # anterior the neck, posterior all seven keypoints: the heading points from the centroid to the neck, the dLDS forward axis
     kpms.update_config(str(project), bodyparts=BODYPARTS, use_bodyparts=BODYPARTS, skeleton=SKELETON, anterior_bodyparts=["neck"],
                        posterior_bodyparts=BODYPARTS, fps=FPS)
     config = lambda: kpms.load_config(str(project))  # noqa: E731

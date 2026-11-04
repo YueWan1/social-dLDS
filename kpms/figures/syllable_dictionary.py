@@ -1,7 +1,5 @@
-"""The dyadic keypoint-MoSeq syllables (Fig 4b): the onset-aligned typical trajectory of every syllable used on at least 0.5% of
-frames (28), ordered by pooled usage, with the usage of all syllables above.  Reads the fit's results.h5 and the resident's
-keypoints (syllables.resident_keypoints); needs the `moseq` extra.  Writes out/figures/syllable_dictionary/substantive_syllables.pdf.
-"""
+"""The dyadic keypoint-MoSeq syllables (Fig 4b): the onset-aligned typical trajectory of each of the 28 used on at least 0.5% of
+frames, by pooled usage, with the usage of all syllables above; needs the `moseq` extra."""
 import numpy as np
 import h5py
 import matplotlib
@@ -9,8 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 
-# The trajectory recipe is keypoint-MoSeq's own, so the panel is drawn with the
-# same code the baseline was fitted with.  Needs the optional `moseq` extra.
+# keypoint-MoSeq's own recipe for the trajectories, from the package the baseline was fitted with
 from keypoint_moseq.util import get_typical_trajectories
 
 from dlds_release.data.paths import moseq_results, out_dir
@@ -19,19 +16,17 @@ from kpms.syllables import resident_keypoints
 KPMS = moseq_results()
 OUT = out_dir("figures", "syllable_dictionary")
 
-# resident MARS keypoints (config.yml use_bodyparts order) + visualization skeleton
+# MARS order (use_bodyparts of config.yml)
 NOSE, LE, RE, NECK, LH, RH, TAIL = range(7)
 BONES = [(NECK, NOSE), (NECK, LE), (NECK, RE), (NECK, LH), (NECK, RH), (LH, TAIL), (RH, TAIL)]
 PRE, POST, FPS = 5, 15, 30.0
 USAGE_MIN = 0.5  # percent of frames -> 28 qualifying syllables
 
-
-# Pooled usage and per-session coordinates
 counts = np.zeros(300, dtype=np.int64)
 coordinates, results = {}, {}
 with h5py.File(KPMS, "r") as f:
     for sid in sorted(f.keys()):
-        res = resident_keypoints(int(sid[5:]))  # (T,7,2) resident
+        res = resident_keypoints(int(sid[5:]))  # (T, 7, 2)
         g = f[sid]
         z = g["syllable"][:].astype(int); cen = g["centroid"][:]; hea = g["heading"][:]
         L = min(res.shape[0], len(z), len(cen), len(hea))
@@ -46,11 +41,8 @@ order = sorted(qual, key=lambda s: -usage[s])  # most-used first
 print(f"{len(qual)} syllables with usage >= {USAGE_MIN}% over {len(coordinates)} sessions")
 print("  " + ", ".join(f"s{s}({usage[s]:.1f}%)" for s in order))
 
-# Onset-aligned keypoint-MoSeq typical trajectories
-# min_frequency=0 because we already pre-select the 28 syllables by frame-usage (>=0.5%).
-# get_typical_trajectories' own min_frequency is BOUT-frequency, which would wrongly drop
-# few-but-long-bout syllables (e.g. s58: 0.53% of frames but only 101 long bouts); the
-# density min_instances=50 floor is the trajectory-quality criterion we keep.
+# min_frequency=0: the 28 are chosen by their share of frames; keypoint-MoSeq's min_frequency counts bouts and would drop a
+# syllable with few long bouts (s58: 0.53% of frames, 101 bouts)
 traj = get_typical_trajectories(coordinates, results, pre=PRE, post=POST, min_frequency=0.0,
                                 min_duration=3, density_sample=True, sampling_options={"n_neighbors": 50})
 syls = [s for s in order if s in traj]
@@ -59,7 +51,6 @@ if missing:
     print(f"WARNING: no typical trajectory for {missing}")
 print(f"{len(syls)} of {len(qual)} qualifying syllables have a typical trajectory")
 
-# Four-by-seven onion-skin layout
 nfr = PRE + POST
 show_fr = np.linspace(0, nfr - 1, 7).round().astype(int)
 cmap = plt.colormaps["viridis"]
@@ -69,8 +60,6 @@ META_GREY_LIGHT = "#7e8893"
 USAGE_BLUE = "#1f6fb2"
 USAGE_TAIL = "#c8ccd2"
 
-# Preserve usage ordering and label each thumbnail by syllable index.
-# The extra canvas height accommodates the shared metadata row.
 fig, axes = plt.subplots(nrow, ncol, figsize=(7.0, 2.92), facecolor="white")
 axes = np.atleast_1d(axes).ravel()
 for ax, s in zip(axes, syls):
@@ -110,15 +99,11 @@ sm = plt.cm.ScalarMappable(
     cmap=cmap,
     norm=plt.Normalize(-PRE / FPS * 1000, POST / FPS * 1000),
 )
-# Match Figure 1c: usage and trajectory-time keys share a metadata row above
-# the dictionary.  The grid has the same physical height and width as before;
-# it is translated downward rather than compressed.
+# the top of the canvas holds the usage and trajectory-time keys, as in Fig 1c
 fig.subplots_adjust(left=0.012, right=0.988, top=0.719, bottom=0.025,
                     wspace=0.02, hspace=0.035)
 
-# Usage and trajectory metadata.
-# Left: the full 98-syllable usage spectrum on a log axis, with the 28
-# substantive syllables in blue and the low-usage tail in grey.
+# left: the usage of every observed syllable (log axis), the substantive ones in blue
 usage_cx = 0.193
 fig.text(
     usage_cx, 0.955,
@@ -142,8 +127,7 @@ uax.spines["top"].set_visible(False); uax.spines["right"].set_visible(False)
 for _sp in ("left", "bottom"):
     uax.spines[_sp].set_color("#b8bec6"); uax.spines[_sp].set_linewidth(0.7)
 
-# Right: the same title / unlabelled viridis strip / time-range grammar used
-# in Figure 1c.  The range retains the actual pre-onset window used here.
+# right: the time key of the trajectories, as in Fig 1c
 time_x = 0.557
 fig.text(
     time_x, 0.955, "trajectory time",

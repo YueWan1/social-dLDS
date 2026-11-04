@@ -1,26 +1,5 @@
-"""Analysis: how the operators unfold in time around the labelled behaviours: the distance gate f_4 around attack, mount and
-investigation bouts, the c_9 pulses of mount, and the f_15+ events of attack with the two animals' speeds (timecourse.py,
-configuration.kinematics).
-
-  bouts         every maximal run of one label of at least timecourse.MIN_BOUT transitions whose +-MARGIN window is in the session and
-                present: c_9 (mount), c_15 (attack) and |c_4| around the onset and the offset, mean and s.e.m. over bouts, the share of
-                bouts with the coefficient positive and with c_4 = 0 at each lag, the peak of the mean curve; the gate around each bout
-                (when it closes before the onset, reopens after the offset, the share of bout transitions with it closed); the first
-                f_9+ / f_15+ after the gate closes.  Investigation, split by the side the intruder is on during most of the bout: c_2,
-                c_6 and |c_4| around the onset and offset (+-HALF_E), and the in-bout means and phase shares of c_2 and c_6
-  example       one mount bout (EXAMPLE): c_9 and the resident's pose along u_9, u_9 . (x_{t+1} - x_bar), and their r
-  pulses        the c_9 pulses on the near frames (c_4 = 0), trough to trough, with the peak at the middle of a landmark axis: c_9, the
-                pose along u_9, and the neck and tail base along the resident's body axis from the pulse start; duration, the share of
-                pulses in which the pose rises and falls, the neck moves back and the tail forward, their mount share against the near
-                frames, and the hip midpoint relative to the intruder over the pulses entirely in mount
-  events        the f_15+ events inside attack bouts (peak c_15 >= MIN_PEAK), +-EVENT_HALF around the peak: the resident's chase and the
-                intruder's flee speed along the line joining their centroids, and their distance; where the speeds cross (the
-                closest approach), the speeds before and after, the share of events in which the intruder moves away after the peak,
-                and the list of events (to choose video examples); the same events on all near frames with their attack share
-u_9 and x_bar are those of the action prediction of f_9 (out/analyses/action_prediction.json; run analyses/action_prediction.py
-first).  Frames: present transitions; labels, poses and keypoints (sigma 1) on the produced frame.  All results are descriptive.
-Writes out/analyses/timecourse.json (settings, results, claims).
-"""
+"""How do the operators unfold in time around the labelled bouts: the gate f_4, the c_9 pulses of mount and the f_15+ events of
+attack?  Reads u_9 from the result of analyses/action_prediction.py."""
 
 import numpy as np
 
@@ -56,7 +35,7 @@ def bout_windows(tr, C, b, m, half, bearing):
 
 
 def gate_summary(G):
-    """the gate over the bouts: when it closes before the onset and reopens after the offset, how much of each bout it is closed"""
+    """the gate over the bouts: when it closes before the onset and reopens after the offset, how much of each bout it is shut"""
     return dict(close=median_iqr([g["close"] for g in G]), already_closed=int(sum(g["close"] is None for g in G)),
                 reopen=median_iqr([g["reopen"] for g in G]), still_closed=int(sum(g["reopen"] is None for g in G)),
                 closed_share=float(np.mean([g["closed_share"] for g in G])), closed_all=float(np.mean([g["closed_all"] for g in G])),
@@ -79,8 +58,8 @@ def around(W, half, m):
 
 
 def by_side(tr, C, ev, W, lens):
-    """investigation bouts by the side the intruder is on during most of the bout: c_2, c_6 and |c_4| around the onset and the offset,
-    and the in-bout means and phase shares of c_2 and c_6"""
+    """investigation bouts by the side the intruder is on during most of the bout: c_2, c_6 and |c_4| around the onset and
+    the offset, and the in-bout means and phase shares of c_2 and c_6"""
     sides, out = np.array([x["side"] for x in ev]), {}
     for side, tag in ((1, "left"), (-1, "right")):
         k = sides == side
@@ -130,8 +109,8 @@ def example(tr, C, fold):
 
 
 def pulses(tr, C, fold, kin, near):
-    """the c_9 pulses on the near frames on a landmark axis (trough, peak, trough): c_9, the pose along u_9, the neck and tail base
-    along the body axis; per pulse its duration, the rise and fall of the pose, the moves of neck and tail, its mount share"""
+    """the c_9 pulses on the near frames on a landmark axis (trough, peak, trough): c_9, the pose along u_9, the neck and tail
+    base along the body axis; per pulse its duration, the pose's rise and fall, the moves of neck and tail, its mount share"""
     R = {k: [] for k in ("c9", "fold", "neck", "tail")}
     per = []
     for i, sid, sl in tc.sessions(tr):
@@ -160,8 +139,8 @@ def pulses(tr, C, fold, kin, near):
 
 
 def events_in(tr, C, kin, inside_of):
-    """the f_15+ events inside a frame set (inside_of(session slice)), +-EVENT_HALF around each peak: c_15, the distance and the two
-    speeds; one row per event; the attack share of each event"""
+    """the f_15+ events inside a frame set (inside_of(session slice)), +-EVENT_HALF around each peak: c_15, the distance and
+    the two speeds; one row per event; the attack share of each event"""
     E = {k: [] for k in ("c15", "distance", "chase", "flee")}
     rows, share = [], []
     for i, sid, sl in tc.sessions(tr):
@@ -191,13 +170,14 @@ def closest(lag, dm):
 
 
 def events(tr, C, kin, near):
-    """the f_15+ events in attack bouts (speeds around the peak, where they cross, the closest approach, the event list) and the same
-    events on all near frames with their attack share"""
+    """the f_15+ events in attack bouts (speeds around the peak, where they cross, the closest approach, the event list) and
+    the same events on all near frames with their attack share"""
     E, rows, _ = events_in(tr, C, kin, lambda sl: tr.labels[sl] == dy.ATTACK)
     H = tc.EVENT_HALF
     lag = np.arange(-H, H + 1) / tc.FPS
     vr, vi = E["chase"].mean(0), E["flee"].mean(0)
-    for r_, gap_, d_ in zip(rows, E["flee"] - E["chase"], E["distance"]):  # how closely each event follows the mean (choosing examples)
+    # how closely each event follows the mean (to choose video examples)
+    for r_, gap_, d_ in zip(rows, E["flee"] - E["chase"], E["distance"]):
         r_["match"] = float(np.corrcoef(gap_, vi - vr)[0, 1])
         r_["closest_lag"] = int(np.argmin(d_) - tc.EVENT_HALF)
     t_cross = crossing(lag, vr, vi)
@@ -253,17 +233,21 @@ def claims(r):
     ]
 
 
-def main():
+def compute():
     tr = dy.transitions()
     C = dy.pooled_coefficients()
     A = paths.read_result("action_prediction")
     results = dict(mean_c={m: float(C[m - 1][tr.present].mean()) for m in (2, 6, 9, 15)}, bouts=bouts(tr, C), **pulses_events(tr, C, A))
-    paths.write_result("timecourse", dict(
+    return dict(
         settings=dict(frames="present transitions; labels, poses and keypoints on x_{t+1}", threshold=frames.THRESHOLD, fps=tc.FPS,
                       min_bout=tc.MIN_BOUT, margin=tc.MARGIN, half_e=HALF_E, lookback=tc.LOOKBACK, prominence=tc.PROMINENCE,
                       peak_distance=tc.PEAK_DISTANCE, pulse_s=list(tc.PULSE_S), min_peak=tc.MIN_PEAK, event_half=tc.EVENT_HALF,
                       example=list(EXAMPLE)),
-        results=results, claims=claims(results)))
+        results=results, claims=claims(results))
+
+
+def main():
+    paths.write_result("timecourse", compute())
 
 
 if __name__ == "__main__":

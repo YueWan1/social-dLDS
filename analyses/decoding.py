@@ -1,21 +1,4 @@
-"""Analysis: how well the operators decode attack, mount and investigation, and which operators the decoding needs.
-
-  decoding        one behaviour against the rest, from the signed coefficients of the eight candidate operators (decoding.CANDIDATES:
-                  the seven analysed operators and f_10) on the present transitions, label of the produced frame; leave one session
-                  out (StandardScaler + logistic regression with balanced classes), on the sessions where the behaviour fills at
-                  least decoding.ELIGIBLE of the transitions; AUC = the held-out sessions' AUCs weighted by n_pos x n_neg, its error
-                  the s.d. over decoding.N_BOOT resamples of the sessions (seed 0)
-  ladder          greedy minimum (decoding.greedy_minimum): the single operator with the lowest AUC first (f_10 when within one
-                  bootstrap s.d. of the lowest), then at each step the addition that gives the lowest AUC, until all eight are in
-  comparisons     TEST: paired session bootstrap (decoding.N_PAIRED resamples of the sessions, seed decoding.PAIRED_SEED, one resample
-                  matrix per behaviour, shared by every comparison of that behaviour): each greedy step (rung against the rung before)
-                  and every rung against all eight; the difference in weighted AUC, its 95% interval, P(difference >= 0) and the
-                  share of sessions where the larger set is higher.  Not a null test: it asks how sure the difference is.
-Per-set per-session AUCs are cached in out/analyses/decoding_cache.json (decoding.cache(); without it the fits take about 100 s with
-decoding.N_JOBS = 12 workers).
-The keypoint-MoSeq references (kpms/analyses/decoding_syllables.py) read this analysis.  Writes out/analyses/decoding.json
-(settings, results, tests, claims).
-"""
+"""How well do the operators decode attack, mount and investigation, and which operators does the decoding need?"""
 
 import numpy as np
 
@@ -25,7 +8,7 @@ from dlds_release.methods import decoding as dec
 BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 
-def main():
+def compute():
     cache = dec.cache()
     tr = dy.transitions()
     C = dy.pooled_coefficients()[:, tr.present]
@@ -64,13 +47,17 @@ def main():
                              + " (ladder " + " -> ".join(f"f_{g['op']}" for g in results[n]["rungs"]) + ")" for n in names),
              test=f"paired session bootstrap, N {dec.N_PAIRED}"),
     ]
-    paths.write_result("decoding", dict(
+    return dict(
         settings=dict(frames="present transitions", label="produced frame", protocol=dec.PROTOCOL, candidates=list(dec.CANDIDATES),
                       first=dec.FIRST, eligible={dy.LABELS[b]: v for b, v in dec.ELIGIBLE.items()},
                       model="StandardScaler + logistic regression (balanced classes, max_iter 500), leave one session out",
                       auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=dec.N_BOOT, boot_seed=0, n_paired=dec.N_PAIRED,
                       paired_seed=dec.PAIRED_SEED),
-        results=results, tests=tests, claims=claims))
+        results=results, tests=tests, claims=claims)
+
+
+def main():
+    paths.write_result("decoding", compute())
 
 
 if __name__ == "__main__":

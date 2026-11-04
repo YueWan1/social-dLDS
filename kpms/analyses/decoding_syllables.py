@@ -1,7 +1,7 @@
 """The keypoint-MoSeq side of analyses/decoding.py (Fig 7f, the grey references; result_8:49-60): decoding attack, mount and
 investigation from the syllables (one-hot syllable of the produced frame, decoding.py), and the comparison with all eight operators.
 
-  f     per behaviour, the substantive syllables enriched in the behaviour (syllables.enrichment, z > syllables.Z_ENRICHED) and all
+  f     per behaviour, the substantive syllables enriched in the behaviour (syllables.enrichment, p < syllables.P_ENRICHED) and all
         28 substantive syllables: AUC and bootstrap s.d.
   text  each syllable set against all eight operators, with the paired resamples of analyses/decoding.py (same seed and order,
         so the same resample matrix per behaviour): difference, 95% interval, P(difference >= 0), share of sessions higher
@@ -38,7 +38,7 @@ def main():
         W, top = np.asarray(d["per_session"]["weights"]), np.asarray(d["per_session"]["rungs"][-1])
         idx = dec.paired_draws(rng, len(sessions))
         enr = syl.enrichment(b)
-        spec = sorted(s for s, e in enr.items() if e["z"] > syl.Z_ENRICHED)
+        spec = sorted(s for s, e in enr.items() if e["p"] < syl.P_ENRICHED)
         refs, vs = {}, {}
         for key, cols in (("enriched", spec), ("substantive", SUB)):
             X = np.stack([(Z == s).astype(float) for s in cols], 1)

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-#
-# Public entry point for the release workflows: build features, run one dLDS
-# fit, recompute the downstream analyses, and redraw the published data panels.
 
 set -euo pipefail
 
@@ -79,8 +76,6 @@ Usage: bash reproduce.sh <target> [target options]
   all                analyses, kpms and figures in one run, with one summary
   test               convention tests (synthetic, seconds) and the regression of every analysis (needs the data)
 
-analyses, kpms, figures, all and test run every script even when one cannot run, and end with a summary: what ran, what
-was skipped (an optional input that is not distributed), what is missing (and the step that makes it), what failed.
 
 Environment overrides: PYTHON, MOSEQ_PYTHON (the interpreter with keypoint-MoSeq), JULIA, SOCIAL_DLDS_ROOT,
 SOCIAL_DLDS_RAW_ROOT, SOCIAL_DLDS_RESULTS_ROOT, SOCIAL_DLDS_OUT.

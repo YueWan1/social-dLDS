@@ -1,11 +1,4 @@
 """Methods, Analysis Frames: which frames a statistic uses, written once.
-
-Alignment: column t of a session's coefficients cs is the step that maps x_t to x_{t+1}; a statistic pairs it with the input frame
-x_t and the frame it produces, x_{t+1} (poses and labels are read on x_{t+1}).  A transition is valid when it can be used: when the
-resident is in view on both of its frames (present).
-Active frames and phases: an operator is active when its coefficient is exactly non-zero (THRESHOLD = 0); its phases are the frames
-with c > 0 and c < 0.  A phase is read and tested only with at least MIN_FRAMES frames and when it covers at most MAX_FRAC of the
-valid frames (otherwise its mean pose is the mean pose of all frames).
 """
 
 from __future__ import annotations
@@ -14,16 +7,15 @@ from types import SimpleNamespace
 
 import numpy as np
 
-THRESHOLD = 0.0  # active = coefficient exactly non-zero (both datasets)
-POSE_FRAME = "next"  # poses read on the produced frame x_{t+1}
+THRESHOLD = 0.0
+POSE_FRAME = "next"  # x_{t+1}
 MIN_FRAMES = 500
 MAX_FRAC = 0.95
 
 
 def table(sids, n, valid, **per_session):
     """Pool per-session arrays (one entry per transition, the last axis) into one transition table aligned with the pooled
-    coefficients: sids, n (transitions per session), bounds (session boundaries), session (index per transition), valid, and every
-    keyword array concatenated along its last axis."""
+    coefficients"""
     pooled = {k: np.concatenate(v, axis=-1) for k, v in per_session.items()}
     return SimpleNamespace(sids=tuple(sids), n=list(n), bounds=np.r_[0, np.cumsum(n)], session=np.repeat(np.arange(len(sids)), n),
                            valid=np.concatenate(valid), **pooled)

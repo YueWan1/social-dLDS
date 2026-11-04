@@ -14,7 +14,7 @@ configuration.kinematics).
                 pulses in which the pose rises and falls, the neck moves back and the tail forward, their mount share against the near
                 frames, and the hip midpoint relative to the intruder over the pulses entirely in mount
   events        the f_15+ events inside attack bouts (peak c_15 >= MIN_PEAK), +-EVENT_HALF around the peak: the resident's chase and the
-                intruder's flee speed along the line joining their body centres, and their distance; where the speeds cross (the
+                intruder's flee speed along the line joining their centroids, and their distance; where the speeds cross (the
                 closest approach), the speeds before and after, the share of events in which the intruder moves away after the peak,
                 and the list of events (to choose video examples); the same events on all near frames with their attack share
 u_9 and x_bar are those of the action prediction of f_9 (out/analyses/action_prediction.json; run analyses/action_prediction.py

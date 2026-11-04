@@ -6,7 +6,7 @@ syllable of the produced frame on the present transitions, with the raw labels.
             (syllables.mean_omega), the rest as 'other'; the syllable-weighted angular velocity inside the bouts of each side
   text      the share of investigation frames on which f_2, f_3 or f_6 is active, and how many syllables (by their share of investigation
             frames) it takes to cover 95% of them; the most enriched syllable for investigation among those with >= 1,000 present
-            transitions (nulls.enrichment) and its share of investigation frames; the mean speed of the resident's body centre
+            transitions (nulls.enrichment) and its share of investigation frames; the mean speed of the resident's centroid
             (configuration.kinematics) in each substantive syllable and in each phase of the eight decoded operators
 
 Writes out/statistics/kpms/timecourse_syllables.json.

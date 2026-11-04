@@ -1,16 +1,5 @@
-"""Methods, Dataset and preprocessing: the CalMS21 task 1 training split as per-session arrays, written once.
-
-Source: calms21_task1_train.json inside task1_classic_classification.zip (CaltechDATA, doi:10.22002/D1.1991; fetched by
-features/fetch_calms21.sh).  For each of its 70 sessions it holds the MARS keypoints of both animals in image pixels (1024 x 570,
-y pointing down), their confidences and the frame annotations.
-
-convert() writes them unchanged except for the data type, one file per session and field under raw_dir():
-  mouseNNN_keypoints.npy    (T, mouse, xy, keypoint) float32; mouse 0 is the resident, keypoints in features.SELF_PARTS order
-                            (nose, left ear, right ear, neck, left hip, right hip, tail base)
-  mouseNNN_scores.npy       (T, mouse, keypoint) float32 confidences in [0, 1]
-  mouseNNN_annotations.npy  (T,) int8 labels, LABELS order (attack 0, investigation 1, mount 2, other 3)
-float32 is the type the published model inputs were built from; with float64 coordinates the features differ by about 1e-7 of their
-size.  mouse036 has 96 frames, fewer than one 200-frame fitting snippet, so it is converted but left out of the fits.
+"""Methods, Dataset and preprocessing: the CalMS21 task 1 training split as per-session arrays
+NEED SIMPLIFY
 """
 
 from __future__ import annotations

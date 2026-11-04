@@ -7,7 +7,7 @@ the decoding ladders of out/analyses/decoding.json (analyses/decoding.py).  One 
                               the neck (orange) and the tail base (purple) along the body axis from the pulse start; n pulses
   gate_around_attack.pdf      as gate_around_mount.pdf, for c_15 around the attack bouts
   chase_flee_around_f15.pdf   the f_15+ events in attack bouts, aligned at the c_15 peak (dashed): the resident's chase speed (blue)
-                              and the intruder's flee speed (orange) along the line joining the body centres; dotted, and written,
+                              and the intruder's flee speed (orange) along the line joining the centroids; dotted, and written,
                               the time at which the two speeds cross (the closest approach); n events
   investigation_by_side.pdf   the investigation bouts by the intruder's side: c_2, c_6 and |c_4| (right axis) around onset and
                               offset, dashed the means of c_2 and c_6 over the present transitions; below, when

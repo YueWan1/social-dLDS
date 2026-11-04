@@ -12,7 +12,7 @@ atan2(dy, dx) in image pixels (it agrees with the tail base -> neck axis of the 
 omega = wrap(h_{t+1} - h_t) x 30 x 180 / pi (deg/s) has the sign of Eq. core_heading: omega > 0 is a turn to the resident's left (the
 +y side of the egocentric frame).  The mean omega of a syllable is taken over the present transitions that produce it.
 Enrichment of a syllable for a behaviour: nulls.circular_shift_enrichment with the syllable as the active set and all present transitions as the
-reference; z = (enrichment - null mean) / null s.d.; a syllable is enriched in a behaviour when z > Z_ENRICHED.
+reference; a syllable is enriched in a behaviour when its circular-shift p (upper tail) is below P_ENRICHED.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from dlds_release.data import dyadic as dy, keypoints, paths
 from dlds_release.methods import angles as ang, nulls
 
 USAGE_MIN = 0.005  # a syllable is substantive at >= 0.5% of all frames
-Z_ENRICHED = 2.0
+P_ENRICHED = 0.05  # a syllable is enriched at a circular-shift p below this (here and in the single-mouse phase enrichment)
 FPS = 30.0
 
 
@@ -96,14 +96,12 @@ def mean_omega() -> dict[int, float]:
 
 
 def enrichment(behaviour: int, n_shift=nulls.N_SHIFT, seed=nulls.SEED) -> dict[int, dict]:
-    """Enrichment of every substantive syllable for one behaviour on the present transitions, with its z against the circular-shift
-    null of nulls.circular_shift_enrichment."""
+    """Enrichment of every substantive syllable for one behaviour on the present transitions, with its p (upper tail) against the
+    circular-shift null of nulls.circular_shift_enrichment."""
     tr = dy.transitions()
     Z, _ = on_transitions()
     out = {}
     for s in substantive():
         r = nulls.circular_shift_enrichment(tr.present & (Z == s), tr.present, tr.labels, tr.bounds, n_shift=n_shift, seed=seed)
-        out[s] = dict(enrichment=float(r["enrichment"][behaviour]), z=float((r["enrichment"][behaviour] - r["null_mean"][behaviour])
-                                                                            / r["null_sd"][behaviour]),
-                      p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.present & (Z == s))))
+        out[s] = dict(enrichment=float(r["enrichment"][behaviour]), p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.present & (Z == s))))
     return out

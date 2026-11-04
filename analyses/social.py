@@ -150,6 +150,9 @@ def claims(R, T):
 
     drawn = lambda key: f"{key} {cf.GROUPS[H[key]['drawn']]} group {T['headings'][key]['obs']:.2f}x {dy.LABELS[H[key]['drawn_label']]} " \
                         f"(null {T['headings'][key]['null_mean']:.2f}, p {p(T['headings'][key])})"
+    shares = lambda key: [g["share"] for g in H[key]["groups"]]
+    base = [g["share_near"] for g in H["f_15+"]["groups"]]
+    g9 = H["f_9+"]["groups"][H["f_9+"]["drawn"]]
     return [
         dict(id="social.enrichment_near", claim="the label each social phase is most enriched in, on the near frames (c_4 = 0)",
              value="; ".join(top(k, "near") for k, _, _ in PHASES), test=f"circular-shift null of the phase indicator, N {nulls.N_SHIFT}"),
@@ -158,8 +161,14 @@ def claims(R, T):
         dict(id="social.bearing", claim="the DIRC row of each social phase predicts the side the intruder is on",
              value="; ".join(f"{k} {100 * B[k]['dirc_side']:.1f}% on the predicted side (Delta {B[k]['dirc_delta_deg']:.0f} deg)" for k, _, _ in PHASES),
              test="descriptive"),
-        dict(id="social.headings", claim="the behaviour of a positive social phase sits in one relative heading of the two animals",
-             value="; ".join(drawn(k) for k in DRAWN), test=f"circular-shift null of the group indicator, N {nulls.N_SHIFT}"),
+        dict(id="social.headings_f9", claim="f_9+ sits in one relative heading of the two animals, where mount is enriched",
+             value=f"{g9['name']} {100 * g9['share']:.0f}% of the f_9+ near frames (all near frames {100 * g9['share_near']:.0f}%); {drawn('f_9+')}",
+             test=f"circular-shift null of the group indicator, N {nulls.N_SHIFT}"),
+        dict(id="social.headings_f15", claim="f_15+ has no dominant relative heading",
+             value=f"groups {100 * min(shares('f_15+')):.0f}-{100 * max(shares('f_15+')):.0f}% of the f_15+ near frames (all near frames "
+                   f"{100 * min(base):.0f}-{100 * max(base):.0f}%, largest difference {100 * max(abs(a - b) for a, b in zip(shares('f_15+'), base)):.1f} "
+                   f"points), heading R {H['f_15+']['heading_R']:.2f}; most attack-enriched group: {drawn('f_15+')}",
+             test=f"descriptive; circular-shift null of the group indicator, N {nulls.N_SHIFT}"),
         dict(id="social.attack_distance", claim="f_15+ raises P(attack) at every close distance",
              value=f"P(attack | f_15+) / P(attack) {min(A['folds_50_200']['15']):.1f}-{max(A['folds_50_200']['15']):.1f}x at 50-200 px; "
                    f"{100 * A['share_below_200']:.0f}% of attack frames are below 200 px", test="descriptive"),

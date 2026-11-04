@@ -1,4 +1,4 @@
-"""Null models (Methods, Null methodology): the circular-shift null and the shuffle test, written once for every analysis.
+"""Null models (Methods, Null methodology): the circular-shift null and the shuffle test.
 
 Circular-shift null, for every test on a time series.  In each of N_SHIFT replicates the series under test (an operator's
 coefficients, a phase or syllable indicator, a phase amplitude) is rotated within each session by a lag drawn uniformly from
@@ -18,7 +18,7 @@ Shuffle test, for a statistic that does not involve time: shuffle(stat, M, rng) 
 p values are Monte Carlo, (b + 1)/(N + 1): upper tail (b = null values >= the observed one) for an enrichment, an alignment or a
 correlation, lower tail (<=) for a depletion; the smallest possible p is 1/(N + 1).  report() is the one record an analysis stores
 per test (statistic, what was shifted, N, seed, observed, null mean and 95th percentile, p), enrichment_reports one per label;
-p_text writes p for the conclusions.  Every test reports p, not z.
+p_text writes p for the conclusions.
 Not a null: the session bootstrap of the decoding (decoding.py).
 """
 
@@ -30,7 +30,6 @@ N_SHIFT, SEED = 1000, 0
 N_SHUFFLE, SHUFFLE_SEED = 10_000, 20261021
 
 
-# ---- p values ------------------------------------------------------------------------------------------------------------------
 def p_upper(obs, null):
     null = np.asarray(null)
     return float((1 + np.sum(null >= obs)) / (1 + null.size))
@@ -42,7 +41,6 @@ def p_lower(obs, null):
 
 
 def p_text(p, n_null):
-    """p as the conclusions write it: '< 0.001 (the floor)' when it is the smallest value N replicates can give"""
     return f"< {1 / n_null:g} (the floor)" if p <= (1 + 1e-9) / (n_null + 1) else f"{p:.3f}"
 
 
@@ -55,7 +53,7 @@ def report(obs, null, statistic, shifted, tail="upper", seed=SEED, **extra):
                 null_mean=float(null.mean()), null_95=float(np.percentile(null, 95)), tail=tail, p=p)
 
 
-# ---- circular shift ------------------------------------------------------------------------------------------------------------
+# circular shift
 def session_lags(bounds, n_shift=N_SHIFT, seed=SEED):
     """(n_sessions, n_shift) lags, uniform on 1..T-1 per session, drawn for every session in order."""
     rng = np.random.default_rng(seed)
@@ -137,14 +135,12 @@ def circular_shift_enrichment(active, reference, labels, bounds, n_labels=4, n_s
 
 
 def enrichment_reports(r, names, shifted):
-    """one report per label from a circular_shift_enrichment result r: the upper tail when the label is enriched (above its null
-    mean), the lower tail when it is depleted"""
     return {name: report(r["enrichment"][b], r["null"][b], f"enrichment of {name}", shifted,
                          tail="upper" if r["enrichment"][b] >= r["null_mean"][b] else "lower")
             for b, name in enumerate(names)}
 
 
-# ---- shuffle -------------------------------------------------------------------------------------------------------------------
+# shuffle
 def shuffle(stat, M, rng, n=N_SHUFFLE):
     """stat(M) and its null over n random permutations of the entries of M (rng: np.random.default_rng(SHUFFLE_SEED), shared by
     the caller's calls in a fixed order).  Returns (observed, null array)."""

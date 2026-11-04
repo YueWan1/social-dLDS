@@ -12,15 +12,12 @@
 # (enough to redraw most figures).
 data_root: /path/to/social-dlds-data
 
-# Third-party public datasets, only needed for a full feature rebuild.
+# Third-party public datasets.
 # Populated by features/fetch_calms21.sh.
 raw_data_root: /path/to/social-dlds-raw
 
-# Model and feature artifacts used by analysis/figure scripts. Leave this
-# commented to read the deposited files at <data_root>/dLDS/results. For a full
-# refit, point it at a separate writable directory so deposited artifacts are
-# not overwritten.
+
 # results_root: /path/to/social-dlds-work/results
 
-# Regenerated figures and recomputed tables. Safe to delete.
+# Regenerated figures and recomputed tables
 out_root: ./out

@@ -2,16 +2,15 @@
 
 Keypoints: the raw CalMS21 keypoints cleaned as for the model input but smoothed with sigma 1 frame (keypoints.qc_confidence,
 keypoints.smooth_keypoints_simple).  Order as SELF: nose, left ear, right ear, neck, left hip, right hip, tail base.
-Resident frame: origin at the mean of nose, neck, both hips and tail base; x axis from tail base to neck (forward), y to the resident's
-left (the features' convention).  Intruder frame: origin at the centroid of its seven keypoints, x axis from that centroid to its neck.
+Frame of each animal (the feature frame, features.encode_dyadic): origin at the centroid of its seven keypoints, x axis from that
+centroid to its neck (forward), y to the animal's left.
 Every quantity is read on the produced frame t + 1 of each transition and is aligned with dyadic.transitions().
 Relative heading h = intruder axis angle - resident axis angle, wrapped to (-180, 180] deg.  Heading groups (90 deg sectors): same
 heading |h| < 45, faces left 45 <= h < 135, opposite |h| > 135, faces right -135 <= h < -45.
-Kinematics: the body centre of each animal is the mean of its neck, both hips and tail base (no nose, no ears);
-velocities are central differences of the keypoints in image pixels x FPS (px/s).  Along the line from the resident's to the
-intruder's body centre, the resident's chase speed is its velocity toward the intruder and the intruder's flee speed its velocity away
-from the resident; their difference (flee - chase) is the rate of change of the distance.  The resident's own body axis runs from its
-tail base to its neck; neck and tail base are measured along it from the hip midpoint.
+Kinematics: velocities of the two centroids are central differences in image pixels x FPS (px/s).  Along the line from the
+resident's to the intruder's centroid, the resident's chase speed is its velocity toward the intruder and the intruder's flee speed its
+velocity away from the resident; their difference (flee - chase) is the rate of change of the centroid distance.  Neck and tail base
+are measured along the resident's x axis from its hip midpoint.
 """
 
 from __future__ import annotations
@@ -26,10 +25,8 @@ from ..data.keypoints import qc_confidence, smooth_keypoints_simple
 from .angles import FPS, resultant, rotation, to_frame, wrap
 
 SIGMA = 1.0
-BODY_CENTRE = (3, 4, 5, 6)  # neck, both hips, tail base
 HIPS = (4, 5)
 GROUPS = ("same heading", "faces left", "opposite", "faces right")
-RESIDENT_CENTRE = (0, 3, 4, 5, 6)  # nose, neck, hips, tail base
 NECK, TAIL = 3, 6
 
 
@@ -56,8 +53,8 @@ def two_animals():
         assert kin.shape[-1] >= n + 1, sid
         Rk = kin[0][..., 1:n + 1].transpose(2, 1, 0)  # (n, 7, 2), frames t + 1
         Ik = kin[1][..., 1:n + 1].transpose(2, 1, 0)
-        cR = Rk[:, list(RESIDENT_CENTRE)].mean(1)
-        aR = np.arctan2(*(Rk[:, NECK] - Rk[:, TAIL])[:, ::-1].T)
+        cR = Rk.mean(1)
+        aR = np.arctan2(*(Rk[:, NECK] - cR)[:, ::-1].T)
         cI = Ik.mean(1)
         aI = np.arctan2(*(Ik[:, NECK] - cI)[:, ::-1].T)
         RS.append(to_frame(Rk - cR[:, None], aR[:, None]))
@@ -91,26 +88,24 @@ def _cdiff(a):
 @lru_cache(maxsize=None)
 def kinematics(sid: int):
     """Per transition of one session, on its produced frame t + 1 (aligned with that session's part of dyadic.transitions()):
-    distance between the body centres (px); the resident's chase speed and the intruder's flee speed along the line joining them,
-    the resident's forward speed along its own axis and its speed (px/s); the resident's neck and tail base along its own axis from
-    the hip midpoint (px, + forward); the resident's hip midpoint relative to the intruder's centroid along the intruder's own axis
-    (centroid -> neck, px)."""
+    distance between the centroids (px); the resident's chase speed and the intruder's flee speed along the line joining them,
+    the resident's forward speed along its x axis and its speed (px/s); the resident's neck and tail base along its x axis from
+    the hip midpoint (px, + forward); the resident's hip midpoint relative to the intruder's centroid along the intruder's x axis (px)."""
     n = dy.coefficients(sid).shape[1]
     kin = keypoints(sid)
     assert kin.shape[-1] >= n + 1, sid
     R, I = kin[0].transpose(2, 1, 0), kin[1].transpose(2, 1, 0)  # (T, 7, 2)
-    cR, cI = R[:, list(BODY_CENTRE)].mean(1), I[:, list(BODY_CENTRE)].mean(1)
+    cR, cI = R.mean(1), I.mean(1)
     vR, vI = _cdiff(cR), _cdiff(cI)
     gap = cI - cR
     dist = np.linalg.norm(gap, axis=1)
     toward = gap / (dist[:, None] + 1e-9)
-    axis = R[:, NECK] - R[:, TAIL]
+    axis = R[:, NECK] - cR
     axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
     hips = R[:, list(HIPS)].mean(1)
-    cI7 = I.mean(1)
-    iaxis = I[:, NECK] - cI7
+    iaxis = I[:, NECK] - cI
     iaxis /= np.linalg.norm(iaxis, axis=1, keepdims=True) + 1e-9
     q = dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), forward=np.sum(vR * axis, 1),
              speed=np.linalg.norm(vR, axis=1), neck=np.sum((R[:, NECK] - hips) * axis, 1), tail=np.sum((R[:, TAIL] - hips) * axis, 1),
-             hips_on_intruder=np.sum((hips - cI7) * iaxis, 1))
+             hips_on_intruder=np.sum((hips - cI) * iaxis, 1))
     return SimpleNamespace(**{k: v[1:n + 1] for k, v in q.items()})

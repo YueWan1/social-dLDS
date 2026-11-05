@@ -39,6 +39,10 @@ def compute():
         print(f"{name}: syllables enriched {spec} {refs['enriched']['auc']:.3f}, 28 {refs['substantive']['auc']:.3f}")
         for k, v in vs.items():
             print(f"  {k} - all 8: {v['diff']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]")
+    out["numbers"] = [dict(section="co_activation", text=f"the {len(SUB)} syllables decode "
+                                                       + ", ".join(f"{name} with AUC {value['references']['substantive']['auc']:.2f}"
+                                                                   for name, value in out["behaviours"].items()) + " (Fig 7f)",
+                           source="behaviours.<behaviour>.references.substantive.auc")]
     return out
 
 

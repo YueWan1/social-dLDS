@@ -73,4 +73,4 @@ the json is the dyadic one.
 | Supp. Table S5, action prediction and bearing | `analyses/action_prediction.py` (\|cos\|, p), `analyses/social.py` (bearing error) |
 | Supp. Table S7, recurrence in the 14 re-fits | `analyses/robustness.py` |
 | Supp. Table S1a, keypoint-MoSeq kappa (dyadic rows) | not in this release: only the kappa = 3e4 fit is published |
-| Every claim with its test | `out/analyses/conclusions.md` (`analyses/conclusions.py`) |
+| Every number of the Results text | `out/analyses/conclusions.md` (`analyses/conclusions.py`) |

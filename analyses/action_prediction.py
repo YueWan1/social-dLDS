@@ -16,13 +16,46 @@ def angular_velocities(dataset, transitions):
     return np.concatenate(velocities)
 
 
+def numbers(dataset, results):
+    phase_result = lambda key, phase: results[key]["phases"][phase]
+    if dataset is single:
+        eigenvalues = lambda key: [complex(*value) for value in results[key]["eigenvalues"]]
+        hold = eigenvalues("f_14")
+        session_sd = lambda key, phase: np.std(phase_result(key, phase)["omega_sessions"], ddof=1)
+        return [
+            dict(section="signed_actions", text=f"f_14 has one dominant eigenvalue, {hold[0].real:+.2f}; all others have |lambda| <= "
+                                                f"{max(abs(value) for value in hold[1:]):.2f} (Fig 2a)", source="results.operators.f_14.eigenvalues"),
+            dict(section="signed_actions", text="the two dominant eigenvalues of f_2 and f_6 are real and of opposite sign, "
+                                                + " and ".join(", ".join(f"{value.real:+.2f}" for value in eigenvalues(key)[:2]) for key in ("f_2", "f_6"))
+                                                + " (Fig 2a)", source="results.operators.f_2.eigenvalues, results.operators.f_6.eigenvalues"),
+            dict(section="signed_actions", text=f"the mean angular velocity on f_2+ frames is {phase_result('f_2', '+')['omega']:+.0f} ± "
+                                                f"{session_sd('f_2', '+'):.0f} deg/s (s.d. over sessions; Fig 2b)",
+                 source="results.operators.f_2.phases.+.omega, .omega_sessions"),
+            dict(section="action_space", text=f"f_6+ and f_6- turn at {phase_result('f_6', '+')['omega']:+.0f} and {phase_result('f_6', '-')['omega']:+.0f} deg/s",
+                 source="results.operators.f_6.phases.*.omega"),
+        ]
+    mount, attack = results["f_9"], results["f_15"]
+    return [
+        dict(section="social_interactions", text=f"a rank-one approximation carries {100 * mount['output_share']:.0f}% (SELF) and "
+                                                 f"{100 * mount['output_share_dirc']:.0f}% (DIRC) of the output of f_9, {100 * attack['output_share']:.0f}% and "
+                                                 f"{100 * attack['output_share_dirc']:.0f}% of f_15",
+             source="results.operators.f_9.output_share, .output_share_dirc (and f_15)"),
+        dict(section="social_interactions", text=f"the pose deviation of f_15+ is {phase_result('f_15', '+')['d_px_body'] / phase_result('f_9', '+')['d_px_body']:.1f}x "
+                                                 f"that of f_9+ ({phase_result('f_15', '+')['d_px_body']:.0f} vs {phase_result('f_9', '+')['d_px_body']:.0f} px)",
+             source="results.operators.f_15.phases.+.d_px_body, results.operators.f_9.phases.+.d_px_body"),
+        dict(section="social_interactions", text=f"the head points {phase_result('f_9', '-')['head_deg']:+.0f} deg in f_9- against {phase_result('f_9', '+')['head_deg']:+.0f} "
+                                                 f"in f_9+, and {phase_result('f_15', '-')['head_deg']:+.0f} in f_15- against {phase_result('f_15', '+')['head_deg']:+.0f} in f_15+",
+             source="results.operators.f_9.phases.*.head_deg, results.operators.f_15.phases.*.head_deg"),
+    ]
+
+
 def compute(dataset):
     transitions = dataset.transitions()
     dictionary, all_coefficients = dataset.dictionary(), dataset.pooled_coefficients()
     mask, n_transitions, pose_scale_px = transitions.mask, int(transitions.mask.sum()), dataset.self_px()
     states, next_states = transitions.X[dataset.SELF], transitions.X_next[dataset.SELF]
     angular_velocity = angular_velocities(dataset, transitions) if hasattr(dataset, "HEADING") else None
-    results, tests, null_display, claims = {}, {}, {}, []
+    results, tests, null_display = {}, {}, {}
     for operator_number, kind in dataset.PREDICTION_KIND.items():
         key, operator = f"f_{operator_number}", dictionary[dataset.index(operator_number)]
         coefficients = all_coefficients[dataset.index(operator_number)]
@@ -75,21 +108,12 @@ def compute(dataset):
             elif phase in operator_result["phases"]:
                 cells.append(f"{key}{phase} |cos| {operator_result['phases'][phase]['cos']:.3f}, not tested "
                              f"({operator_result['phases'][phase]['n']:,} transitions)")
-        claims.append(dict(id=f"action_prediction.{key}", claim=f"the {BLOCK_DESCRIPTION[kind]} of {key} predicts how the pose differs in each of its phases",
-                           value="; ".join(cells), test=f"circular-shift null of c_m, N {nulls.N_SHIFTS}"))
         print(f"{dataset.NAME}: " + "; ".join(cells))
-    if angular_velocity is not None:
-        phase_omegas = {f"{key}{phase}": phase_result for key, operator_result in results.items()
-                        for phase, phase_result in operator_result["phases"].items()}
-        claims.append(dict(id="action_prediction.omega", claim="the mean angular velocity of each phase (deg/s, > 0 a left turn)",
-                           value="; ".join(f"{key} {phase_result['omega']:+.0f} (sessions {np.mean(phase_result['omega_sessions']):+.0f} ± "
-                                           f"{np.std(phase_result['omega_sessions'], ddof=1):.0f})" for key, phase_result in phase_omegas.items()),
-                           test="descriptive"))
     return dict(
         settings=dict(frames="the pose on the produced frame x_{t+1}", threshold=frames.THRESHOLD, n_transitions=n_transitions,
                       n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED, min_frames=operators.MIN_PHASE_TRANSITIONS,
                       max_frac=operators.MAX_PHASE_FRACTION),
-        results=dict(operators=results), tests=dict(circular_shift=tests), claims=claims,
+        results=dict(operators=results), tests=dict(circular_shift=tests), numbers=numbers(dataset, results),
         display=dict(xbar=states[:, mask].mean(1).tolist(), self_px=pose_scale_px.tolist(), null=null_display))
 
 

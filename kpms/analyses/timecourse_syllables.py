@@ -79,9 +79,16 @@ def compute():
     OMEGA = syl.mean_omega()
     stack = sorted(SUB, key=lambda s: OMEGA[s])
     cov, best = coverage(tr, C, Z, SUB)
+    numbers = [
+        dict(section="operator_types", text=f"keypoint-MoSeq has {len(SUB)} syllables above {100 * syl.USAGE_MIN:g}% usage (Fig 4b)", source="stack"),
+        dict(section="co_activation", text=f"the syllable most enriched in investigation is enriched {best['enrichment']:.1f}x and covers "
+                                           f"{100 * best['share_of_behaviour']:.0f}% of the investigation frames; {cov['syllables_95']} syllables are needed to cover 95% of "
+                                           f"them, and the substrate operators are active on {100 * cov['substrate']:.0f}% of them (Fig 7e)",
+             source="best_syllable, coverage"),
+    ]
     return dict(fps=evt.FPS, half_e=HALF_E, bin=BIN, stack=stack, omega={str(s): OMEGA[s] for s in stack},
                 sides=investigation_sides(tr, Z, SUB, OMEGA, stack), coverage=cov, best_syllable=best,
-                speed=speeds(tr, C, Z, SUB))
+                speed=speeds(tr, C, Z, SUB), numbers=numbers)
 
 
 def main():

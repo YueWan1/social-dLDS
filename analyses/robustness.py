@@ -157,21 +157,12 @@ def recurrence_row(kind, seed, function_results, gate_slot):
                 investigation_max=function_results["investigation_max"])
 
 
-def claims(counts, investigation_max, f8_results):
+def numbers(counts, investigation_max):
     return [
-        dict(id="robustness.recurrence", claim="how many of the 14 re-fits each function of F_30 recurs in",
-             value=", ".join(f"{function} {counts[function]}" for function in FUNCTIONS) + f", all six {counts['all']} of 14; F_30 has all six",
-             test="hold, bend, gate, compass: criteria on the matrix and the activation; attack, mount: circular shift of the phase "
-                  f"indicator on the near frames, N {nulls.N_SHIFTS}, at the floor p, no other label at p < {MIN_OTHER_LABEL_P}, kept "
-                  "with the top session left out"),
-        dict(id="robustness.investigation", claim="the largest near-frame investigation enrichment of any phase in the 14 re-fits",
-             value=f"{investigation_max['enrichment']:.2f}x (f_{investigation_max['op']}{'+' if investigation_max['sign'] > 0 else '-'}, "
-                   f"{investigation_max['name']}; null mean {investigation_max['null_mean']:.2f}, "
-                   f"p {nulls.format_p(investigation_max['p'], nulls.N_SHIFTS)}), under the {MIN_FOLD:g}-fold asked of an attack or mount phase",
-             test=f"circular shift of the phase indicator, N {nulls.N_SHIFTS}"),
-        dict(id="robustness.f8_in_f15", claim="whether f_8 is the operator that, added to |c_15|, best matches the re-fit operator closest to f_15",
-             value=f"f_8 first of 14 additions in {sum(refit['f8_rank'] == 1 for refit in f8_results)} of 14 re-fits; |c_15| + |c_8| above |c_15| "
-                   f"alone in {sum(refit['r15_8'] > refit['r15'] for refit in f8_results)} of 14", test="descriptive"),
+        dict(section="operator_types", text=f"all six functions of F_30 (hold, bend, gate, compass, attack, mount) recur in {counts['all']} of the 14 re-fits "
+                                            "(Supp Table S7)", source="results.counts"),
+        dict(section="co_activation", text=f"the largest investigation enrichment of any phase in the 14 re-fits is {investigation_max['enrichment']:.2f}x "
+                                           "on the near frames", source="results.investigation_max"),
     ]
 
 
@@ -209,7 +200,7 @@ def compute():
                       n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED),
         results=dict(bend_threshold_px=list(bend_thresholds), counts=counts, recurrence=recurrence, investigation_max=investigation_max,
                      f8_in_f15=f8_results),
-        tests=tests, claims=claims(counts, investigation_max, f8_results))
+        tests=tests, numbers=numbers(counts, investigation_max))
 
 
 def main():

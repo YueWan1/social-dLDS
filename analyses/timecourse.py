@@ -183,31 +183,28 @@ def pulses_events(transitions, all_coefficients, action_prediction):
                 events=event_results(transitions, all_coefficients, kinematics))
 
 
-def claims(results):
-    mount, attack, investigation = results["bouts"]["mount"], results["bouts"]["attack"], results["bouts"]["investigation"]
-    pulse_summary, event_summary = results["pulses"], results["events"]
-    gate_text = lambda bout_summary: (f"{bout_summary['n']} bouts: gate closed at the onset in {100 * bout_summary['on']['closed_at_zero']:.0f}%, "
-                                      f"closes {bout_summary['gate']['close']['median']:+.2f} s, reopens {bout_summary['gate']['reopen']['median']:+.2f} s")
+def numbers(results):
+    mount, attack, investigation = (results["bouts"][behaviour] for behaviour in ("mount", "attack", "investigation"))
+    pulses, events = results["pulses"], results["events"]
+    entry = lambda text, source: dict(section="co_activation", text=text, source=source)
     return [
-        dict(id="timecourse.gate", claim="the distance gate f_4 closes before the social bouts and reopens after them",
-             value=f"mount {gate_text(mount)}; attack {gate_text(attack)}; investigation {gate_text(investigation)}", test="descriptive"),
-        dict(id="timecourse.first_on", claim="f_9+ (mount) and f_15+ (attack) switch on after the gate closes",
-             value=f"from the bout onset (medians): mount, gate closes {mount['gate']['close']['median']:+.2f} s, first f_9+ "
-                   f"{mount['first_on']['median']:+.2f} s; attack, gate closes {attack['gate']['close']['median']:+.2f} s, "
-                   f"first f_15+ {attack['first_on']['median']:+.2f} s",
-             test="descriptive"),
-        dict(id="timecourse.investigation_side", claim="during investigation the two bends f_2+ and f_6+ split by the side the intruder is on",
-             value=f"intruder on the left: f_2+ {100 * investigation['sides']['left']['f2_pos']:.0f}%, "
-                   f"f_6+ {100 * investigation['sides']['left']['f6_pos']:.0f}%; on the right: f_2+ {100 * investigation['sides']['right']['f2_pos']:.0f}%, "
-                   f"f_6+ {100 * investigation['sides']['right']['f6_pos']:.0f}% of bout frames",
-             test="descriptive"),
-        dict(id="timecourse.pulses", claim="c_9 pulses are body folds: the neck moves back and the tail base forward",
-             value=f"{pulse_summary['n']} pulses, median {pulse_summary['duration_median']:.2f} s; neck back in {100 * pulse_summary['neck_back']:.0f}%, "
-                   f"tail forward in {100 * pulse_summary['tail_forward']:.0f}%", test="descriptive"),
-        dict(id="timecourse.events", claim="an f_15+ event peaks as the resident closes in and the intruder flees",
-             value=f"{event_summary['n']} events; speeds cross {event_summary['cross_s']:+.2f} s; the intruder moves away after the peak in "
-                   f"{100 * event_summary['flees_after']:.0f}%",
-             test="descriptive"),
+        entry(f"over {mount['n']} mount bouts the gate closes {mount['gate']['close']['median']:+.2f} s from the onset (median) and stays closed through "
+              f"{100 * mount['gate']['closed_all']:.0f}% of the bouts; c_9 first turns positive {mount['first_on']['median']:+.2f} s from the onset (Fig 7a)",
+              "results.bouts.mount.gate, .first_on"),
+        entry(f"in the example mount bout c_9 follows the pose along u_9, r = {results['example']['r']:.2f} (Fig 7b)", "results.example.r"),
+        entry(f"{pulses['n']} c_9 pulses, median {pulses['duration_median']:.2f} s; the body fold rises and falls with c_9 in "
+              f"{100 * min(pulses['fold_rises'], pulses['fold_falls']):.0f}% of them, the neck draws back in {100 * pulses['neck_back']:.0f}% and the "
+              f"tail base comes forward in {100 * pulses['tail_forward']:.0f}% (Fig 7b)", "results.pulses"),
+        entry(f"over {attack['n']} attack bouts the gate closes {attack['gate']['close']['median']:+.2f} s from the onset and is closed at "
+              f"{100 * attack['on']['closed_at_zero']:.0f}% of the onsets; c_15 peaks {attack['on']['peak_s']:+.2f} s from the onset and "
+              f"{attack['off']['peak_s']:+.2f} s from the offset (Fig 7c)", "results.bouts.attack"),
+        entry(f"{events['n']} f_15+ events in attack bouts: before the peak the resident chases at {events['chase_before_range'][0]:.0f}-"
+              f"{events['chase_before_range'][1]:.0f} px/s and the intruder flees at {events['flee_before_range'][0]:.0f}-{events['flee_before_range'][1]:.0f} "
+              f"px/s; the speeds cross {events['cross_s']:+.2f} s from the peak; the flee speed reaches {events['flee_max']:.0f} px/s at "
+              f"{events['flee_max_s']:+.2f} s, against {events['flee_attack_mean']:.0f} px/s over all attack frames; the intruder moves away in "
+              f"{100 * events['flees_after']:.0f}% of the events (Fig 7c)", "results.events"),
+        entry(f"over investigation bouts the gate closes {investigation['gate']['close']['median']:+.2f} s from the onset and reopens "
+              f"{investigation['gate']['reopen']['median']:+.2f} s from the offset", "results.bouts.investigation.gate"),
     ]
 
 
@@ -224,7 +221,7 @@ def compute():
                       lookback=events.GATE_LOOKBACK, prominence=events.PEAK_PROMINENCE, peak_distance=events.MIN_PEAK_SEPARATION,
                       pulse_s=list(events.PULSE_DURATION_SECONDS), min_peak=events.MIN_PEAK_HEIGHT, event_half=events.EVENT_HALF_WINDOW,
                       example=list(EXAMPLE_MOUNT_BOUT)),
-        results=results, claims=claims(results))
+        results=results, numbers=numbers(results))
 
 
 def main():

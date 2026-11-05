@@ -45,28 +45,22 @@ def compute(dataset):
                   f"share {observed:.3f}, null mean {null.mean():.3f}, p {tests[key]['p']:.2e}")
     print(f"{dataset.NAME}: gap rank {n_engaged} / rank {n_engaged + 1} = {activation_gap:.2f}x; usage of the engaged: "
           + ", ".join(f"f_{operator_number} {100 * usage[dataset.index(operator_number)]:.1f}%" for operator_number in dataset.ENGAGED))
-    claims = [
-        dict(id="dictionary.engaged", claim=f"{n_engaged} of the {len(dataset.NAMES)} operators are engaged",
-             value=f"activation of rank {n_engaged} / {n_engaged + 1}: {active_percent[activation_order[n_engaged - 1]]:.1f}% / "
-                   f"{active_percent[activation_order[n_engaged]]:.1f}% ({activation_gap:.1f}x gap)", test="descriptive"),
-        dict(id="dictionary.usage", claim="the share of the coefficient mass the engaged operators carry",
-             value=", ".join(f"f_{operator_number} {100 * usage[dataset.index(operator_number)]:.1f}%" for operator_number in dataset.ENGAGED),
-             test="descriptive"),
-    ]
-    if tests:
-        test_of = lambda operator_number: tests[f"f_{operator_number}"]
-        claims.append(dict(id="dictionary.concentration", claim="each engaged operator puts its weight on the blocks it is read from",
-                           value="; ".join(f"f_{operator_number} {test_of(operator_number)['obs']:.2f} (null {test_of(operator_number)['null_mean']:.2f}, "
-                                           f"p {nulls.format_p(test_of(operator_number)['p'], test_of(operator_number)['n_shift'])})"
-                                           for operator_number in dataset.ENGAGED),
-                           test=f"shuffle of the operator's entries, N {nulls.N_SHUFFLES}"))
+    if dataset is single:
+        numbers = [dict(section="single_mouse",
+                        text=", ".join(f"f_{operator_number}" for operator_number in dataset.ENGAGED) + " carry "
+                             + ", ".join(f"{100 * usage[dataset.index(operator_number)]:.1f}%" for operator_number in dataset.ENGAGED)
+                             + " of the coefficient mass (Fig 1d)",
+                        source="results.activation.usage")]
+    else:
+        numbers = [dict(section="operator_types", text=f"the activation drops {activation_gap:.1f}x after the top {n_engaged} operators (Supp Fig S1a)",
+                        source="results.activation.gap")]
     return dict(
         settings=dict(threshold=frames.THRESHOLD, n_transitions=int(transitions.mask.sum()), n_shuffle=nulls.N_SHUFFLES,
                       shuffle_seed=nulls.SHUFFLE_SEED,
                       block_pairs=[f"{target}<-{source}" for target in dataset.BLOCKS for source in dataset.BLOCKS],
                       engaged=list(dataset.ENGAGED)),
         results=dict(activation=activation, operators=operator_results),
-        tests=dict(block_concentration=tests), claims=claims,
+        tests=dict(block_concentration=tests), numbers=numbers,
         display=dict(matrices={f"f_{operator_number}": dictionary[dataset.index(operator_number)].tolist()
                                for operator_number in dataset.NAMES}))
 

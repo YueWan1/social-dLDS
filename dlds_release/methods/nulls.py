@@ -17,8 +17,8 @@ def p_lower(observed, null):
 
 def format_p(p_value, n_replicates):
     if p_value <= (1 + 1e-9) / (n_replicates + 1):
-        return f"< {1 / n_replicates:g} (the floor)"
-    return f"{p_value:.3f}" if p_value >= 0.001 else f"{p_value:.1e}"
+        return f"< {1 / n_replicates:g}"
+    return f"= {p_value:.3f}" if p_value >= 0.001 else f"= {p_value:.1e}"
 
 
 def report(observed, null, statistic, shifted_series, tail="upper", seed=SHIFT_SEED, **extra):

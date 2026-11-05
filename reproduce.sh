@@ -5,7 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 PYTHON="${PYTHON:-python3}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MPLCONFIGDIR="${MPLCONFIGDIR:-${TMPDIR:-/tmp}/social-dlds-matplotlib}"
 
-analyses() { ls analyses/*.py | grep -v conclusions; echo analyses/conclusions.py; }  
+analyses() { ls analyses/*.py | grep -v conclusions; ls kpms/analyses/*.py; echo analyses/conclusions.py; }  
 FIGURES=$(cd plots/figures && ls [a-z]*.py | sed 's/\.py$//'; echo syllable_dictionary)
 figure_script() { [ "$1" = syllable_dictionary ] && echo kpms/figures/syllable_dictionary.py || echo "plots/figures/$1.py"; }
 
@@ -41,7 +41,7 @@ case "$target" in
         ;;
     all)
         status=0
-        "$PYTHON" scripts/run.py $(analyses) kpms/analyses/*.py $(for n in $FIGURES; do figure_script "$n"; done) || status=$?
+        "$PYTHON" scripts/run.py $(analyses) $(for n in $FIGURES; do figure_script "$n"; done) || status=$?
         "$PYTHON" scripts/compare_reproduction.py || status=1
         exit $status
         ;;

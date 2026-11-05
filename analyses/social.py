@@ -116,46 +116,45 @@ def attack_distance(transitions, all_coefficients):
     return out
 
 
-def claims(results, tests):
-    enrichment_results, heading_results = results["enrichment"], results["headings"]
-    bearing_results, attack_results = results["bearing"], results["attack_distance"]
-    format_p_of = lambda test: nulls.format_p(test["p"], test["n_shift"])
-
-    def most_enriched(key, reference_name):
-        label = int(np.argmax(enrichment_results[key][reference_name]["enrichment"]))
-        test = tests["enrichment"][key][reference_name][dyadic.LABELS[label]]
-        return f"{key} {dyadic.LABELS[label]} {test['obs']:.2f}x (null {test['null_mean']:.2f}, p {format_p_of(test)})"
-
-    drawn_group_text = lambda key: (f"{key} {configuration.HEADING_GROUPS[heading_results[key]['drawn']]} group {tests['headings'][key]['obs']:.2f}x "
-                                    f"{dyadic.LABELS[heading_results[key]['drawn_label']]} (null {tests['headings'][key]['null_mean']:.2f}, "
-                                    f"p {format_p_of(tests['headings'][key])})")
-    group_shares = lambda key: [group["share"] for group in heading_results[key]["groups"]]
-    near_shares = [group["share_near"] for group in heading_results["f_15+"]["groups"]]
-    f9_drawn_group = heading_results["f_9+"]["groups"][heading_results["f_9+"]["drawn"]]
+def numbers(results, tests):
+    label_shares, enrichment, headings, bearings, attack = (results[name] for name in ("labels", "enrichment", "headings", "bearing", "attack_distance"))
+    share = lambda label: 100 * label_shares["all"][label]
+    fold = lambda key, reference, label: enrichment[key][reference]["enrichment"][label]
+    p_of = lambda key, reference, label: nulls.format_p(tests["enrichment"][key][reference][dyadic.LABELS[label]]["p"], nulls.N_SHIFTS)
+    entry = lambda text, source: dict(section="social_interactions", text=text, source=source)
+    same_heading = headings["f_9+"]["groups"][0]
+    other_groups_R = [group["position_R"] for group in headings["f_9+"]["groups"][1:]]
+    attack_shares = [group["share"] for group in headings["f_15+"]["groups"]]
+    largest_group = lambda key: 100 * max(group["share"] for group in headings[key]["groups"])
+    attack_folds = attack["folds_50_200"]
+    other_folds = [value for operator_number in ATTACK_DISTANCE_OPERATORS if operator_number != 15 for value in attack_folds[str(operator_number)]]
+    bearing_text = lambda key: (f"{key} {bearings[key]['dirc_pred_deg']:+.0f} / {bearings[key]['dirc_emp_deg']:+.0f} deg "
+                                f"({100 * bearings[key]['dirc_side']:.0f}% on the predicted side)")
     return [
-        dict(id="social.enrichment_near", claim="the label each social phase is most enriched in, on the near frames (c_4 = 0)",
-             value="; ".join(most_enriched(key, "near") for key, _, _ in PHASES), test=f"circular-shift null of the phase indicator, N {nulls.N_SHIFTS}"),
-        dict(id="social.enrichment_all", claim="the label each social phase is most enriched in, over all transitions",
-             value="; ".join(most_enriched(key, "all") for key, _, _ in PHASES), test=f"circular-shift null of the phase indicator, N {nulls.N_SHIFTS}"),
-        dict(id="social.bearing", claim="the DIRC row of each social phase predicts the side the intruder is on",
-             value="; ".join(f"{key} {100 * bearing_results[key]['dirc_side']:.1f}% on the predicted side (Delta {bearing_results[key]['dirc_delta_deg']:.0f} deg)"
-                             for key, _, _ in PHASES),
-             test="descriptive"),
-        dict(id="social.headings_f9", claim="f_9+ sits in one relative heading of the two animals, where mount is enriched",
-             value=f"{f9_drawn_group['name']} {100 * f9_drawn_group['share']:.0f}% of the f_9+ near frames (all near frames "
-                   f"{100 * f9_drawn_group['share_near']:.0f}%); {drawn_group_text('f_9+')}",
-             test=f"circular-shift null of the group indicator, N {nulls.N_SHIFTS}"),
-        dict(id="social.headings_f15", claim="f_15+ has no dominant relative heading",
-             value=f"groups {100 * min(group_shares('f_15+')):.0f}-{100 * max(group_shares('f_15+')):.0f}% of the f_15+ near frames (all near frames "
-                   f"{100 * min(near_shares):.0f}-{100 * max(near_shares):.0f}%, largest difference "
-                   f"{100 * max(abs(phase_share - near_share) for phase_share, near_share in zip(group_shares('f_15+'), near_shares)):.1f} "
-                   f"points), heading R {heading_results['f_15+']['heading_R']:.2f}", test="descriptive"),
-        dict(id="social.attack_distance", claim="f_15+ raises P(attack) at every close distance",
-             value=f"P(attack | f_15+) / P(attack) {min(attack_results['folds_50_200']['15']):.1f}-{max(attack_results['folds_50_200']['15']):.1f}x "
-                   f"at 50-200 px; {100 * attack_results['share_below_200']:.0f}% of attack frames are below 200 px", test="descriptive"),
-        dict(id="social.sign", claim="z_k + s_k > 0 on the active frames of the social rows",
-             value="; ".join(f"{key} {100 * scalar_result['zs_pos']:.2f}% ({scalar_result['zs_nonpos']} exceptions)"
-                             for key, scalar_result in results["scalars"].items()), test="descriptive"),
+        entry(f"mount is {share(dyadic.MOUNT):.1f}% and attack {share(dyadic.ATTACK):.1f}% of all frames", "results.labels.all"),
+        entry(f"over all frames mount is enriched {fold('f_9+', 'all', dyadic.MOUNT):.2f}x during f_9+ (p {p_of('f_9+', 'all', dyadic.MOUNT)}) and attack "
+              f"{fold('f_15+', 'all', dyadic.ATTACK):.2f}x during f_15+ (p {p_of('f_15+', 'all', dyadic.ATTACK)})",
+              "results.enrichment.f_9+.all, .f_15+.all; tests.enrichment"),
+        entry("the intruder bearing, predicted / measured: " + "; ".join(bearing_text(key) for key, _, _ in PHASES) + " (Fig 6a, c)",
+              "results.bearing.*.dirc_pred_deg, .dirc_emp_deg, .dirc_side"),
+        entry(f"the same-heading group holds {100 * same_heading['share']:.0f}% of the near frames of f_9+ (R = {same_heading['position_R']:.2f}, "
+              f"mount {same_heading['folds'][dyadic.MOUNT]:.1f}x); the other groups have R = {min(other_groups_R):.2f} to {max(other_groups_R):.2f} "
+              "(Fig 6b, Supp Fig S4)", "results.headings.f_9+.groups"),
+        entry(f"on the near frames mount is {fold('f_9+', 'near', dyadic.MOUNT):.1f}x as frequent on f_9+ frames and attack "
+              f"{fold('f_15+', 'near', dyadic.ATTACK):.1f}x on f_15+ frames", "results.enrichment.f_9+.near, .f_15+.near"),
+        entry(f"{100 * attack['share_below_200']:.0f}% of the attack frames are below 200 px; at 50-200 px attack is {min(attack_folds['15']):.1f}x to "
+              f"{max(attack_folds['15']):.1f}x as frequent on f_15+ frames as on all frames, and at most {max(other_folds):.2f}x on the other "
+              "positive phases (Fig 6e)", "results.attack_distance.share_below_200, .folds_50_200"),
+        entry(f"the heading groups of f_15+ hold {100 * min(attack_shares):.0f}% to {100 * max(attack_shares):.0f}% of its near frames (Supp Fig S4)",
+              "results.headings.f_15+.groups"),
+        entry(f"the largest heading group holds {largest_group('f_9-'):.0f}% of the near frames of f_9- and {largest_group('f_15-'):.0f}% of f_15- "
+              f"(R = {headings['f_9-']['heading_R']:.2f} and {headings['f_15-']['heading_R']:.2f}; Fig 6b, d)", "results.headings.f_9-, .f_15-"),
+        entry(f"on the near frames f_15- has attack {fold('f_15-', 'near', dyadic.ATTACK):.2f}x and other {fold('f_15-', 'near', dyadic.OTHER):.2f}x "
+              f"(p {p_of('f_15-', 'near', dyadic.OTHER)}); f_9- has mount {fold('f_9-', 'near', dyadic.MOUNT):.2f}x (p {p_of('f_9-', 'near', dyadic.MOUNT)}) "
+              f"and investigation {fold('f_9-', 'near', dyadic.INVESTIGATION):.2f}x", "results.enrichment.f_9-.near, .f_15-.near; tests.enrichment"),
+        entry("z + s > 0 on " + ", ".join(f"{100 * scalar_result['zs_pos']:.2f}% ({key})" for key, scalar_result in results["scalars"].items())
+              + " of the active frames (Supp Table S2)", "results.scalars.*.zs_pos"),
+        dict(section="co_activation", text=f"investigation is {share(dyadic.INVESTIGATION):.0f}% of all frames", source="results.labels.all"),
     ]
 
 
@@ -174,7 +173,7 @@ def compute():
                       n_transitions=int(transitions.mask.sum()), n_near=int(near.sum()), n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED,
                       labels=list(dyadic.LABELS), groups=list(configuration.HEADING_GROUPS), behind=list(ATTACK_DISTANCE_OPERATORS),
                       n_dots=N_DISPLAY_DOTS, min_bin=MIN_BIN_FRAMES),
-        results=results, tests=tests, claims=claims(results, tests), display=dict(dots=dots))
+        results=results, tests=tests, numbers=numbers(results, tests), display=dict(dots=dots))
 
 
 def main():

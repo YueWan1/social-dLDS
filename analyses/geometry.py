@@ -136,40 +136,33 @@ def compass_results(dictionary, all_coefficients, transitions, intruder_position
     return compass, points
 
 
-def claims(results, tests):
-    operator_keys = ("f_4", "f_11", "f_10")
-    for_each_operator = lambda formatter: " / ".join(formatter(key) for key in operator_keys)
-    gate, compass = results["gate"], results["compass"]
+def numbers(results):
+    rows, scalars, level_forms, gate, compass = (results[name] for name in ("rows", "scalars", "level_form", "gate", "compass"))
+    for_each_operator = lambda formatter: ", ".join(formatter(key) for key in ("f_4", "f_11", "f_10"))
+    entry = lambda text, source: dict(section="intruder_geometry", text=text, source=source)
     return [
-        dict(id="geometry.rank_one", claim="each geometry operator's output row is rank one on its active frames",
-             value="output share along u_k " + for_each_operator(lambda key: f"{results['rows'][key]['output_share']:.4f}"), test="descriptive"),
-        dict(id="geometry.v_s", claim="the SELF part of v_k is the mean pose",
-             value="angle " + for_each_operator(lambda key: f"{results['rows'][key]['angle_vs_mean_pose']:.1f}") + " deg", test="descriptive"),
-        dict(id="geometry.v_d", claim="the DIST part of v_k weighs the eleven distances evenly",
-             value="angle to 1/sqrt(11) " + for_each_operator(lambda key: f"{results['rows'][key]['angle_vd_uniform']:.1f}") + " deg",
-             test="descriptive"),
-        dict(id="geometry.sign", claim="z_k + s_k > 0 on the active frames",
-             value=for_each_operator(lambda key: f"{100 * results['scalars'][key]['zs_pos']:.3f}%") + " (exceptions "
-                   + for_each_operator(lambda key: str(results['scalars'][key]['zs_nonpos'])) + ")",
-             test="descriptive"),
-        dict(id="geometry.scalars", claim="z_k is flat in the separation, s_k grows with it",
-             value="z range/mean " + for_each_operator(lambda key: f"{100 * results['scalars'][key]['z_range_over_mean']:.1f}%")
-                   + "; r(s, separation) " + for_each_operator(lambda key: f"{results['scalars'][key]['r_s_separation']:.2f}"), test="descriptive"),
-        dict(id="geometry.level_form", claim="the output is c_k sigma_k (z_k + s_k) along u_k, frame by frame",
-             value="pooled r " + for_each_operator(lambda key: f"{results['level_form'][key]['pooled_r']:.3f}"),
-             test=f"circular-shift null of c_k, N {nulls.N_SHIFTS}: p "
-                  + for_each_operator(lambda key: nulls.format_p(tests['level_form'][key]['pooled']['p'], nulls.N_SHIFTS))),
-        dict(id="geometry.gate_bearing", claim="f_4 opens with the separation, not with the intruder's bearing",
-             value=f"bearing share of the variance of P(c_4 != 0) {gate['bearing_share']:.4f}", test="descriptive"),
-        dict(id="geometry.gate_radius", claim="f_4 is off when the intruder is close",
-             value=f"radius {gate['radius']:.0f} px centroid distance; {100 * gate['inside_radius']:.1f}% of the active frames inside; within "
-                   f"{NEAR_PX} px {100 * gate['on_within_near']:.1f}% of frames active", test="descriptive"),
-        dict(id="geometry.gate_behaviour", claim="the labelled social behaviours happen with the gate closed",
-             value=f"social frames with c_4 = 0 {100 * gate['social_near']:.1f}%; 'other' among c_4 != 0 {100 * gate['other_far']:.1f}%",
-             test="descriptive"),
-        dict(id="geometry.compass", claim="the signs of c_11 and c_10 select the intruder's side",
-             value=f"one active, on the selected side: f_11 {100 * compass['alone_side']['11']:.1f}%, f_10 {100 * compass['alone_side']['10']:.1f}%; "
-                   f"both active, in the selected quadrant {100 * compass['both_quadrant']:.1f}%", test="descriptive"),
+        entry("u_k carries " + for_each_operator(lambda key: f"{100 * rows[key]['output_share']:.1f}%") + " of the output of f_4, f_11, f_10 "
+              "(rank one to within 1%; Supp Fig S3)", "results.rows.*.output_share"),
+        entry("v_s lies " + for_each_operator(lambda key: f"{rows[key]['angle_vs_mean_pose']:.1f}") + " deg from the mean pose and v_d "
+              + for_each_operator(lambda key: f"{rows[key]['angle_vd_uniform']:.1f}") + " deg from the uniform vector (Supp Fig S3a, b)",
+              "results.rows.*.angle_vs_mean_pose, .angle_vd_uniform"),
+        entry("from 200 to 770 px the bin medians of z vary by " + for_each_operator(lambda key: f"{100 * scalars[key]['z_range_over_mean']:.0f}%")
+              + " of their mean, and s grows with the separation, r = " + for_each_operator(lambda key: f"{scalars[key]['r_s_separation']:.2f}")
+              + " (Fig 5a)", "results.scalars.*.z_range_over_mean, .r_s_separation"),
+        entry("z + s > 0 on " + for_each_operator(lambda key: f"{100 * scalars[key]['zs_pos']:.2f}%") + " of the active frames (Supp Table S2)",
+              "results.scalars.*.zs_pos"),
+        entry(f"the output of f_4 predicts the distances of the next frame, r = {level_forms['f_4']['pooled_r']:.2f} "
+              f"(n = {level_forms['f_4']['n_frames']:,}; Supp Fig S3c)", "results.level_form.f_4"),
+        entry(f"u_4 lies {rows['f_4']['angle_u_uniform']:.1f} deg from the uniform direction (Supp Fig S3b)", "results.rows.f_4.angle_u_uniform"),
+        entry(f"c_4 is non-zero on {100 * gate['on_within_near']:.1f}% of the frames within {NEAR_PX} px, and {100 * gate['inside_radius']:.0f}% "
+              f"of its active frames lie within {gate['radius']:.0f} px (Fig 5b, c)", "results.gate.on_within_near, .inside_radius, .radius"),
+        entry(f"{100 * gate['social_near']:.0f}% of the social-behaviour frames are near frames (c_4 = 0), and {100 * gate['other_far']:.0f}% "
+              f"of the far frames are 'other' (Supp Fig S3d)", "results.gate.social_near, .other_far"),
+        entry(f"the outputs of f_11 and f_10 predict the intruder position along u_k, r = {level_forms['f_11']['pooled_r']:.2f} and "
+              f"{level_forms['f_10']['pooled_r']:.2f} (Supp Fig S3c)", "results.level_form.f_11, .f_10"),
+        entry(f"with only f_11 or only f_10 active, the intruder lies on the side of its phase on {100 * compass['alone_side']['11']:.1f}% and "
+              f"{100 * compass['alone_side']['10']:.1f}% of the frames; with both active, in their quadrant on {100 * compass['both_quadrant']:.0f}% "
+              "(Fig 5d)", "results.compass.alone_side, .both_quadrant"),
     ]
 
 
@@ -189,7 +182,7 @@ def compute():
                       min_session=operators.MIN_ACTIVE_FRAMES_PER_SESSION, min_bin=MIN_BIN_FRAMES, scalar_edges=SCALAR_EDGES.tolist(),
                       gate_edges=GATE_EDGES.tolist(), octants=list(OCTANTS), radius_step=RADIUS_STEP_PX, near_px=NEAR_PX,
                       n_strength=N_STRENGTH_BINS),
-        results=results, tests=dict(level_form=tests), claims=claims(results, dict(level_form=tests)),
+        results=results, tests=dict(level_form=tests), numbers=numbers(results),
         display=dict(f4_points=f4_points, compass_points=compass_points, level_form=histograms))
 
 

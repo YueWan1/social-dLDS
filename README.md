@@ -1,3 +1,5 @@
+# social-dLDS
+
 Code for
 
 > **Discovering compositional, interpretable structure in social behavior**
@@ -6,167 +8,91 @@ Code for
 >
 > bioRxiv (2026), [doi 10.64898/2026.11.03.764108](https://doi.org/10.64898/2026.11.03.764108)
 
-```text
-keypoints (CalMS21 pairs, open-field single mice) -> features (features/) -> dLDS fit in Julia (julia/, fit.sh) -> F and c (derived/)
-F, c, keypoints -> analyses/ (the claims, out/analyses/<dataset>/) -> plots/figures/ (the panels, out/figures/<name>/)
-```
-
 ## Install
 
 Python 3.11 or later.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-python -m pip install -e .        # '.[moseq]' adds keypoint-MoSeq, for Fig 4b and for fitting it
-bash reproduce.sh check
+python -m pip install -e .          # '.[moseq]' also installs keypoint-MoSeq (Fig 4b, fit.sh kpms)
+bash reproduce.sh check             # packages, paths and inputs
 ```
 
-Everything is written under `./data_root` and `./out`; `paths.example.yml` says how to put it elsewhere.
-
-## Reproduce the paper
-
-```bash
-bash reproduce.sh data            # once: the data below (940 MB of downloads, then about 30 s)
-bash reproduce.sh all             # every analysis and figure panel, compared with the published results (about 4 min)
-```
-
-`all` writes the claims of the paper, each with its value and its test, to `out/analyses/conclusions.md` (one json per analysis
-and dataset in `out/analyses/dyadic/` and `out/analyses/single/`) and the data panels of the figures to `out/figures/<name>/`, one pdf per panel
-([docs/FIGURE_INDEX.md](docs/FIGURE_INDEX.md) maps them to the paper). It ends by comparing every result with the published one in
-`reproduction/`. A step whose input is absent is reported with the step that makes it, and the others still run.
-
-## Data
-
-`bash reproduce.sh data` gathers:
-
-| | size | from |
-| --- | ---: | --- |
-| CalMS21 Task 1 keypoints and annotations (two mice) | 457 MB | [CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991), converted and encoded ([features/README.md](features/README.md)) |
-| keypoint-MoSeq open-field tracking (one mouse) | 288 MB | [Zenodo 15171335](https://doi.org/10.5281/zenodo.15171335), `open_field_2D.zip`, encoded the same way |
-| F_30 and the coefficients of the 69 CalMS21 sessions | 11.5 MB | this repository, `derived/dyadic/` |
-| the single-mouse dictionary and the coefficients of its five sessions | 4.2 MB | this repository, `derived/single/` |
-| the keypoint-MoSeq fit (`results.h5`, kappa = 3e4) | 29 MB | the [v0.2.0 release](https://github.com/YueWan1/social-dLDS/releases/tag/v0.2.0), `keypoint_moseq_fit.tar.xz` |
-| the coefficients of the 14 re-fitted dictionaries | 161 MB | the same release, `refit_coefficients.tar.xz` |
-| the CalMS21 videos (only for the video frames of Fig 7d, e) | 26 GB | CaltechDATA, with `bash reproduce.sh data --videos` |
-
-## Fit from scratch
-
-`bash fit.sh` fits the models instead of using the published fits: the leave-one-session-out dictionaries and their consensus F_30,
-the coefficients of a dictionary, the 14 re-fits, the single-mouse dictionary, keypoint-MoSeq ([julia/README.md](julia/README.md),
-[kpms/README.md](kpms/README.md)). A keypoint-MoSeq refit is a new Gibbs chain whose syllables are numbered differently, so the
-paper's syllable numbers come from the published `results.h5`.
-
-## Layout
-
-```text
-reproduce.sh    the data, every analysis and figure, and the comparison with reproduction/
-fit.sh          the fits from scratch
-features/       the downloads and the features of both datasets
-julia/          the dLDS model and the drivers of the fits
-dlds_release/   the Methods as a package: data/methods/plotting/
-analyses/       one script per result of the paper, with its tests
-plots/figures/  one script per figure
-kpms/           the keypoint-MoSeq comparison on CalMS21: the fit, its analyses, Fig 4b
-derived/        the dictionaries and coefficients: dyadic/ (F_30, the re-fitted dictionaries), single/
-reproduction/   the published results that reproduce.sh all is compared with
-scripts/        the script runner, the data step, the comparison, the environment check
-```
-
-## Licence
-
-Python code: MIT. `julia/`: GPL-3.0-or-later. Fitted dictionaries and coefficients: CC-BY-4.0. See [LICENSE](LICENSE); cite with
-[CITATION.cff](CITATION.cff).
-
-
-
-
-# Feature preprocessing
-
-The tracking of each session is cleaned, smoothed and encoded into one matrix `(features, frames)`, by the same encoder (`dlds_release/data/features.py: encode`).
-
-```bash
-bash reproduce.sh data                                            
-python3 features/build_features.py --dataset calms21 [--overwrite]
-python3 features/build_features.py --dataset open_field [--overwrite]
-```
-
-| dataset | source | sessions | features |
-| --- | --- | --- | --- |
-| CalMS21 Task 1, two mice | [CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991) 
-| keypoint-MoSeq open field, one mouse | [Zenodo 15171335](https://doi.org/10.5281/zenodo.15171335)
-
-## CalMS21
-
-`calms21_to_npy.py` splits the public JSON into per-session keypoints,
-confidence scores and labels (`dlds_release/data/calms21.py`), checks the
-schema, shapes, labels and coordinate orientation, and writes them as float32
-to `<results_root>/calms21_raw/`. The builder then interpolates the
-low-confidence samples (`keypoints.clean`), smooths the keypoints with a
-Gaussian of 1 frame (`keypoints.smooth`) and encodes the pair: the resident's
-seven keypoints in its own frame (origin the keypoint mean, axis centroid to
-neck), the 11 distances to the intruder (DIST) and the intruder's centroid in the
-resident's frame (DIRC).
-The SELF block is then smoothed with a Gaussian of 0.5 frames.
-
-We aborted `mouse036` because it has only 96 frames.
-
-## Open field
-
-`open_field.prepared` reads the DeepLabCut tracking (`.h5`), marks a keypoint as an
-outlier where it lies farther from the frame's median keypoint than its session
-median plus 6 MAD, drops the tail tip and interpolates
-the low-confidence samples. It does not smooth. The encoding puts the eight
-keypoints in the frame of the body axis (origin the keypoint median, axis spine4
-to nose). A session passes QC when nose and spine4 each spend at most 5% of the
-frames in low-confidence gaps longer than 30 frames; the dictionary is fitted to
-the five sessions that pass (`passed` in `sessions.csv`).
-
-The published single-mouse fit used features from an earlier script. This
-builder reproduces them to within 2e-14 px (floating-point order).
-
-## Outputs
-
-`<results_root>/features/<dataset>/` holds one `<session>.npy` per session,
-`sessions.csv` (frames, and the failure frames or the QC of each session) and
-`encoding.json` (the recipe). 
-Raw downloads go to `raw_data_root`, everything else to `results_root` (see `paths.yml`). 
-
-
-
-## Set up Julia
-
-The release uses Julia 1.12.1.
+Julia 1.12.1, only for fitting.
 
 ```bash
 julia --project=julia -e 'using Pkg; Pkg.instantiate()'
 ```
 
-The drivers were checked with Julia 1.12.1 (the global fit and the inference above).
+Data go to `./data_root` and results to `./out`. To change this, copy `paths.example.yml` to `paths.yml` and edit `data_root`
+and `out_root` (and `raw_data_root`, `results_root` to place the downloads or the features and fits elsewhere).
 
-
-## Implementation
-
-The paper uses the no-observation path: the feature vector is the model state,
-`fit_no_obs_model` learns the operator dictionary, and
-`infer_no_obs_state` estimates the coefficients. Features are normalized per
-session by dimension-wise standard deviation and then by the 99th percentile
-of the absolute values, matching the paper pipeline.
-
-The model code in `src/` is Sai Koukuntla's dLDS (https://github.com/saikoukunt/dLDS); the header of each file says what this
-version does differently. This directory is licensed under GNU GPL v3 or later (`julia/LICENSE`).
-
-
-# Leave-one-session-out fits
-
-The published dictionary F_30 is the sign-aligned mean of the leave-one-session-out dictionaries of folds 001-030 (Methods,
-"Dictionary fitting"). `fit_loso.jl` fits the folds (fold k holds out session k; 4-6 min per fold with 12 workers) and
-`consensus.jl` aligns the sign of every operator to the first fold and averages:
+## Reproduce the paper
 
 ```bash
-bash fit.sh loso --output LOSO_ROOT [--folds 1-30]               # julia/loso/fit_loso.jl, on the CalMS21 features
-bash fit.sh consensus --loso-dir LOSO_ROOT --output DIR          # julia/loso/consensus.jl, folds 1-30 by default
+bash reproduce.sh data              # once: the downloads and the features
+bash reproduce.sh all               # every analysis and figure panel, compared with reproduction/
 ```
 
-Checks against the published files: a refit of fold 001 matches the published fold to 4e-15, and `consensus.jl` on the published
-folds 001-030 reproduces `derived/dyadic/F_universal.npy` to 1.1e-16.
+| output | |
+| --- | --- |
+| `out/analyses/conclusions.md` | every number of the Results text, with the file and field it comes from |
+| `out/analyses/<dataset>/<topic>.json` | one result per analysis and dataset (`dyadic`, `single`) |
+| `out/figures/<name>/` | one pdf per panel, mapped to the paper in [docs/FIGURE_INDEX.md](docs/FIGURE_INDEX.md) |
 
+Other commands:
+
+```bash
+bash reproduce.sh data --videos     # also the CalMS21 videos (only for the video frames of Fig 7d, e)
+bash reproduce.sh figures NAME ...  # some figures; bash reproduce.sh lists the names
+python analyses/social.py           # one analysis
+```
+
+`analyses/timecourse.py` reads the result of `analyses/action_prediction.py`, and `kpms/analyses/decoding_syllables.py` that of
+`analyses/decoding.py`. If an input is missing, `all` names the step that makes it and runs the rest. If keypoint-MoSeq is
+installed in another environment, set `MOSEQ_PYTHON` to its python for Fig 4b.
+
+## Data
+
+`bash reproduce.sh data` gathers:
+
+| data | source |
+| --- | --- |
+| CalMS21 Task 1 keypoints and annotations | [CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991) |
+| open-field keypoints of single mice | [Zenodo 15171335](https://doi.org/10.5281/zenodo.15171335), `open_field_2D.zip` |
+| F_30 and the coefficients of the 69 CalMS21 sessions | this repository, `derived/dyadic/` |
+| the single-mouse dictionary and its coefficients | this repository, `derived/single/` |
+| the keypoint-MoSeq fit (`results.h5`) | [release v0.2.0](https://github.com/YueWan1/social-dLDS/releases/tag/v0.2.0), `keypoint_moseq_fit.tar.xz` |
+| the coefficients of the 14 re-fitted dictionaries | release v0.2.0, `refit_coefficients.tar.xz` |
+| the CalMS21 videos (`--videos`) | CaltechDATA |
+
+To rebuild the features (`reproduce.sh data` already does):
+
+```bash
+python features/build_features.py --dataset calms21 [--overwrite]
+python features/build_features.py --dataset open_field [--overwrite]
+```
+
+Each writes `<results_root>/features/<dataset>/`: one `<session>.npy` per session, `sessions.csv` and `encoding.json`.
+
+## Fit from scratch
+
+```bash
+bash fit.sh loso --output LOSO_DIR [--folds 1-30]                  # the leave-one-session-out dictionaries (2-3 h for 30 folds)
+bash fit.sh consensus --loso-dir LOSO_DIR --output DIR             # F_30 from the folds
+bash fit.sh infer --dictionary F.npy --input-dir FEATURES --output DIR   # the coefficients of a fixed dictionary
+bash fit.sh refits                                                 # the coefficients of the 14 re-fitted dictionaries
+bash fit.sh joint --input-dir FEATURES --output DIR                # one dictionary fitted jointly to the given sessions
+bash fit.sh single --output DIR                                    # the single-mouse dictionary
+bash fit.sh kpms --demo                                            # checks that keypoint-MoSeq runs
+bash fit.sh kpms --output DIR                                      # keypoint-MoSeq with the paper's settings (about 2.5 h)
+```
+
+`bash fit.sh` lists the targets; the Julia targets print their options with `--help`. `FEATURES` is `<results_root>/features/calms21`. The
+analyses read the published fits (`derived/` and `<results_root>/fits/`). A keypoint-MoSeq refit numbers its syllables differently,
+so the syllable numbers of the paper come from the published `results.h5`.
+
+## Licence
+
+Python code MIT; `julia/` GPL-3.0-or-later (`julia/src` is Sai Koukuntla's [dLDS](https://github.com/saikoukunt/dLDS)); fitted
+dictionaries and coefficients CC-BY-4.0. See [LICENSE](LICENSE), and cite with [CITATION.cff](CITATION.cff).

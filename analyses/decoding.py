@@ -39,16 +39,14 @@ def compute():
     behaviour_names = [dyadic.LABELS[behaviour] for behaviour in BEHAVIOURS]
     last_rung = lambda behaviour_name: results[behaviour_name]["rungs"][-1]
     gains_above_zero = lambda behaviour_name: [step for step in tests[behaviour_name]["steps"] if step["lo"] > 0]
-    claims = [
-        dict(id="decoding.all_eight", claim="how well all eight operators decode each behaviour",
-             value="; ".join(f"{behaviour_name} AUC {last_rung(behaviour_name)['auc']:.3f} ± {last_rung(behaviour_name)['sd']:.3f} ({results[behaviour_name]['n_sessions']} sessions)"
-                             for behaviour_name in behaviour_names),
-             test=f"leave-one-session-out logistic regression; ± the s.d. over {decoders.N_BOOTSTRAP} resamples of the sessions"),
-        dict(id="decoding.steps", claim="the greedy steps whose gain in AUC is above zero (paired 95% interval)",
-             value="; ".join(f"{behaviour_name}: " + (", ".join(f"+f_{step['op']} {step['diff']:+.3f} [{step['lo']:+.3f}, {step['hi']:+.3f}]"
-                                                      for step in gains_above_zero(behaviour_name)) or "none")
-                             + " (ladder " + " -> ".join(f"f_{rung['op']}" for rung in results[behaviour_name]["rungs"]) + ")" for behaviour_name in behaviour_names),
-             test=f"paired session bootstrap, N {decoders.N_PAIRED_BOOTSTRAP}"),
+    numbers = [
+        dict(section="co_activation", text="all eight operators decode " + ", ".join(f"{behaviour_name} with AUC {last_rung(behaviour_name)['auc']:.2f}"
+                                                                                       for behaviour_name in behaviour_names) + " (Fig 7f)",
+             source="results.<behaviour>.rungs[-1].auc"),
+        dict(section="co_activation", text="the greedy steps whose AUC gain is above zero (paired 95% interval): "
+                                           + "; ".join(f"{behaviour_name} " + (", ".join(f"+f_{step['op']} {step['diff']:+.2f}" for step in gains_above_zero(behaviour_name))
+                                                                               or "none") for behaviour_name in behaviour_names),
+             source="tests.<behaviour>.steps"),
     ]
     return dict(
         settings=dict(label="produced frame", protocol=decoders.CACHE_PROTOCOL, candidates=list(dyadic.DECODED),
@@ -56,7 +54,7 @@ def compute():
                       model="StandardScaler + logistic regression (balanced classes, max_iter 500), leave one session out",
                       auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=decoders.N_BOOTSTRAP, boot_seed=0,
                       n_paired=decoders.N_PAIRED_BOOTSTRAP, paired_seed=decoders.PAIRED_BOOTSTRAP_SEED),
-        results=results, tests=tests, claims=claims)
+        results=results, tests=tests, numbers=numbers)
 
 
 def main():

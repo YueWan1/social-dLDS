@@ -28,7 +28,7 @@ def heading_limits(st, pad=25.0):
 
 def draw_heading_group(ax, g, lim):
     pn.two_animal_cell(ax, sk.to_page(np.asarray(g["resident"])), [(sk.to_page(np.asarray(g["intruder"])), sk.INTRUDER, False)],
-                       lim, dots=sk.points_to_page(np.asarray(g["dots"])))
+                       lim, dots=sk.to_page(np.asarray(g["dots"])))
 
 
 def heading_key():

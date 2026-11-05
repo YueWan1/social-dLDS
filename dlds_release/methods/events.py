@@ -1,4 +1,4 @@
-"""Coefficients in time around labelled bouts, c_9 pulses and c_15 events.  Series are one session's, indexed by transition
+"""Events in time: labelled bouts and the gate around them, c_9 pulses and c_15 events.  Series are one session's, indexed by transition
 (transition i maps x_i to x_{i+1} and carries the label of frame i + 1)."""
 
 from __future__ import annotations
@@ -13,10 +13,6 @@ LOOKBACK = 90  # 3 s
 PROMINENCE, PEAK_DISTANCE, PULSE_S = 0.02, 5, (0.3, 1.2)
 MIN_PEAK = 0.05
 EVENT_HALF = 15  # +/- 0.5 s
-
-
-def sessions(tr):
-    return [(i, sid, slice(a, b)) for i, (sid, a, b) in enumerate(zip(tr.sids, tr.bounds[:-1], tr.bounds[1:]))]
 
 
 def runs(mask):
@@ -34,10 +30,6 @@ def bouts(labels, present, behaviour, margin=MARGIN, min_len=MIN_BOUT):
 
 def window(x, t0, half):
     return x[..., t0 - half:t0 + half]
-
-
-def lags_s(half):
-    return np.arange(-half, half) / FPS
 
 
 def average(A, decimals=6):

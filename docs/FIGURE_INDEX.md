@@ -20,7 +20,7 @@ Supp. Tables S1, S3, S4, S6) are not in this version of the release.
 | Paper panel | Figure (`plots/figures/`) | Panel files | Reads |
 | --- | --- | --- | --- |
 | Fig 4b, the 28 keypoint-MoSeq syllables | `syllable_dictionary` (`kpms/figures/syllable_dictionary.py`) | `substantive_syllables` | the keypoint-MoSeq fit, the CalMS21 keypoints |
-| Fig 4d, the operator overview | not regenerated; `operator_dictionary` draws the 15 operators as plain matrices | `operators` | operators |
+| Fig 4d, the operator overview | not regenerated; `operator_dictionary` draws the 15 operators as plain matrices | `operators` | dictionary |
 | Fig 4e, the five phases of f_2, f_3 and f_6 | `action_prediction_skeletons` (the f_2, f_3 and f_6 cells) | `phases` | action_prediction |
 | Fig 5a | `geometry_operators` | `z_and_s_against_separation` | geometry |
 | Fig 5b | `geometry_operators` | `gate_by_bearing_octant` | geometry |
@@ -42,9 +42,9 @@ Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels
 
 | Paper panel | Figure (`plots/figures/`) | Panel files | Reads |
 | --- | --- | --- | --- |
-| S1a, b | `operator_selection` | `activation`, `block_profile` | operators |
-| S1c | `operator_selection` | `dist_rows`, `f8_in_f15` | operators, robustness |
-| S2b, c | `action_prediction` (writes `out/figures/action_prediction_tests/`) | `spectra`, `alignment_nulls` | action_prediction |
+| S1a, b | `operator_selection` | `activation`, `block_profile` | dictionary |
+| S1c | `operator_selection` | `dist_rows`, `f8_in_f15` | dictionary, robustness |
+| S2b, c | `action_prediction_tests` | `spectra`, `alignment_nulls` | action_prediction |
 | S3a | `geometry_validation` | `level_form` | geometry |
 | S3b | `geometry_validation` | `labels_and_separation_by_c4` | geometry |
 | S4a, b | `headings` | `f9_plus_by_heading`, `f15_plus_by_heading` | social |
@@ -53,7 +53,7 @@ Fig 4a (a montage of source frames) and Fig 4c (a schematic) are not data panels
 
 | Figure | Panel files | Reads |
 | --- | --- | --- |
-| `operator_dictionary`: all 15 dyadic operators of F_30 | `operators` | operators |
+| `operator_dictionary`: all 15 dyadic operators of F_30 | `operators` | dictionary |
 | `action_prediction_skeletons`: both phases of the five pose operators, with the alignment and its circular-shift p | `phases` | action_prediction |
 
 ## Tables and numbers in the text

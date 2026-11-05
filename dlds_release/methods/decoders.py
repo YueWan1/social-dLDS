@@ -67,17 +67,13 @@ def greedy_minimum(evaluate, candidates=CANDIDATES):
     return rungs
 
 
-def cache():
-    return Cache(paths.out_dir("analyses") / "decoding_cache.json")
-
-
 class Cache:
     """Per-session AUCs of feature sets in a json file, keyed by 'behaviour|feature set' (the fits take about 100 s);
     delete the file to refit"""
 
-    def __init__(self, path):
-        self.path = path
-        data = json.loads(path.read_text()) if path.exists() else {}
+    def __init__(self, path=None):
+        self.path = path or paths.out_dir("analyses") / "decoding_cache.json"
+        data = json.loads(self.path.read_text()) if self.path.exists() else {}
         self.data = data if data.get("protocol") == PROTOCOL else {"protocol": PROTOCOL}
 
     def get(self, key, X, labels, session, sessions, behaviour):
@@ -88,10 +84,6 @@ class Cache:
         r = np.array(self.data[key])
         assert list(r[:, 0].astype(int)) == sessions, key
         return r[:, 1], r[:, 2]
-
-
-def paired_draws(rng, n_sessions, n=N_PAIRED):
-    return rng.integers(0, n_sessions, size=(n, n_sessions))
 
 
 def paired_difference(a1, a0, w, idx):

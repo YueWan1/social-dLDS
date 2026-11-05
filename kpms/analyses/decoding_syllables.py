@@ -4,7 +4,7 @@ Reads the result of analyses/decoding.py and its cache."""
 import numpy as np
 
 from dlds_release.data import dyadic as dy, paths
-from dlds_release.methods import decoding as dec
+from dlds_release.methods import decoders as dec
 
 from kpms import syllables as syl
 
@@ -13,7 +13,7 @@ BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 def compute():
     dc = paths.read_result("decoding")["results"]
-    cache = dec.cache()
+    cache = dec.Cache()
     tr = dy.transitions()
     labels, session = tr.labels[tr.present], tr.session[tr.present]
     Z = syl.on_transitions()[0][tr.present]
@@ -26,7 +26,7 @@ def compute():
         d = dc[name]
         assert d["sessions"] == [tr.sids[s] for s in sessions], name
         W, top = np.asarray(d["per_session"]["weights"]), np.asarray(d["per_session"]["rungs"][-1])
-        idx = dec.paired_draws(rng, len(sessions))
+        idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED, len(sessions)))  # shared by every comparison
         enr = syl.enrichment(b)
         spec = sorted(s for s, e in enr.items() if e["p"] < syl.P_ENRICHED)
         refs, vs = {}, {}

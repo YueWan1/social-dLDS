@@ -23,7 +23,9 @@ def enrichment(tr, C, near):
         for ref_name, ref in (("present", P), ("near", near)):
             r = nulls.circular_shift_enrichment(phase & ref, ref, tr.labels, tr.bounds)
             results[key][ref_name] = {k: v.tolist() for k, v in r.items() if k != "null"}
-            tests[key][ref_name] = nulls.enrichment_reports(r, dy.LABELS, "the phase indicator, per session")
+            tests[key][ref_name] = {name: nulls.report(r["enrichment"][b], r["null"][b], f"enrichment of {name}", "the phase indicator, per session",
+                                                       tail="upper" if r["enrichment"][b] >= r["null_mean"][b] else "lower")
+                                    for b, name in enumerate(dy.LABELS)}
         print(f"{key}: " + "; ".join(f"{ref} " + ", ".join(f"{dy.LABELS[b]} {results[key][ref]['enrichment'][b]:.2f}x" for b in range(4))
                                      for ref in ("present", "near")))
     labels = dict(present=[float(np.mean(tr.labels[P] == b)) for b in range(4)], near=[float(np.mean(tr.labels[near] == b)) for b in range(4)])

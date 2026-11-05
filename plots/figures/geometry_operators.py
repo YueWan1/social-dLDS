@@ -17,7 +17,7 @@ COMPASS = {"f11+": ("#8e4585", 0.11), "f11-": ("#2e7d8f", 0.15), "f10+": ("#e08a
            "f11+f10+": ("#2ca02c", 0.12), "f11+f10-": ("#1f5fbf", 0.12), "f11-f10+": ("#d6278a", 0.20), "f11-f10-": ("#d4a000", 0.16)}
 AXIS_COLOUR = {11: "#5b2c6f", 10: "#8a4b12"}
 
-page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
+page = sk.to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
 def nan_rows(rows):

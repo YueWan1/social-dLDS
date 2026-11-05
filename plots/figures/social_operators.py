@@ -19,7 +19,7 @@ BEARING_ARROW = dict(arrowstyle="-|>", color="#8a9096", lw=0.8, ls=(0, (2, 1.2))
 BEARING_STAR = dict(marker="*", s=30, color=STAR, edgecolors="black", linewidths=0.3)
 MIN_BIN = 50  # attack against distance: a bin is drawn with at least this many frames
 
-page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
+page = sk.to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
 def view(A, S):

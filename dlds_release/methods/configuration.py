@@ -10,7 +10,7 @@ import numpy as np
 
 from ..data import dyadic as dy
 from ..data import keypoints as kpt
-from .angles import FPS, resultant, rotation, to_frame, wrap
+from .angles import FPS, resultant, to_frame, wrap
 
 SIGMA = 1.0
 HIPS = (4, 5)
@@ -58,7 +58,7 @@ def resident_centred(geo, idx):
     heading), intruder centres and the R of the intruder's bearing"""
     pos = geo.intruder_in_resident[idx]
     h = resultant(geo.heading[idx])[1]
-    return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ rotation(h).T + pos.mean(0), dots=pos,
+    return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ np.array([[np.cos(h), -np.sin(h)], [np.sin(h), np.cos(h)]]).T + pos.mean(0), dots=pos,
                 position_R=resultant(np.arctan2(pos[:, 1], pos[:, 0]))[0])
 
 

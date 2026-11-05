@@ -3,13 +3,13 @@
 import numpy as np
 
 from dlds_release.data import dyadic as dy, paths
-from dlds_release.methods import decoding as dec
+from dlds_release.methods import decoders as dec
 
 BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 
 def compute():
-    cache = dec.cache()
+    cache = dec.Cache()
     tr = dy.transitions()
     C = dy.pooled_coefficients()[:, tr.present]
     labels, session = tr.labels[tr.present], tr.session[tr.present]
@@ -27,7 +27,7 @@ def compute():
         rungs = dec.greedy_minimum(evaluate)
         A = [evaluate(tuple(g["ops"]))[0] for g in rungs]
         W = evaluate(tuple(rungs[-1]["ops"]))[1]
-        idx = dec.paired_draws(rng, len(sessions))
+        idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED, len(sessions)))  # shared by every comparison
         tests[name] = dict(steps=[dict(op=rungs[r]["op"], **dec.paired_difference(A[r], A[r - 1], W, idx)) for r in range(1, len(rungs))])
         results[name] = dict(code=b, sessions=[tr.sids[s] for s in sessions], n_sessions=len(sessions), rungs=rungs,
                              per_session=dict(weights=W.tolist(), rungs=[a.tolist() for a in A]))

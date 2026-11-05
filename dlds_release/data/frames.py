@@ -17,3 +17,7 @@ def table(sids, n, valid, **per_session):
     return SimpleNamespace(sids=tuple(sids), n=list(n), bounds=np.r_[0, np.cumsum(n)], session=np.repeat(np.arange(len(sids)), n),
                            valid=np.concatenate(valid), **pooled)
 
+
+def sessions(tr):
+    """(session index, session id, slice of the pooled transitions) for every session of a table"""
+    return [(i, sid, slice(a, b)) for i, (sid, a, b) in enumerate(zip(tr.sids, tr.bounds[:-1], tr.bounds[1:]))]

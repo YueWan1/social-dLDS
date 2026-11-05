@@ -1,4 +1,4 @@
-"""The 15 dyadic operators of F_30 on one colour scale, from out/analyses/operators.json; a release figure, not in the paper (one
+"""The 15 dyadic operators of F_30 on one colour scale, from out/analyses/dictionary.json; a release figure, not in the paper (one
 pdf in out/figures/operator_dictionary/)."""
 
 import matplotlib.pyplot as plt
@@ -26,7 +26,7 @@ def draw_operator(ax, e, vmax, row_labels=False):
 
 
 def main():
-    st = view(paths.read_result("operators"))
+    st = view(paths.read_result("dictionary"))
     vmax = colour_limit(st)
     fig, axes = plt.subplots(3, 5, figsize=(12, 8.6), layout="constrained")
     for i, (ax, e) in enumerate(zip(axes.flat, st.values())):

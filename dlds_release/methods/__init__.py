@@ -1,2 +1,3 @@
-"""Every computation of the Methods, one module per topic: reading the operators, the pose read-out and its test, the nulls,
-angle helpers, the two animals' configuration, time courses around bouts, decoding and the re-fitted dictionaries."""
+"""The methods, one module each: operators (reading an operator, the action prediction), nulls (circular shifts, shuffles, p),
+angles (vectors, angles, page coordinates), configuration (the two animals and their kinematics), events (bouts, pulses, events in
+time), decoders (leave-one-session-out decoding, the greedy ladder, the bootstrap).  The analyses (analyses/) are built from them."""

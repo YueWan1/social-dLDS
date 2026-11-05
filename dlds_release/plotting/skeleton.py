@@ -8,7 +8,7 @@ from collections import namedtuple
 import numpy as np
 
 from ..data.features import SELF_PARTS
-from ..methods.angles import points_to_page, to_page  # noqa: F401  (page coordinates, re-exported for the figure scripts)
+from ..methods.angles import to_page  # noqa: F401  (page coordinates, re-exported for the figure scripts)
 
 Body = namedtuple("Body", "bones nose")  # bones as pairs of keypoint indices; the nose is drawn larger
 

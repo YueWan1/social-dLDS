@@ -100,12 +100,6 @@ def circular_shift_enrichment(active, reference, labels, bounds, n_labels=4, n_s
                 p_upper=(1 + (en >= e[:, None]).sum(1)) / (1 + n_shift), p_lower=(1 + (en <= e[:, None]).sum(1)) / (1 + n_shift), null=en)
 
 
-def enrichment_reports(r, names, shifted):
-    return {name: report(r["enrichment"][b], r["null"][b], f"enrichment of {name}", shifted,
-                         tail="upper" if r["enrichment"][b] >= r["null_mean"][b] else "lower")
-            for b, name in enumerate(names)}
-
-
 def shuffle(stat, M, rng, n=N_SHUFFLE):
     """(stat(M), its null over n permutations of the entries of M); rng = default_rng(SHUFFLE_SEED), shared by the caller's calls
     in a fixed order"""

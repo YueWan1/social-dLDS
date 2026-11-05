@@ -1,4 +1,4 @@
-"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/operators.json)
+"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/dictionary.json)
 and f_8 in f_15's unit in the re-fits (out/analyses/robustness.json); one pdf per panel in out/figures/operator_selection/."""
 
 import matplotlib.pyplot as plt
@@ -63,7 +63,7 @@ def engaged_rows(G):
 
 
 def main():
-    G = paths.read_result("operators")
+    G = paths.read_result("dictionary")
     act, rows, pairs = G["results"]["activation"], engaged_rows(G), G["settings"]["block_pairs"]
     refits = paths.read_result("robustness")["results"]["f8_in_f15"]
     out = paths.out_dir("figures", "operator_selection")

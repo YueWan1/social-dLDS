@@ -3,10 +3,10 @@ the investigation frames, and how fast is the resident in each syllable and each
 
 import numpy as np
 
-from dlds_release.data import dyadic as dy, paths
+from dlds_release.data import dyadic as dy, frames, paths
 
-from dlds_release.methods import configuration as cf, nulls, timecourse as tc
-from dlds_release.methods.decoding import CANDIDATES
+from dlds_release.methods import configuration as cf, events as evt, nulls
+from dlds_release.methods.decoders import CANDIDATES
 
 from kpms import syllables as syl
 
@@ -18,14 +18,14 @@ MIN_UNIT = 1000
 def investigation_sides(tr, Z, SUB, OMEGA, stack):
     bearing = dy.intruder_bearing()
     win, inside = {1: {"on": [], "off": []}, -1: {"on": [], "off": []}}, {1: [], -1: []}
-    for i, sid, sl in tc.sessions(tr):
+    for i, sid, sl in frames.sessions(tr):
         z = Z[sl]
-        for a, e in tc.bouts(tr.labels[sl], tr.present[sl], dy.INVESTIGATION):
-            side = tc.majority_side(bearing[sl], a, e)
+        for a, e in evt.bouts(tr.labels[sl], tr.present[sl], dy.INVESTIGATION):
+            side = evt.majority_side(bearing[sl], a, e)
             if side == 0:  # the intruder on both sides equally often (5 bouts): in neither group
                 continue
-            win[side]["on"].append(tc.window(z, a, HALF_E))
-            win[side]["off"].append(tc.window(z, e, HALF_E))
+            win[side]["on"].append(evt.window(z, a, HALF_E))
+            win[side]["off"].append(evt.window(z, e, HALF_E))
             inside[side].append(z[a:e])
     out = {}
     for side, tag in ((1, "left"), (-1, "right")):
@@ -80,7 +80,7 @@ def compute():
     OMEGA = syl.mean_omega()
     stack = sorted(SUB, key=lambda s: OMEGA[s])
     cov, best = coverage(tr, C, Z, SUB)
-    return dict(fps=tc.FPS, half_e=HALF_E, bin=BIN, stack=stack, omega={str(s): OMEGA[s] for s in stack},
+    return dict(fps=evt.FPS, half_e=HALF_E, bin=BIN, stack=stack, omega={str(s): OMEGA[s] for s in stack},
                 sides=investigation_sides(tr, Z, SUB, OMEGA, stack), coverage=cov, best_syllable=best,
                 speed=speeds(tr, C, Z, SUB))
 

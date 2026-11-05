@@ -4,7 +4,7 @@ attack?  Reads u_9 from the result of analyses/action_prediction.py."""
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import configuration as cf, timecourse as tc
+from dlds_release.methods import configuration as cf, events as evt
 
 HALF_E = 30  # investigation windows +-1 s
 EXAMPLE = (1, 4147, 4635)  # session, first and last + 1 video frame of the example mount bout
@@ -19,14 +19,14 @@ def median_iqr(v):
 
 def bout_windows(tr, C, b, m, half, bearing):
     ev, W = [], {}
-    for i, sid, sl in tc.sessions(tr):
+    for i, sid, sl in frames.sessions(tr):
         c, lab, pres = C[:, sl], tr.labels[sl], tr.present[sl]
-        for a, e in tc.bouts(lab, pres, b):
-            ev.append(dict(session=sid, onset=int(a), offset=int(e), side=0 if m else tc.majority_side(bearing[sl], a, e),
-                           gate=tc.gate(c[3], a, e), first_on=tc.first_on_after_close(c[m - 1], c[3], a, e) if m else None))
+        for a, e in evt.bouts(lab, pres, b):
+            ev.append(dict(session=sid, onset=int(a), offset=int(e), side=0 if m else evt.majority_side(bearing[sl], a, e),
+                           gate=evt.gate(c[3], a, e), first_on=evt.first_on_after_close(c[m - 1], c[3], a, e) if m else None))
             for key, t0 in (("on", a), ("off", e)):
-                rows = dict(a4=np.abs(tc.window(c[3], t0, half)))
-                rows.update(dict(c=tc.window(c[m - 1], t0, half)) if m else dict(c2=tc.window(c[1], t0, half), c6=tc.window(c[5], t0, half)))
+                rows = dict(a4=np.abs(evt.window(c[3], t0, half)))
+                rows.update(dict(c=evt.window(c[m - 1], t0, half)) if m else dict(c2=evt.window(c[1], t0, half), c6=evt.window(c[5], t0, half)))
                 for k, v in rows.items():
                     W.setdefault((key, k), []).append(v)
     return ev, {k: np.array(v) for k, v in W.items()}
@@ -38,15 +38,15 @@ def gate_summary(G):
 
 
 def around(W, half, m):
-    lag = tc.lags_s(half)
+    lag = np.arange(-half, half) / evt.FPS
     res = {}
     for key in ("on", "off"):
         A4 = W[(key, "a4")]
-        res[key] = dict(a4=tc.average(A4), closed=np.mean(A4 == 0, 0).round(4).tolist(), closed_at_zero=float(np.mean(A4[:, half] == 0)))
+        res[key] = dict(a4=evt.average(A4), closed=np.mean(A4 == 0, 0).round(4).tolist(), closed_at_zero=float(np.mean(A4[:, half] == 0)))
         if m:
             Ck = W[(key, "c")]
             mc = Ck.mean(0)
-            res[key].update(c=tc.average(Ck), active=np.mean(Ck > 0, 0).round(4).tolist(), peak_s=float(lag[mc.argmax()]), peak=float(mc.max()))
+            res[key].update(c=evt.average(Ck), active=np.mean(Ck > 0, 0).round(4).tolist(), peak_s=float(lag[mc.argmax()]), peak=float(mc.max()))
     return res
 
 
@@ -58,7 +58,7 @@ def by_side(tr, C, ev, W):
         c2, c6 = C[1, np.concatenate(inb)], C[5, np.concatenate(inb)]
         e_side = dict(n=int(k.sum()), f2_pos=float(np.mean(c2 > 0)), f6_pos=float(np.mean(c6 > 0)))
         for key in ("on", "off"):
-            e_side[key] = dict(c2=tc.average(W[(key, "c2")][k]), c6=tc.average(W[(key, "c6")][k]), a4=tc.average(W[(key, "a4")][k]))
+            e_side[key] = dict(c2=evt.average(W[(key, "c2")][k]), c6=evt.average(W[(key, "c6")][k]), a4=evt.average(W[(key, "a4")][k]))
         out[tag] = e_side
         print(f"investigation, intruder on the {tag}: {e_side['n']} bouts; f_2+ {e_side['f2_pos']:.3f}, f_6+ {e_side['f6_pos']:.3f}")
     return out
@@ -67,7 +67,7 @@ def by_side(tr, C, ev, W):
 def bouts(tr, C):
     bearing, out = dy.intruder_bearing(), {}
     for b, m in ((dy.MOUNT, 9), (dy.ATTACK, 15), (dy.INVESTIGATION, None)):
-        half = tc.MARGIN if m else HALF_E
+        half = evt.MARGIN if m else HALF_E
         ev, W = bout_windows(tr, C, b, m, half, bearing)
         res = dict(code=b, n=len(ev), sessions=len({x["session"] for x in ev}), gate=gate_summary([x["gate"] for x in ev]), **around(W, half, m))
         if m:
@@ -93,17 +93,17 @@ def example(tr, C, fold):
 def pulses(tr, C, fold, kin, near):
     R = {k: [] for k in ("c9", "fold", "neck", "tail")}
     per = []
-    for i, sid, sl in tc.sessions(tr):
+    for i, sid, sl in frames.sessions(tr):
         c, kq, fo = C[8, sl], kin[sid], fold[sl]
-        for a, p, b in tc.pulses(c, near[sl]):
-            ph = tc.landmark_phase(a, p, b)
+        for a, p, b in evt.pulses(c, near[sl]):
+            ph = evt.landmark_phase(a, p, b)
             for k, v in (("c9", c), ("fold", fo), ("neck", kq.neck - kq.neck[a]), ("tail", kq.tail - kq.tail[a])):
                 R[k].append(np.interp(PH, ph, v[a:b + 1]))
-            per.append(dict(session=sid, dur=(b - a) / tc.FPS, rise=fo[p] - fo[a], fall=fo[p] - fo[b], neck=kq.neck[p] - kq.neck[a],
+            per.append(dict(session=sid, dur=(b - a) / evt.FPS, rise=fo[p] - fo[a], fall=fo[p] - fo[b], neck=kq.neck[p] - kq.neck[a],
                             tail=kq.tail[p] - kq.tail[a]))
     R = {k: np.array(v) for k, v in R.items()}
     g = {k: np.array([q[k] for q in per]) for k in per[0]}
-    q = dict(n=len(per), sessions=len(set(g["session"].tolist())), phase=PH.tolist(), **{k: tc.average(v, 5) for k, v in R.items()},
+    q = dict(n=len(per), sessions=len(set(g["session"].tolist())), phase=PH.tolist(), **{k: evt.average(v, 5) for k, v in R.items()},
              peak_phase=float(PH[R["c9"].mean(0).argmax()]), duration_median=float(np.median(g["dur"])),
              fold_rises=float(np.mean(g["rise"] > 0)), fold_falls=float(np.mean(g["fall"] > 0)),
              neck_back=float(np.mean(g["neck"] < 0)), tail_forward=float(np.mean(g["tail"] > 0)))
@@ -114,11 +114,11 @@ def pulses(tr, C, fold, kin, near):
 def events_in(tr, C, kin, inside_of):
     E = {k: [] for k in ("c15", "distance", "chase", "flee")}
     rows = []
-    for i, sid, sl in tc.sessions(tr):
+    for i, sid, sl in frames.sessions(tr):
         kq, c = kin[sid], C[14, sl]
         ok = tr.present[sl] & np.isfinite(kq.chase) & np.isfinite(kq.flee)
-        for a, b, p in tc.events(c, inside_of(sl) & ok, ok):
-            w = slice(p - tc.EVENT_HALF, p + tc.EVENT_HALF + 1)
+        for a, b, p in evt.events(c, inside_of(sl) & ok, ok):
+            w = slice(p - evt.EVENT_HALF, p + evt.EVENT_HALF + 1)
             for k, v in (("c15", c), ("distance", kq.distance), ("chase", kq.chase), ("flee", kq.flee)):
                 E[k].append(v[w])
             rows.append(dict(session=sid, frame=int(p + 1), c15=float(c[p]), distance=float(kq.distance[p]),
@@ -133,15 +133,15 @@ def crossing(lag, vr, vi):
 
 def events(tr, C, kin):
     E, rows = events_in(tr, C, kin, lambda sl: tr.labels[sl] == dy.ATTACK)
-    H = tc.EVENT_HALF
-    lag = np.arange(-H, H + 1) / tc.FPS
+    H = evt.EVENT_HALF
+    lag = np.arange(-H, H + 1) / evt.FPS
     vr, vi = E["chase"].mean(0), E["flee"].mean(0)
     # how closely each event follows the mean (to choose video examples)
     for r_, gap_, d_ in zip(rows, E["flee"] - E["chase"], E["distance"]):
         r_["match"] = float(np.corrcoef(gap_, vi - vr)[0, 1])
-        r_["closest_lag"] = int(np.argmin(d_) - tc.EVENT_HALF)
+        r_["closest_lag"] = int(np.argmin(d_) - evt.EVENT_HALF)
     flee_all = np.concatenate([kin[s].flee for s in tr.sids])[tr.present & (tr.labels == dy.ATTACK)]
-    q = dict(n=len(rows), sessions=len({r["session"] for r in rows}), lag=lag.tolist(), **{k: tc.average(v, 5) for k, v in E.items()},
+    q = dict(n=len(rows), sessions=len({r["session"] for r in rows}), lag=lag.tolist(), **{k: evt.average(v, 5) for k, v in E.items()},
              cross_s=crossing(lag, vr, vi), flee_max=float(vi.max()), flee_max_s=float(lag[vi.argmax()]),
              chase_before_range=[float(vr[:H - 2].min()), float(vr[:H - 2].max())], flee_before_range=[float(vi[:H - 2].min()), float(vi[:H - 2].max())],
              flees_after=float(np.mean(E["flee"][:, H + 1:H + 1 + POST].mean(1) > 0)), flee_attack_mean=float(np.nanmean(flee_all)), list=rows)
@@ -186,9 +186,9 @@ def compute():
     A = paths.read_result("action_prediction")
     results = dict(mean_c={m: float(C[m - 1][tr.present].mean()) for m in (2, 6, 9, 15)}, bouts=bouts(tr, C), **pulses_events(tr, C, A))
     return dict(
-        settings=dict(frames="present transitions; labels, poses and keypoints on x_{t+1}", threshold=frames.THRESHOLD, fps=tc.FPS,
-                      min_bout=tc.MIN_BOUT, margin=tc.MARGIN, half_e=HALF_E, lookback=tc.LOOKBACK, prominence=tc.PROMINENCE,
-                      peak_distance=tc.PEAK_DISTANCE, pulse_s=list(tc.PULSE_S), min_peak=tc.MIN_PEAK, event_half=tc.EVENT_HALF,
+        settings=dict(frames="present transitions; labels, poses and keypoints on x_{t+1}", threshold=frames.THRESHOLD, fps=evt.FPS,
+                      min_bout=evt.MIN_BOUT, margin=evt.MARGIN, half_e=HALF_E, lookback=evt.LOOKBACK, prominence=evt.PROMINENCE,
+                      peak_distance=evt.PEAK_DISTANCE, pulse_s=list(evt.PULSE_S), min_peak=evt.MIN_PEAK, event_half=evt.EVENT_HALF,
                       example=list(EXAMPLE)),
         results=results, claims=claims(results))
 

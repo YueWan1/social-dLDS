@@ -4,7 +4,7 @@ phases?"""
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import action_prediction as ap, angles as ang, nulls, operators as op
+from dlds_release.methods import angles as ang, nulls, operators as op
 
 BLOCK = {"eig1": "SELF<-SELF, leading eigenvector", "eig2": "SELF<-SELF, two leading eigenvectors", "row": "SELF output row, u_1"}
 BODY = [0, 1, 6, 7, 8, 9, 10, 11, 12, 13]  # SELF dimensions of nose, neck, hips and tail base (the ears left out)
@@ -18,12 +18,12 @@ def compute():
     for m, kind in dy.PREDICTION_KIND.items():
         key, c = f"f_{m}", C[m - 1]
         B = F[m - 1][dy.SELF, dy.INPUT] if kind == "row" else F[m - 1][dy.SELF, dy.SELF]  # the SELF output row, or SELF<-SELF
-        ph = ap.phases(B, kind, c, tr.XI, tr.XO, P, thr)
-        testable = ap.testable(ph, n_valid)
-        shift = ap.circular_shift_test(B, kind, c, tr.XI, tr.XO, P, tr.bounds, thr, min_frames=frames.MIN_FRAMES) if testable else {}
+        ph = op.phases(B, kind, c, tr.XI, tr.XO, P, thr)
+        testable = op.testable(ph, n_valid)
+        shift = op.circular_shift_test(B, kind, c, tr.XI, tr.XO, P, tr.bounds, thr, min_frames=frames.MIN_FRAMES) if testable else {}
         e = dict(op=m, kind=kind, block=BLOCK[kind], d_pred=ph["d_pred"].tolist(), n={t: ph[t]["n"] for t in ("+", "-")},
                  frac={t: ph[t]["n"] / n_valid for t in ("+", "-")}, phases={},
-                 **ap.spectrum(B, kind, ph, c, tr.X27[dy.INPUT] if kind == "row" else None, P, thr))
+                 **op.spectrum(B, kind, ph, c, tr.X27[dy.INPUT] if kind == "row" else None, P, thr))
         if kind == "row":
             e["output_share_dirc"] = op.output_share(F[m - 1][dy.DIRC, dy.INPUT], c, tr.X27[dy.INPUT], P, thr)
         tests[key], null_display[key] = {}, {}
@@ -31,8 +31,9 @@ def compute():
             p = ph[tag]
             if p["n"] == 0:
                 continue
+            pose = (K * p["mean"]).reshape(7, 2)  # px, (forward, left) per keypoint
             e["phases"][tag] = dict(n=p["n"], pose=p["mean"].tolist(), d_emp=p["d_emp"].tolist(), u_row=(sign * ph["d_pred"]).tolist(),
-                                    cos=p["cos"], tested=tag in testable, head_deg=ang.head_angle(K * p["mean"]),
+                                    cos=p["cos"], tested=tag in testable, head_deg=float(ang.angle_deg(pose[0] - pose[3])),  # neck -> nose
                                     d_px_body=float(np.linalg.norm((K * p["d_emp"])[BODY])))
             if tag in testable:
                 t = shift[tag]

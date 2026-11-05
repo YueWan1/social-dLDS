@@ -1,198 +1,215 @@
-"""Do the functions of F_30 recur in the 14 dictionaries re-fitted from new random initialisations (Supp. Table S7)?  Each
-function is looked for in any dictionary on its own, on the frames of dyadic.transitions(); an operator is on when its coefficient
-is exactly non-zero.  Needs the re-fitted coefficients (bash reproduce.sh data, or bash fit.sh refits)."""
-
 import numpy as np
-
-from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import nulls, operators as op
+from dlds_release.data import calms21, dyadic, frames, paths
+from dlds_release.methods import nulls, operators
 
 # P_FLOOR: the smallest p of 1,000 circular shifts
-P_FLOOR, MIN_NEAR, MIN_FOLD, OTHER_P = 1 / 1001, 500, 2.0, 0.01
-
-
-def forward_hold(F, Cp, on, act):
-    """operators on >= 50% of frames whose leading SELF<-SELF eigenvalue, signed by the more used phase, is real and >= 0.9"""
-    used = np.array([1.0 if (Cp[k][on[k]] > 0).mean() >= 0.5 else -1.0 for k in range(15)])
-    lam = []
-    for k in range(15):
-        w = np.linalg.eigvals(F[k][dy.SELF, dy.SELF])
-        lam.append(used[k] * w[np.argmax(np.abs(w))])
-    hold = [k for k in range(15) if act[k] >= 0.5 and abs(lam[k].imag) < 1e-9 and lam[k].real >= 0.9]
-    return dict(passed=bool(hold), ops=[k + 1 for k in hold])
-
-
-def distance_gate(on, sep):
-    """(result, slot of the gate): operators with P(on | separation < 150 px) <= 0.05 and P(on | > 400 px) >= 0.8; the
-    dictionary's gate is the sharpest switch, passing or not"""
-    near_, far_ = sep < 150, sep > 400
-    diff = {k: on[k][far_].mean() - on[k][near_].mean() for k in range(15)}
-    gates = [k for k in range(15) if on[k][near_].mean() <= 0.05 and on[k][far_].mean() >= 0.8]
-    ig = max(gates, key=diff.get) if gates else max(diff, key=diff.get)
-    return dict(passed=bool(gates), ops=[k + 1 for k in sorted(gates, key=lambda k: -diff[k])], gate_op=ig + 1), ig
-
-
-def bend_substrate(Cp, tr, lat_thr):
-    """(result, thresholds): phases on >= 5% of frames whose nose lateral offset from the mean input pose (px, + = left) reaches
-    half of F_30's largest left / right offset; lat_thr None: F_30 itself, which sets them"""
-    K = dy.self_px()
-    xbar = tr.X[dy.SELF][:, tr.mask].mean(1)
-    XO = tr.X_next[dy.SELF][:, tr.mask]
-    lat = {}
-    for k in range(15):
-        for sg in (1, -1):
-            m = sg * Cp[k] > 0
-            if m.mean() >= 0.05:
-                lat[(k, sg)] = float(K[1] * (XO[:, m].mean(1) - xbar)[1])
-    if lat_thr is None:
-        lat_thr = (0.5 * max(v for v in lat.values() if v > 0), 0.5 * min(v for v in lat.values() if v < 0))
-    left = [ph for ph, v in lat.items() if v >= lat_thr[0]]
-    right = [ph for ph, v in lat.items() if v <= lat_thr[1]]
-    return dict(passed=bool(left and right), left=[[k + 1, sg, lat[(k, sg)]] for k, sg in left],
-                right=[[k + 1, sg, lat[(k, sg)]] for k, sg in right]), lat_thr
-
-
-def bearing_compass(F, Cp, on, act):
-    """two operators >= 45 deg apart whose DIRC<-DIST block holds > 8% of |F|^2, reads the distances uniformly (> 0.9) and that
-    are on > 1% of frames; each axis points to the more used phase (a line when neither phase holds 60%)"""
-    axes = []
-    for k in range(15):
-        share = float(np.sum(F[k][dy.DIRC, dy.DIST] ** 2) / np.sum(F[k] ** 2))
-        U, _, Vt = np.linalg.svd(F[k][dy.DIRC, dy.DIST])
-        sg = 1 if Vt[0].sum() > 0 else -1
-        u, v = U[:, 0] * sg, Vt[0] * sg
-        unif = float(v.sum() / (np.sqrt(len(v)) * np.linalg.norm(v)))
-        if share > 0.08 and unif > 0.9 and act[k] > 0.01:
-            p_pos = float((Cp[k][on[k]] > 0).mean())
-            ax = float(np.degrees(np.arctan2(u[1], u[0])))
-            axes.append(dict(op=k + 1, axis=ax if p_pos >= 0.5 else (ax + 180 + 180) % 360 - 180, line=max(p_pos, 1 - p_pos) < 0.6))
-    return dict(passed=any(abs((a["axis"] - b["axis"] + 90) % 180 - 90) >= 45 for i, a in enumerate(axes) for b in axes[i + 1:]), axes=axes)
-
-
-def specific_phases(C, tr, near, ig):
-    """Attack- / mount-specific phases on the near frames (>= MIN_NEAR, >= MIN_FOLD at P_FLOOR, other labels p >= OTHER_P,
-    p <= 0.01 without the top session), each candidate with its test, and the largest near investigation enrichment"""
-    spec, invest = {dy.ATTACK: [], dy.MOUNT: []}, []
-    for k in range(15):
-        if k == ig:
-            continue
-        for sg in (1, -1):
-            act_k = tr.mask & (sg * C[k] > 0)
-            if (act_k & near).sum() < MIN_NEAR:
-                continue
-            r = nulls.circular_shift_enrichment(act_k, tr.labels, near, tr.bounds)
-            e, mu, p = r["enrichment"], r["null_mean"], r["p_upper"]
-            invest.append(dict(op=k + 1, sign=sg, enrichment=float(e[dy.INVESTIGATION]), null_mean=float(mu[dy.INVESTIGATION]),
-                               p=float(p[dy.INVESTIGATION])))
-            for b in (dy.ATTACK, dy.MOUNT):
-                if p[b] > P_FLOOR or e[b] < MIN_FOLD:
-                    continue
-                others = min(p[o] for o in range(4) if o != b)
-                top = int(np.bincount(tr.session[act_k & near & (tr.labels == b)], minlength=len(tr.sids)).argmax())
-                p_drop = float(nulls.circular_shift_enrichment(act_k, tr.labels, near, tr.bounds, drop=top)["p_upper"][b])
-                test = nulls.report(e[b], r["null"][b], f"enrichment of {dy.LABELS[b]} on the near frames", "the phase indicator, per session")
-                spec[b].append(dict(op=k + 1, sign=sg, n_near=int((act_k & near).sum()), test=test, p_other_min=float(others),
-                                    top_session=int(tr.sids[top]), p_without_top_session=p_drop,
-                                    passed=bool(others >= OTHER_P and p_drop <= 0.01)))
-    phases = {name: dict(passed=any(x["passed"] for x in spec[b]), phases=spec[b])
-              for b, name in ((dy.ATTACK, "attack"), (dy.MOUNT, "mount"))}
-    return phases, max(invest, key=lambda x: x["enrichment"])
-
-
-def functions(F, C, tr, lat_thr=None):
-    """(results per function, bend thresholds (px), slot of the dictionary's gate, its near mask) for F with C pooled as tr;
-    lat_thr: the bend thresholds, calibrated on F_30 (None) and passed on to the re-fits"""
-    Cp = C[:, tr.mask]
-    on = Cp != 0
-    act = on.mean(1)
-    gate, ig = distance_gate(on, tr.separation[tr.mask])
-    bend, lat_thr = bend_substrate(Cp, tr, lat_thr)
-    near = tr.mask & (C[ig] == 0)  # the near frames: the dictionary's own gate exactly zero
-    phases, invest = specific_phases(C, tr, near, ig)
-    out = dict(hold=forward_hold(F, Cp, on, act), gate=gate, bend=bend, compass=bearing_compass(F, Cp, on, act), investigation_max=invest,
-               **phases)
-    return out, lat_thr, ig, near
-
-
+P_FLOOR, MIN_NEAR_TRANSITIONS, MIN_FOLD, MIN_OTHER_LABEL_P = 1 / 1001, 500, 2.0, 0.01
+MAX_P_WITHOUT_TOP_SESSION = 0.01
+HOLD_MIN_ACTIVATION, HOLD_MIN_EIGENVALUE = 0.5, 0.9
+GATE_CLOSE_PX, GATE_FAR_PX, GATE_MAX_CLOSE_ACTIVATION, GATE_MIN_FAR_ACTIVATION = 150, 400, 0.05, 0.8
+BEND_MIN_PHASE_SHARE, BEND_THRESHOLD_FRACTION = 0.05, 0.5
+COMPASS_MIN_BLOCK_SHARE, COMPASS_MIN_UNIFORMITY, COMPASS_MIN_ACTIVATION, COMPASS_LINE_SHARE, COMPASS_MIN_ANGLE_DEG = 0.08, 0.9, 0.01, 0.6, 45
+NOSE_LEFT = 2 * calms21.NOSE + 1  # the SELF dimension of the nose's offset to the left
 FUNCTIONS = ("hold", "bend", "gate", "compass", "attack", "mount")
-I8, I15 = 7, 14  # f_8, f_15
+F8_SLOT, F15_SLOT = dyadic.index(8), dyadic.index(15)
 
 
-def name(kind, seed):
+def forward_hold(dictionary, masked_coefficients, active, activation):
+    """operators on >= 50% of frames whose leading SELF<-SELF eigenvalue is real and >= 0.9"""
+    slots = range(len(dictionary))
+    used_sign = np.array([1.0 if (masked_coefficients[slot][active[slot]] > 0).mean() >= 0.5 else -1.0 for slot in slots])
+    leading_eigenvalues = []
+    for slot in slots:
+        eigenvalues = np.linalg.eigvals(dictionary[slot][dyadic.SELF, dyadic.SELF])
+        leading_eigenvalues.append(used_sign[slot] * eigenvalues[np.argmax(np.abs(eigenvalues))])
+    holding_slots = [slot for slot in slots if activation[slot] >= HOLD_MIN_ACTIVATION and abs(leading_eigenvalues[slot].imag) < 1e-9
+                     and leading_eigenvalues[slot].real >= HOLD_MIN_EIGENVALUE]
+    return dict(passed=bool(holding_slots), ops=[dyadic.NAMES[slot] for slot in holding_slots])
+
+
+def distance_gate(active, separation):
+    """(result, slot of the gate): operators with P(on | separation < 150 px) <= 0.05 and P(on | > 400 px) >= 0.8"""
+    close_frames, far_frames = separation < GATE_CLOSE_PX, separation > GATE_FAR_PX
+    slots = range(len(active))
+    activation_rise = {slot: active[slot][far_frames].mean() - active[slot][close_frames].mean() for slot in slots}
+    gate_slots = [slot for slot in slots if active[slot][close_frames].mean() <= GATE_MAX_CLOSE_ACTIVATION
+                  and active[slot][far_frames].mean() >= GATE_MIN_FAR_ACTIVATION]
+    gate_slot = max(gate_slots, key=activation_rise.get) if gate_slots else max(activation_rise, key=activation_rise.get)
+    return dict(passed=bool(gate_slots), ops=[dyadic.NAMES[slot] for slot in sorted(gate_slots, key=lambda slot: -activation_rise[slot])],
+                gate_op=dyadic.NAMES[gate_slot]), gate_slot
+
+
+def bend_substrate(masked_coefficients, transitions, bend_thresholds):
+    """(result, thresholds): phases on >= 5% of frames whose nose lateral offset from the mean input pose (px, + = left) reaches
+    half of F_30's largest left / right offset"""
+    pose_scale_px = dyadic.self_px()
+    mean_state = transitions.X[dyadic.SELF][:, transitions.mask].mean(1)
+    next_states = transitions.X_next[dyadic.SELF][:, transitions.mask]
+    nose_offset = {}
+    for slot in range(len(masked_coefficients)):
+        for sign in (1, -1):
+            in_phase = sign * masked_coefficients[slot] > 0
+            if in_phase.mean() >= BEND_MIN_PHASE_SHARE:
+                nose_offset[(slot, sign)] = float(pose_scale_px[NOSE_LEFT] * (next_states[:, in_phase].mean(1) - mean_state)[NOSE_LEFT])
+    if bend_thresholds is None:
+        bend_thresholds = (BEND_THRESHOLD_FRACTION * max(offset for offset in nose_offset.values() if offset > 0),
+                           BEND_THRESHOLD_FRACTION * min(offset for offset in nose_offset.values() if offset < 0))
+    left_phases = [phase for phase, offset in nose_offset.items() if offset >= bend_thresholds[0]]
+    right_phases = [phase for phase, offset in nose_offset.items() if offset <= bend_thresholds[1]]
+    return dict(passed=bool(left_phases and right_phases),
+                left=[[dyadic.NAMES[slot], sign, nose_offset[(slot, sign)]] for slot, sign in left_phases],
+                right=[[dyadic.NAMES[slot], sign, nose_offset[(slot, sign)]] for slot, sign in right_phases]), bend_thresholds
+
+
+def bearing_compass(dictionary, masked_coefficients, active, activation):
+    """two operators >= 45 deg apart whose DIRC<-DIST block holds > 8% of |F|^2, reads the distances uniformly (> 0.9)"""
+    axes = []
+    for slot in range(len(dictionary)):
+        dirc_dist = dictionary[slot][dyadic.DIRC, dyadic.DIST]
+        dirc_dist_share = float(np.sum(dirc_dist ** 2) / np.sum(dictionary[slot] ** 2))
+        left_singular_vectors, _, right_singular_vectors = np.linalg.svd(dirc_dist)
+        sign = 1 if right_singular_vectors[0].sum() > 0 else -1
+        output_direction, input_direction = left_singular_vectors[:, 0] * sign, right_singular_vectors[0] * sign
+        uniformity = float(input_direction.sum() / (np.sqrt(len(input_direction)) * np.linalg.norm(input_direction)))
+        if dirc_dist_share > COMPASS_MIN_BLOCK_SHARE and uniformity > COMPASS_MIN_UNIFORMITY and activation[slot] > COMPASS_MIN_ACTIVATION:
+            positive_share = float((masked_coefficients[slot][active[slot]] > 0).mean())
+            axis_deg = float(np.degrees(np.arctan2(output_direction[1], output_direction[0])))
+            axes.append(dict(op=dyadic.NAMES[slot], axis=axis_deg if positive_share >= 0.5 else (axis_deg + 180 + 180) % 360 - 180,
+                             line=max(positive_share, 1 - positive_share) < COMPASS_LINE_SHARE))
+    return dict(passed=any(abs((first["axis"] - second["axis"] + 90) % 180 - 90) >= COMPASS_MIN_ANGLE_DEG
+                           for i, first in enumerate(axes) for second in axes[i + 1:]), axes=axes)
+
+
+def specific_phases(all_coefficients, transitions, near, gate_slot):
+    """Attack- / mount-specific phases on the near frames """
+    specific, investigation = {dyadic.ATTACK: [], dyadic.MOUNT: []}, []
+    for slot in range(len(all_coefficients)):
+        if slot == gate_slot:
+            continue
+        for sign in (1, -1):
+            in_phase = transitions.mask & (sign * all_coefficients[slot] > 0)
+            if (in_phase & near).sum() < MIN_NEAR_TRANSITIONS:
+                continue
+            enrichment_test = nulls.circular_shift_enrichment(in_phase, transitions.labels, near, transitions.bounds)
+            enrichment, null_mean, p_upper = enrichment_test["enrichment"], enrichment_test["null_mean"], enrichment_test["p_upper"]
+            investigation.append(dict(op=dyadic.NAMES[slot], sign=sign, enrichment=float(enrichment[dyadic.INVESTIGATION]),
+                                      null_mean=float(null_mean[dyadic.INVESTIGATION]), p=float(p_upper[dyadic.INVESTIGATION])))
+            for behaviour in (dyadic.ATTACK, dyadic.MOUNT):
+                if p_upper[behaviour] > P_FLOOR or enrichment[behaviour] < MIN_FOLD:
+                    continue
+                min_other_p = min(p_upper[other_label] for other_label in range(len(dyadic.LABELS)) if other_label != behaviour)
+                top_session = int(np.bincount(transitions.session[in_phase & near & (transitions.labels == behaviour)],
+                                              minlength=len(transitions.sids)).argmax())
+                p_without_top_session = float(nulls.circular_shift_enrichment(in_phase, transitions.labels, near, transitions.bounds,
+                                                                              left_out_session=top_session)["p_upper"][behaviour])
+                test = nulls.report(enrichment[behaviour], enrichment_test["null"][behaviour],
+                                    f"enrichment of {dyadic.LABELS[behaviour]} on the near frames", "the phase indicator, per session")
+                specific[behaviour].append(dict(op=dyadic.NAMES[slot], sign=sign, n_near=int((in_phase & near).sum()), test=test,
+                                                p_other_min=float(min_other_p), top_session=int(transitions.sids[top_session]),
+                                                p_without_top_session=p_without_top_session,
+                                                passed=bool(min_other_p >= MIN_OTHER_LABEL_P
+                                                            and p_without_top_session <= MAX_P_WITHOUT_TOP_SESSION)))
+    phases = {behaviour_name: dict(passed=any(candidate["passed"] for candidate in specific[behaviour]), phases=specific[behaviour])
+              for behaviour, behaviour_name in ((dyadic.ATTACK, "attack"), (dyadic.MOUNT, "mount"))}
+    return phases, max(investigation, key=lambda candidate: candidate["enrichment"])
+
+
+def functions(dictionary, all_coefficients, transitions, bend_thresholds=None):
+    """(results per function, bend thresholds (px), slot of the dictionary's gate, its near mask)"""
+    masked_coefficients = all_coefficients[:, transitions.mask]
+    active = masked_coefficients != 0
+    activation = active.mean(1)
+    gate, gate_slot = distance_gate(active, transitions.separation[transitions.mask])
+    bend, bend_thresholds = bend_substrate(masked_coefficients, transitions, bend_thresholds)
+    near = transitions.mask & (all_coefficients[gate_slot] == 0) 
+    phases, investigation = specific_phases(all_coefficients, transitions, near, gate_slot)
+    out = dict(hold=forward_hold(dictionary, masked_coefficients, active, activation), gate=gate, bend=bend,
+               compass=bearing_compass(dictionary, masked_coefficients, active, activation), investigation_max=investigation, **phases)
+    return out, bend_thresholds, gate_slot, near
+
+
+def dictionary_name(kind, seed):
     return "F_30" if kind == "published" else f"{kind} seed {seed}"
 
 
-def f8_in_f15(A, Au, B, PR):
+def f8_in_f15(canonical_abs, canonical_unit_rows, refit_abs, mask):
     """the re-fit operator closest to |c_15|, and r of its |c| with |c_15| plus each other operator of F_30"""
-    Bu = op.unit_rows(B, PR)
-    RF = Au @ Bu.T  # canonical operator x re-fit operator
-    j = int(RF[I15].argmax())
+    refit_unit_rows = operators.unit_rows(refit_abs, mask)
+    correlations = canonical_unit_rows @ refit_unit_rows.T  
+    closest_to_f15 = int(correlations[F15_SLOT].argmax())
 
-    def r_with(x):
-        x = x - x.mean()
-        return float(x @ Bu[j] / np.linalg.norm(x))
+    def correlation_with_closest(series):
+        series = series - series.mean()
+        return float(series @ refit_unit_rows[closest_to_f15] / np.linalg.norm(series))
 
-    gain = {k: r_with(A[I15][PR] + A[k][PR]) for k in range(15) if k != I15}
-    other = max((k for k in gain if k != I8), key=gain.get)
-    return dict(j15=j + 1, r15=float(RF[I15, j]), r8=float(RF[I8, j]), r15_8=gain[I8], best_other=other + 1, r15_best_other=gain[other],
-                f8_rank=1 + sorted(gain, key=lambda k: -gain[k]).index(I8))
-
-
-def recurrence_row(kind, seed, out, ig):
-    return dict(kind=kind, seed=seed, passed={f: out[f]["passed"] for f in FUNCTIONS}, gate_op=int(ig + 1), hold=out["hold"]["ops"], gate=out["gate"]["ops"], bend={s: out["bend"][s] for s in ("left", "right")},
-                compass=out["compass"]["axes"], investigation_max=out["investigation_max"])
+    sum_correlations = {slot: correlation_with_closest(canonical_abs[F15_SLOT][mask] + canonical_abs[slot][mask])
+                        for slot in range(len(canonical_abs)) if slot != F15_SLOT}
+    best_other_slot = max((slot for slot in sum_correlations if slot != F8_SLOT), key=sum_correlations.get)
+    return dict(j15=dyadic.NAMES[closest_to_f15], r15=float(correlations[F15_SLOT, closest_to_f15]), r8=float(correlations[F8_SLOT, closest_to_f15]),
+                r15_8=sum_correlations[F8_SLOT], best_other=dyadic.NAMES[best_other_slot], r15_best_other=sum_correlations[best_other_slot],
+                f8_rank=1 + sorted(sum_correlations, key=lambda slot: -sum_correlations[slot]).index(F8_SLOT))
 
 
-def claims(counts, iv, f8):
+def recurrence_row(kind, seed, function_results, gate_slot):
+    return dict(kind=kind, seed=seed, passed={function: function_results[function]["passed"] for function in FUNCTIONS},
+                gate_op=int(dyadic.NAMES[gate_slot]), hold=function_results["hold"]["ops"], gate=function_results["gate"]["ops"],
+                bend={side: function_results["bend"][side] for side in ("left", "right")}, compass=function_results["compass"]["axes"],
+                investigation_max=function_results["investigation_max"])
+
+
+def claims(counts, investigation_max, f8_results):
     return [
         dict(id="robustness.recurrence", claim="how many of the 14 re-fits each function of F_30 recurs in",
-             value=", ".join(f"{f} {counts[f]}" for f in FUNCTIONS) + f", all six {counts['all']} of 14; F_30 has all six",
+             value=", ".join(f"{function} {counts[function]}" for function in FUNCTIONS) + f", all six {counts['all']} of 14; F_30 has all six",
              test="hold, bend, gate, compass: criteria on the matrix and the activation; attack, mount: circular shift of the phase "
-                  f"indicator on the near frames, N {nulls.N_SHIFT}, at the floor p, no other label at p < {OTHER_P}, kept "
+                  f"indicator on the near frames, N {nulls.N_SHIFTS}, at the floor p, no other label at p < {MIN_OTHER_LABEL_P}, kept "
                   "with the top session left out"),
         dict(id="robustness.investigation", claim="the largest near-frame investigation enrichment of any phase in the 14 re-fits",
-             value=f"{iv['enrichment']:.2f}x (f_{iv['op']}{'+' if iv['sign'] > 0 else '-'}, {iv['name']}; null mean {iv['null_mean']:.2f}, "
-                   f"p {nulls.p_text(iv['p'], nulls.N_SHIFT)}), under the {MIN_FOLD:g}-fold asked of an attack or mount phase",
-             test=f"circular shift of the phase indicator, N {nulls.N_SHIFT}"),
+             value=f"{investigation_max['enrichment']:.2f}x (f_{investigation_max['op']}{'+' if investigation_max['sign'] > 0 else '-'}, "
+                   f"{investigation_max['name']}; null mean {investigation_max['null_mean']:.2f}, "
+                   f"p {nulls.format_p(investigation_max['p'], nulls.N_SHIFTS)}), under the {MIN_FOLD:g}-fold asked of an attack or mount phase",
+             test=f"circular shift of the phase indicator, N {nulls.N_SHIFTS}"),
         dict(id="robustness.f8_in_f15", claim="whether f_8 is the operator that, added to |c_15|, best matches the re-fit operator closest to f_15",
-             value=f"f_8 first of 14 additions in {sum(r['f8_rank'] == 1 for r in f8)} of 14 re-fits; |c_15| + |c_8| above |c_15| alone in "
-                   f"{sum(r['r15_8'] > r['r15'] for r in f8)} of 14", test="descriptive"),
+             value=f"f_8 first of 14 additions in {sum(refit['f8_rank'] == 1 for refit in f8_results)} of 14 re-fits; |c_15| + |c_8| above |c_15| "
+                   f"alone in {sum(refit['r15_8'] > refit['r15'] for refit in f8_results)} of 14", test="descriptive"),
     ]
 
 
 def compute():
-    tr = dy.transitions()
-    PR = tr.mask
-    recurrence, tests, f8 = [], {u: {} for u in ("attack", "mount")}, []
-    lat_thr = None
-    for kind, seed in [("published", 0)] + dy.REFITS:
-        rel = None if kind == "published" else kind
-        cs_dir = None if rel is None else paths.require(dy.refit(kind, seed)[1], "refits")
-        F, C = dy.dictionary(cs_dir), dy.pooled_coefficients(cs_dir)
-        out, lat_thr, ig, _ = functions(F, C, tr, lat_thr)
-        key = name(kind, seed)
-        recurrence.append(recurrence_row(kind, seed, out, ig))
-        for u in tests:
-            tests[u][key] = out[u]["phases"]
-        if rel is None:  # F_30: the |c| the re-fits are matched against
-            A = np.abs(C)
-            Au = op.unit_rows(A, PR)
+    transitions = dyadic.transitions()
+    mask = transitions.mask
+    recurrence, tests, f8_results = [], {behaviour_name: {} for behaviour_name in ("attack", "mount")}, []
+    bend_thresholds = None
+    for kind, seed in [("published", 0)] + dyadic.REFITS:
+        is_published = kind == "published"
+        coefficients_dir = None if is_published else paths.require(dyadic.refit(kind, seed)[1], "refits")
+        dictionary, all_coefficients = dyadic.dictionary(coefficients_dir), dyadic.pooled_coefficients(coefficients_dir)
+        function_results, bend_thresholds, gate_slot, _ = functions(dictionary, all_coefficients, transitions, bend_thresholds)
+        key = dictionary_name(kind, seed)
+        recurrence.append(recurrence_row(kind, seed, function_results, gate_slot))
+        for behaviour_name in tests:
+            tests[behaviour_name][key] = function_results[behaviour_name]["phases"]
+        if is_published:  # F_30 
+            canonical_abs = np.abs(all_coefficients)
+            canonical_unit_rows = operators.unit_rows(canonical_abs, mask)
         else:
-            f8.append(dict(kind=kind, seed=seed, **f8_in_f15(A, Au, np.abs(C), PR)))
-        print(f"{key:<18} " + " ".join(f"{f} {'Y' if out[f]['passed'] else '.'}" for f in FUNCTIONS)
-              + (f"   f_8 rank {f8[-1]['f8_rank']}/14" if rel else ""), flush=True)
-    re_ = recurrence[1:]
-    counts = {f: sum(r["passed"][f] for r in re_) for f in FUNCTIONS}
-    counts["all"] = sum(all(r["passed"].values()) for r in re_)
-    iv = max((dict(name=name(r["kind"], r["seed"]), **r["investigation_max"]) for r in re_), key=lambda x: x["enrichment"])
+            f8_results.append(dict(kind=kind, seed=seed, **f8_in_f15(canonical_abs, canonical_unit_rows, np.abs(all_coefficients), mask)))
+        print(f"{key:<18} " + " ".join(f"{function} {'Y' if function_results[function]['passed'] else '.'}" for function in FUNCTIONS)
+              + ("" if is_published else f"   f_8 rank {f8_results[-1]['f8_rank']}/14"), flush=True)
+    refits = recurrence[1:]
+    counts = {function: sum(refit["passed"][function] for refit in refits) for function in FUNCTIONS}
+    counts["all"] = sum(all(refit["passed"].values()) for refit in refits)
+    investigation_max = max((dict(name=dictionary_name(refit["kind"], refit["seed"]), **refit["investigation_max"]) for refit in refits),
+                            key=lambda candidate: candidate["enrichment"])
     print("counts over the 14 re-fits:", counts)
     return dict(
-        settings=dict(frames="present transitions", threshold=frames.THRESHOLD, n_present=int(PR.sum()), n_transitions=int(PR.size),
-                      dictionaries=[["published", 0]] + [list(r) for r in dy.REFITS], diverged_seeds=[6, 12, 13, 16],
-                      criteria=dict(p_floor=P_FLOOR, min_near=MIN_NEAR, min_fold=MIN_FOLD, other_p=OTHER_P),
-                      n_shift=nulls.N_SHIFT, seed=nulls.SEED),
-        results=dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=recurrence, investigation_max=iv, f8_in_f15=f8),
-        tests=tests, claims=claims(counts, iv, f8))
+        settings=dict(threshold=frames.THRESHOLD, n_transitions=int(mask.sum()),
+                      dictionaries=[["published", 0]] + [list(refit) for refit in dyadic.REFITS], diverged_seeds=[6, 12, 13, 16],
+                      criteria=dict(p_floor=P_FLOOR, min_near=MIN_NEAR_TRANSITIONS, min_fold=MIN_FOLD, other_p=MIN_OTHER_LABEL_P),
+                      n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED),
+        results=dict(bend_threshold_px=list(bend_thresholds), counts=counts, recurrence=recurrence, investigation_max=investigation_max,
+                     f8_in_f15=f8_results),
+        tests=tests, claims=claims(counts, investigation_max, f8_results))
 
 
 def main():

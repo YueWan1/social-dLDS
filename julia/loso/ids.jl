@@ -1,6 +1,3 @@
-# Session and fold numbers for the leave-one-session-out drivers (fit_loso.jl, consensus.jl).
-
-"""Session or fold numbers from '1-30', '31,32,45' or a mix ('1-5,9')."""
 function parse_ids(spec::AbstractString)
     ids = Int[]
     for part in split(strip(spec), ',')

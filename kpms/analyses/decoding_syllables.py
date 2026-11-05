@@ -18,22 +18,22 @@ def compute():
     labels, session = tr.labels[tr.mask], tr.session[tr.mask]
     Z = syl.on_transitions()[0][tr.mask]
     SUB = list(syl.substantive())
-    out = dict(protocol=dec.PROTOCOL, substantive=SUB, behaviours={})
-    rng = np.random.default_rng(dec.PAIRED_SEED)
+    out = dict(protocol=dec.CACHE_PROTOCOL, substantive=SUB, behaviours={})
+    rng = np.random.default_rng(dec.PAIRED_BOOTSTRAP_SEED)
     for b in BEHAVIOURS:
         name = dy.LABELS[b]
         sessions = dec.eligible(labels, session, b, dy.ELIGIBLE[b])
         d = dc[name]
         assert d["sessions"] == [tr.sids[s] for s in sessions], name
         W, top = np.asarray(d["per_session"]["weights"]), np.asarray(d["per_session"]["rungs"][-1])
-        idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED, len(sessions)))  # shared by every comparison
+        idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED_BOOTSTRAP, len(sessions)))  # shared by every comparison
         enr = syl.enrichment(b)
         spec = sorted(s for s, e in enr.items() if e["p"] < syl.P_ENRICHED)
         refs, vs = {}, {}
         for key, cols in (("enriched", spec), ("substantive", SUB)):
             X = np.stack([(Z == s).astype(float) for s in cols], 1)
             a, w = cache.get(f"{name}|syllables_{key}_" + "_".join(map(str, cols)), X, labels, session, b, sessions)
-            refs[key] = dict(syllables=cols, n=len(cols), auc=dec.weighted(a, w), sd=dec.boot_sd(a, w), per_session=a.tolist())
+            refs[key] = dict(syllables=cols, n=len(cols), auc=dec.weighted_auc(a, w), sd=dec.bootstrap_sd(a, w), per_session=a.tolist())
             vs[key] = dec.paired_difference(a, top, W, idx)
         out["behaviours"][name] = dict(references=refs, syllable_enrichment={str(s): e for s, e in enr.items()}, syllables_vs_all=vs)
         print(f"{name}: syllables enriched {spec} {refs['enriched']['auc']:.3f}, 28 {refs['substantive']['auc']:.3f}")

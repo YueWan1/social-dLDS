@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""The fits that bash reproduce.sh data puts into results_root: the coefficients of both datasets from derived/, the keypoint-MoSeq
-fit and the re-fit coefficients from the GitHub release (each checked against its SHA-256; a missing one is reported, not fatal)."""
-
 import hashlib
 import os
 import sys
@@ -12,7 +9,6 @@ from pathlib import Path
 from dlds_release.data import paths
 
 RELEASE = os.environ.get("SOCIAL_DLDS_RELEASE_URL", "https://github.com/YueWan1/social-dLDS/releases/download/v0.2.0")
-# archive: (SHA-256, a file it puts into results_root, what needs it)
 ARCHIVES = {
     "coefficients_F30.tar.xz": ("099201a870c7dcf8b21e9c965020d955c619ff590f9545cdfb80f91795ecbb78",
                                 "fits/calms21/coefficients/cs_mouse070.npy", "every dyadic analysis"),
@@ -59,7 +55,7 @@ def main() -> int:
             with tarfile.open(path, "r:xz") as tar:
                 tar.extractall(paths.RESULTS_ROOT, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
             print(f"  unpacked {name} -> {paths.RESULTS_ROOT}")
-        except Exception as e:  # a download that fails leaves the other inputs usable
+        except Exception as e:
             missing.append(name)
             print(f"  absent   {name}: {e}\n           needed by {needed_by}; download it from {RELEASE}/{name} into "
                   f"{paths.RAW_ROOT / 'release'} and run again")

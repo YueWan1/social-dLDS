@@ -1,13 +1,6 @@
-"""The single-mouse dataset as the analyses read it: the five open-field sessions that pass the tracking QC, the dictionary fitted
-jointly to them, the coefficients and the transition table (every transition used).  Operator f_m is F[index(m)]: the paper names
-the single-mouse operators by their slot."""
-
 from __future__ import annotations
-
 from functools import lru_cache
-
 import numpy as np
-
 from . import frames, open_field, paths
 from .features import normalise, pixels_per_unit
 from .open_field import BLOCKS, FEATURE_NAMES, SELF  # noqa: F401  (re-exported)
@@ -16,7 +9,6 @@ INPUT = SELF
 
 NAME = "single"
 NAMES = tuple(range(15))  # the operators as the paper names them
-FRAMES = "every transition"
 FORWARD_HOLD, STRONG_TURN, WEAK_TURN = 14, 2, 6
 PREDICTION_KIND = {FORWARD_HOLD: "eig1", STRONG_TURN: "eig2", WEAK_TURN: "eig2"}
 ENGAGED = (FORWARD_HOLD, STRONG_TURN, WEAK_TURN)
@@ -50,13 +42,12 @@ def pooled_coefficients() -> np.ndarray:
 
 @lru_cache(maxsize=None)
 def features_raw(sid: str) -> np.ndarray:
-    """(16, T) the model input in px"""
     return np.load(paths.need("features_open_field") / f"{sid}.npy")
 
 
 @lru_cache(maxsize=None)
 def keypoints(sid: str) -> np.ndarray:
-    """(T, 8, 2) image px of one session, cleaned as the model input (open_field.PARTS)"""
+    """(T, 8, 2)"""
     path = next(p for p in open_field.files() if open_field.session_id(p) == sid)
     return open_field.prepared(path)[0][:, 0]
 
@@ -66,12 +57,11 @@ def median_px() -> np.ndarray:
     return np.median([pixels_per_unit(features_raw(s)) for s in sessions()], 0)
 
 
-self_px = median_px  # one animal: the pose scale is the session scale
+self_px = median_px  
 
 
 @lru_cache(maxsize=None)
 def transitions():
-    """The transition table of the five sessions: mask (every transition), X / X_next (the normalised state of t / t + 1)."""
     sids = sessions()
     n = [coefficients(s).shape[1] for s in sids]
     X, X_next = [], []

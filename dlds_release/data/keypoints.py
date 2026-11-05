@@ -1,5 +1,5 @@
-"""Cleaning of tracked keypoints (Methods, "Preprocessing"), arrays (T, animal, keypoint, xy) px with confidences (T, animal,
-keypoint): outlying keypoints lose their confidence, low-confidence samples are interpolated in time, then Gaussian smoothing."""
+"""Cleaning keypoints (Methods, "Preprocessing"), arrays (T, animal, keypoint, xy) px with confidences (T, animal,
+keypoint)"""
 
 from __future__ import annotations
 
@@ -8,12 +8,10 @@ from scipy.ndimage import gaussian_filter1d
 
 CONF_THRESHOLD, BAD_FRAME_FRACTION = 0.5, 0.6
 OUTLIER_MAD = 6.0
-LONG_GAP = 30  # frames (1 s): a run of low-confidence samples longer than this is a long gap
+LONG_GAP = 30  
 
 
 def mark_outliers(keypoints, confidence, scale=OUTLIER_MAD):
-    """the confidences with 0 where a keypoint lies farther from the frame's median keypoint than its session median distance plus
-    scale median absolute deviations"""
     d = np.linalg.norm(keypoints - np.median(keypoints, axis=2, keepdims=True), axis=-1)
     median = np.median(d, axis=0)
     confidence = confidence.copy()
@@ -22,8 +20,6 @@ def mark_outliers(keypoints, confidence, scale=OUTLIER_MAD):
 
 
 def clean(keypoints, confidence, conf_thresh=CONF_THRESHOLD, bad_frac=BAD_FRAME_FRACTION):
-    """(the keypoints with every sample below conf_thresh or not finite interpolated in time, the frames where more than bad_frac
-    of the samples are)"""
     kp = keypoints.astype(float)
     low = (confidence < conf_thresh) | ~np.isfinite(kp).all(-1)
     time = np.arange(len(kp))

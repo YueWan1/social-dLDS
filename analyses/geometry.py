@@ -1,167 +1,196 @@
-"""What do the geometry operators read from the state: does f_4 gate on the separation of the two animals, and do the signs of
-f_11 and f_10 select the side the intruder is on?"""
-
 import numpy as np
-
-from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import angles as ang, curves, nulls, operators as op
+from dlds_release.data import dyadic, frames, paths
+from dlds_release.methods import angles, curves, nulls, operators
 
 SCALAR_EDGES = np.arange(200, 776, 25)
 GATE_EDGES = np.arange(100, 521, 20)
 OCTANTS = ("behind", "behind-right", "right", "ahead-right", "ahead", "ahead-left", "left", "behind-left")  # from -180 deg
-MIN_BIN, N_STRENGTH = 200, 8
-RADIUS_STEP, RADIUS_MIN_BIN, NEAR_PX = 10, 100, 100
-DISPLAY, GRID = 40000, 70  # frames drawn per scatter (display only); bins of the level-form histograms
+MIN_BIN_FRAMES, N_STRENGTH_BINS = 200, 8
+RADIUS_STEP_PX, RADIUS_MIN_BIN_FRAMES, NEAR_PX, MAX_RADIUS_PX = 10, 100, 100, 880
+N_DISPLAY_FRAMES, N_HISTOGRAM_BINS = 40000, 70  # frames drawn per scatter (display only); bins of the level-form histograms
 
 
-def row_results(F, C, tr, m_hat):
-    X, XO, P, sep = tr.X, tr.X_next, tr.mask, tr.separation
-    one = np.ones(11) / np.sqrt(11)
-    rows, scalars, level, tests, hist = {}, {}, {}, {}, {}
-    for m, (name, R) in dy.GEOMETRY_ROWS.items():
-        key, M, c = f"f_{m}", F[dy.index(m)][R, dy.INPUT], C[dy.index(m)]
-        u, S, v = op.row_svd(M, m_hat)
-        rows[key] = dict(op=m, rows=name, output_share=op.output_share(M, c, X[dy.INPUT], P),
-                         angle_vs_mean_pose=ang.line_angle(v[:14], m_hat), angle_vd_uniform=ang.line_angle(v[14:], one))
-        if name == "DIST":
-            rows[key]["angle_u_uniform"] = ang.line_angle(u, one)
+def row_results(dictionary, all_coefficients, transitions, mean_pose_direction):
+    states, next_states, mask, separation = transitions.X, transitions.X_next, transitions.mask, transitions.separation
+    n_distances = dyadic.DIST.stop - dyadic.DIST.start
+    uniform_distances = np.ones(n_distances) / np.sqrt(n_distances)
+    rows, scalars, level_forms, tests, histograms = {}, {}, {}, {}, {}
+    for operator_number, (row_name, row_slice) in dyadic.GEOMETRY_ROWS.items():
+        key = f"f_{operator_number}"
+        output_rows = dictionary[dyadic.index(operator_number)][row_slice, dyadic.INPUT]
+        coefficients = all_coefficients[dyadic.index(operator_number)]
+        output_direction, singular_values, input_direction = operators.output_row_svd(output_rows, mean_pose_direction)
+        rows[key] = dict(op=operator_number, rows=row_name,
+                         output_share=operators.output_share(output_rows, coefficients, states[dyadic.INPUT], mask),
+                         angle_vs_mean_pose=angles.line_angle(input_direction[dyadic.SELF], mean_pose_direction),
+                         angle_vd_uniform=angles.line_angle(input_direction[dyadic.DIST], uniform_distances))
+        if row_name == "DIST":
+            rows[key]["angle_u_uniform"] = angles.line_angle(output_direction, uniform_distances)
         else:
-            rows[key]["u_angle_deg"] = float(ang.angle_deg(u))
-        z, s = op.scalars(v, X[dy.INPUT], dy.SELF.stop)
-        act = P & (c != 0)
-        quartiles = lambda v: np.quantile(v, [0.25, 0.5, 0.75]).tolist()
-        q = {n: curves.binned(val, sep, SCALAR_EDGES, P, quartiles, MIN_BIN, [None] * 3) for n, val in (("z", z), ("s", s))}
-        zm = np.array([r[1] for r in q["z"] if r[1] is not None])
-        scalars[key] = dict(**op.scalar_signs(v, c, X[dy.INPUT], P, dy.SELF.stop), **q, z_range_over_mean=float(np.ptp(zm) / zm.mean()),
-                            r_s_separation=float(np.corrcoef(s[P], sep[P])[0, 1]))
-        sg, y = S[0] * (v @ X[dy.INPUT]), u @ XO[R]
-        pooled, W, Y = op.level_form(c, sg, y, P, tr.bounds)
-        null = nulls.circular_shift(lambda cs: op.level_form(cs, sg, y, P, tr.bounds)[0], c, tr.bounds)
-        level[key] = dict(n_frames=int(W.size), pooled_r=pooled)
-        tests[key] = dict(pooled=nulls.report(pooled, null, "pooled Pearson r", "c_k, per session"))
-        flip = -1.0 if name == "DIST" else 1.0  # f_4: both axes negated, so that they read as separations
-        Wd, Yd = flip * W, flip * Y
-        xe, ye = (np.linspace(*np.percentile(a, [0.1, 99.9]), GRID + 1) for a in (Wd, Yd))
-        H2 = np.histogram2d(Wd, Yd, bins=[xe, ye])[0]
-        hist[key] = dict(flip=flip, hist=H2.T.tolist(), xedges=xe.tolist(), yedges=ye.tolist(), line=[float(a) for a in np.polyfit(Wd, Yd, 1)])
-        print(f"{key} ({name} {M.shape[0]}x25): output share {rows[key]['output_share']:.4f}; v_s to mean pose {rows[key]['angle_vs_mean_pose']:.1f} deg, "
-              f"v_d to uniform {rows[key]['angle_vd_uniform']:.1f} deg; z + s > 0 on {scalars[key]['zs_pos']:.5f} of {act.sum():,}; "
-              f"r(s, separation) {scalars[key]['r_s_separation']:.3f}; level form r {pooled:.3f} pooled (p {tests[key]['pooled']['p']:.4f})")
-    return rows, scalars, level, tests, hist
+            rows[key]["u_angle_deg"] = float(angles.direction_deg(output_direction))
+        pose_scalar, distance_scalar = operators.pose_distance_scalars(input_direction, states[dyadic.INPUT], dyadic.SELF.stop)
+        active = mask & (coefficients != 0)
+        quartiles = lambda values: np.quantile(values, [0.25, 0.5, 0.75]).tolist()
+        scalar_quartiles = {scalar_name: curves.binned(values, separation, SCALAR_EDGES, mask, quartiles, MIN_BIN_FRAMES, [None] * 3)
+                            for scalar_name, values in (("z", pose_scalar), ("s", distance_scalar))}
+        median_pose_scalar = np.array([bin_quartiles[1] for bin_quartiles in scalar_quartiles["z"] if bin_quartiles[1] is not None])
+        scalars[key] = dict(**operators.scalar_signs(input_direction, coefficients, states[dyadic.INPUT], mask, dyadic.SELF.stop),
+                            **scalar_quartiles, z_range_over_mean=float(np.ptp(median_pose_scalar) / median_pose_scalar.mean()),
+                            r_s_separation=float(np.corrcoef(distance_scalar[mask], separation[mask])[0, 1]))
+        drive, response = singular_values[0] * (input_direction @ states[dyadic.INPUT]), output_direction @ next_states[row_slice]
+        pooled_r, scaled_drive, responses = operators.level_form(coefficients, drive, response, mask, transitions.bounds)
+        null = nulls.circular_shift(lambda shifted_coefficients: operators.level_form(shifted_coefficients, drive, response, mask,
+                                                                                      transitions.bounds)[0],
+                                    coefficients, transitions.bounds)
+        level_forms[key] = dict(n_frames=int(scaled_drive.size), pooled_r=pooled_r)
+        tests[key] = dict(pooled=nulls.report(pooled_r, null, "pooled Pearson r", "c_k, per session"))
+        axis_sign = -1.0 if row_name == "DIST" else 1.0  
+        display_drive, display_response = axis_sign * scaled_drive, axis_sign * responses
+        drive_edges, response_edges = (np.linspace(*np.percentile(values, [0.1, 99.9]), N_HISTOGRAM_BINS + 1)
+                                       for values in (display_drive, display_response))
+        histogram = np.histogram2d(display_drive, display_response, bins=[drive_edges, response_edges])[0]
+        histograms[key] = dict(flip=axis_sign, hist=histogram.T.tolist(), xedges=drive_edges.tolist(), yedges=response_edges.tolist(),
+                               line=[float(value) for value in np.polyfit(display_drive, display_response, 1)])
+        print(f"{key} ({row_name} {output_rows.shape[0]}x{output_rows.shape[1]}): output share {rows[key]['output_share']:.4f}; "
+              f"v_s to mean pose {rows[key]['angle_vs_mean_pose']:.1f} deg, v_d to uniform {rows[key]['angle_vd_uniform']:.1f} deg; "
+              f"z + s > 0 on {scalars[key]['zs_pos']:.5f} of {active.sum():,}; r(s, separation) {scalars[key]['r_s_separation']:.3f}; "
+              f"level form r {pooled_r:.3f} pooled (p {tests[key]['pooled']['p']:.4f})")
+    return rows, scalars, level_forms, tests, histograms
 
 
-def gate_results(C, tr, pos, rng):
-    P, sep, on4 = tr.mask, tr.separation, C[dy.index(4)] != 0
-    octant = np.floor(((ang.angle_deg(pos) + 180 + 22.5) % 360) / 45).astype(int)
-    Pg = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), np.mean, MIN_BIN, np.nan) for o in range(8)], float).T
-    N = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), len) for o in range(8)], float).T
-    p_all = np.array(curves.binned(on4, sep, GATE_EDGES, P))
-    grand = np.nansum(N * Pg) / np.nansum(N[~np.isnan(Pg)])
-    bearing_share = float(np.nansum(N * (Pg - np.nanmean(Pg, 1, keepdims=True)) ** 2) / np.nansum(N * (Pg - grand) ** 2))
-    d = np.hypot(pos[:, 0], pos[:, 1])
-    m4 = P & on4
-    ed = np.arange(0, 880, RADIUS_STEP)
-    pr = np.array(curves.binned(on4, d, ed, P, np.mean, RADIUS_MIN_BIN + 1, np.nan))
-    radius = curves.crossing(ed[:-1] + RADIUS_STEP / 2, np.nan_to_num(pr))
-    idx = np.flatnonzero(m4)
-    show = np.sort(rng.choice(idx, min(DISPLAY, idx.size), replace=False))
-    c4, lab, sp = np.abs(C[dy.index(4)][P]), tr.labels[P], sep[P]
-    social = lab != dy.OTHER
-    edges = np.quantile(c4[c4 > 0], np.linspace(0, 1, N_STRENGTH + 1))
-    edges[-1] += 1e-9
-    masks = [c4 == 0] + [(c4 > 0) & (c4 >= edges[i]) & (c4 < edges[i + 1]) for i in range(N_STRENGTH)]
-    gate = dict(p=np.where(np.isnan(Pg), None, Pg.round(5)).tolist(), n=N.astype(int).tolist(), bearing_share=bearing_share,
-                half_separation=curves.crossing((GATE_EDGES[:-1] + GATE_EDGES[1:]) / 2, p_all), n_on=int(m4.sum()), radius=radius,
-                inside_radius=float(np.mean(d[m4] < radius)), on_within_near=float(np.mean(on4[P & (d < NEAR_PX)])),
-                social_near=float(np.mean(c4[social] == 0)), other_far=float(np.mean(lab[c4 > 0] == dy.OTHER)),
-                strength_edges=edges.tolist(), strength_bins=[dict(n=int(mk.sum()), social=float(social[mk].mean()),
-                                                                   median_separation=float(np.median(sp[mk])),
-                                                                   label_shares=[float(np.mean(lab[mk] == k)) for k in range(4)]) for mk in masks])
-    print(f"gate: P(c_4 != 0) = 0.5 at {gate['half_separation']:.0f} px separation and {radius:.0f} px centroid distance ({gate['inside_radius']:.3f} of the {m4.sum():,} active frames "
-          f"inside; within {NEAR_PX} px {gate['on_within_near']:.4f} active); social frames with c_4 = 0 {gate['social_near']:.3f}, "
-          f"'other' among c_4 != 0 {gate['other_far']:.3f}")
-    return gate, pos[show].round(1).tolist()
+def gate_results(all_coefficients, transitions, intruder_positions, rng):
+    mask, separation = transitions.mask, transitions.separation
+    gate_coefficients = all_coefficients[dyadic.index(4)]
+    gate_open = gate_coefficients != 0
+    octant = np.floor(((angles.direction_deg(intruder_positions) + 180 + 22.5) % 360) / 45).astype(int)
+    p_open = np.array([curves.binned(gate_open, separation, GATE_EDGES, mask & (octant == octant_index), np.mean, MIN_BIN_FRAMES, np.nan)
+                       for octant_index in range(len(OCTANTS))], float).T
+    bin_counts = np.array([curves.binned(gate_open, separation, GATE_EDGES, mask & (octant == octant_index), len)
+                           for octant_index in range(len(OCTANTS))], float).T
+    p_open_all = np.array(curves.binned(gate_open, separation, GATE_EDGES, mask))
+    p_open_overall = np.nansum(bin_counts * p_open) / np.nansum(bin_counts[~np.isnan(p_open)])
+    bearing_share = float(np.nansum(bin_counts * (p_open - np.nanmean(p_open, 1, keepdims=True)) ** 2)
+                          / np.nansum(bin_counts * (p_open - p_open_overall) ** 2))
+    centroid_distance = np.hypot(intruder_positions[:, 0], intruder_positions[:, 1])
+    open_frames = mask & gate_open
+    distance_edges = np.arange(0, MAX_RADIUS_PX, RADIUS_STEP_PX)
+    p_open_by_distance = np.array(curves.binned(gate_open, centroid_distance, distance_edges, mask, np.mean, RADIUS_MIN_BIN_FRAMES + 1, np.nan))
+    radius = curves.crossing(distance_edges[:-1] + RADIUS_STEP_PX / 2, np.nan_to_num(p_open_by_distance))
+    open_indices = np.flatnonzero(open_frames)
+    display_frames = np.sort(rng.choice(open_indices, min(N_DISPLAY_FRAMES, open_indices.size), replace=False))
+    masked_abs_gate, masked_labels, masked_separation = np.abs(gate_coefficients[mask]), transitions.labels[mask], separation[mask]
+    social = masked_labels != dyadic.OTHER
+    strength_edges = np.quantile(masked_abs_gate[masked_abs_gate > 0], np.linspace(0, 1, N_STRENGTH_BINS + 1))
+    strength_edges[-1] += 1e-9
+    strength_bins = [masked_abs_gate == 0] + [(masked_abs_gate > 0) & (masked_abs_gate >= strength_edges[i]) & (masked_abs_gate < strength_edges[i + 1])
+                                              for i in range(N_STRENGTH_BINS)]
+    gate = dict(p=np.where(np.isnan(p_open), None, p_open.round(5)).tolist(), n=bin_counts.astype(int).tolist(), bearing_share=bearing_share,
+                half_separation=curves.crossing((GATE_EDGES[:-1] + GATE_EDGES[1:]) / 2, p_open_all), n_on=int(open_frames.sum()), radius=radius,
+                inside_radius=float(np.mean(centroid_distance[open_frames] < radius)),
+                on_within_near=float(np.mean(gate_open[mask & (centroid_distance < NEAR_PX)])),
+                social_near=float(np.mean(masked_abs_gate[social] == 0)), other_far=float(np.mean(masked_labels[masked_abs_gate > 0] == dyadic.OTHER)),
+                strength_edges=strength_edges.tolist(),
+                strength_bins=[dict(n=int(in_bin.sum()), social=float(social[in_bin].mean()), median_separation=float(np.median(masked_separation[in_bin])),
+                                    label_shares=[float(np.mean(masked_labels[in_bin] == label)) for label in range(len(dyadic.LABELS))])
+                               for in_bin in strength_bins])
+    print(f"gate: P(c_4 != 0) = 0.5 at {gate['half_separation']:.0f} px separation and {radius:.0f} px centroid distance "
+          f"({gate['inside_radius']:.3f} of the {open_frames.sum():,} active frames inside; within {NEAR_PX} px {gate['on_within_near']:.4f} active); "
+          f"social frames with c_4 = 0 {gate['social_near']:.3f}, 'other' among c_4 != 0 {gate['other_far']:.3f}")
+    return gate, intruder_positions[display_frames].round(1).tolist()
 
 
-def compass_results(F, C, tr, pos, rng):
-    P, X = tr.mask, tr.X
-    on11, on10, s11, s10 = C[dy.index(11)] != 0, C[dy.index(10)] != 0, np.sign(C[dy.index(11)]), np.sign(C[dy.index(10)])
-    axes = {m: op.output_axis(F[dy.index(m)][dy.DIRC, dy.INPUT], C[dy.index(m)], X[dy.INPUT], P) for m in (11, 10)}
-    k_dirc = dy.median_px()[dy.DIRC]
-    ax_px = {m: (k_dirc * a / np.linalg.norm(k_dirc * a)) for m, a in axes.items()}
-    proj = {m: axes[m] @ X[dy.DIRC] for m in (11, 10)}
-    alone11, alone10, both = P & on11 & ~on10, P & on10 & ~on11, P & on11 & on10
-    drawn = P & (on11 | on10)
-    groups = [("f11+", P & (s11 > 0) & ~on10), ("f11-", P & (s11 < 0) & ~on10), ("f10+", P & (s10 > 0) & ~on11), ("f10-", P & (s10 < 0) & ~on11),
-              ("f11+f10+", P & (s11 > 0) & (s10 > 0)), ("f11+f10-", P & (s11 > 0) & (s10 < 0)), ("f11-f10+", P & (s11 < 0) & (s10 > 0)),
-              ("f11-f10-", P & (s11 < 0) & (s10 < 0))]
-    out = dict(n=int(drawn.sum()), axes={str(m): dict(angle_deg=float(ang.angle_deg(a)), angle_px_deg=float(ang.angle_deg(ax_px[m])),
-                                                       px=ax_px[m].tolist()) for m, a in axes.items()},
-               alone_side={"11": float(np.mean(s11[alone11] * proj[11][alone11] > 0)), "10": float(np.mean(s10[alone10] * proj[10][alone10] > 0))},
-               both_quadrant=float(np.mean((s11[both] * proj[11][both] > 0) & (s10[both] * proj[10][both] > 0))), groups=[])
+def compass_results(dictionary, all_coefficients, transitions, intruder_positions, rng):
+    mask, states = transitions.mask, transitions.X
+    f11_coefficients, f10_coefficients = all_coefficients[dyadic.index(11)], all_coefficients[dyadic.index(10)]
+    f11_on, f10_on, f11_sign, f10_sign = f11_coefficients != 0, f10_coefficients != 0, np.sign(f11_coefficients), np.sign(f10_coefficients)
+    axes = {operator_number: operators.output_axis(dictionary[dyadic.index(operator_number)][dyadic.DIRC, dyadic.INPUT],
+                                                   all_coefficients[dyadic.index(operator_number)], states[dyadic.INPUT], mask)
+            for operator_number in (11, 10)}
+    dirc_scale_px = dyadic.median_px()[dyadic.DIRC]
+    axes_px = {operator_number: (dirc_scale_px * axis / np.linalg.norm(dirc_scale_px * axis)) for operator_number, axis in axes.items()}
+    projections = {operator_number: axes[operator_number] @ states[dyadic.DIRC] for operator_number in (11, 10)}
+    only_f11, only_f10, both_on = mask & f11_on & ~f10_on, mask & f10_on & ~f11_on, mask & f11_on & f10_on
+    either_on = mask & (f11_on | f10_on)
+    groups = [("f11+", mask & (f11_sign > 0) & ~f10_on), ("f11-", mask & (f11_sign < 0) & ~f10_on), ("f10+", mask & (f10_sign > 0) & ~f11_on),
+              ("f10-", mask & (f10_sign < 0) & ~f11_on), ("f11+f10+", mask & (f11_sign > 0) & (f10_sign > 0)),
+              ("f11+f10-", mask & (f11_sign > 0) & (f10_sign < 0)), ("f11-f10+", mask & (f11_sign < 0) & (f10_sign > 0)),
+              ("f11-f10-", mask & (f11_sign < 0) & (f10_sign < 0))]
+    compass = dict(n=int(either_on.sum()),
+                   axes={str(operator_number): dict(angle_deg=float(angles.direction_deg(axis)), angle_px_deg=float(angles.direction_deg(axes_px[operator_number])),
+                                                    px=axes_px[operator_number].tolist()) for operator_number, axis in axes.items()},
+                   alone_side={"11": float(np.mean(f11_sign[only_f11] * projections[11][only_f11] > 0)),
+                               "10": float(np.mean(f10_sign[only_f10] * projections[10][only_f10] > 0))},
+                   both_quadrant=float(np.mean((f11_sign[both_on] * projections[11][both_on] > 0) & (f10_sign[both_on] * projections[10][both_on] > 0))),
+                   groups=[])
     points = {}
-    for name, g in groups:
-        gi = np.flatnonzero(g)
-        sh = np.sort(rng.choice(gi, min(int(round(DISPLAY * gi.size / drawn.sum())), gi.size), replace=False))
-        out["groups"].append(dict(name=name, n=int(gi.size), share=float(gi.size / drawn.sum()), mean=pos[gi].mean(0).tolist()))
-        points[name] = pos[sh].round(1).tolist()
-    print(f"compass: axes u_11 {out['axes']['11']['angle_deg']:+.1f} deg, u_10 {out['axes']['10']['angle_deg']:+.1f} deg; one active, on its side: "
-          f"f_11 {out['alone_side']['11']:.3f}, f_10 {out['alone_side']['10']:.3f}; both, in their quadrant {out['both_quadrant']:.3f}")
-    return out, points
+    for group_name, in_group in groups:
+        group_frames = np.flatnonzero(in_group)
+        display_frames = np.sort(rng.choice(group_frames, min(int(round(N_DISPLAY_FRAMES * group_frames.size / either_on.sum())), group_frames.size),
+                                            replace=False))
+        compass["groups"].append(dict(name=group_name, n=int(group_frames.size), share=float(group_frames.size / either_on.sum()),
+                                      mean=intruder_positions[group_frames].mean(0).tolist()))
+        points[group_name] = intruder_positions[display_frames].round(1).tolist()
+    print(f"compass: axes u_11 {compass['axes']['11']['angle_deg']:+.1f} deg, u_10 {compass['axes']['10']['angle_deg']:+.1f} deg; "
+          f"one active, on its side: f_11 {compass['alone_side']['11']:.3f}, f_10 {compass['alone_side']['10']:.3f}; "
+          f"both, in their quadrant {compass['both_quadrant']:.3f}")
+    return compass, points
 
 
-def claims(r, t):
-    k = ("f_4", "f_11", "f_10")
-    three = lambda f: " / ".join(f(x) for x in k)
-    g, cp = r["gate"], r["compass"]
+def claims(results, tests):
+    operator_keys = ("f_4", "f_11", "f_10")
+    for_each_operator = lambda formatter: " / ".join(formatter(key) for key in operator_keys)
+    gate, compass = results["gate"], results["compass"]
     return [
         dict(id="geometry.rank_one", claim="each geometry operator's output row is rank one on its active frames",
-             value="output share along u_k " + three(lambda x: f"{r['rows'][x]['output_share']:.4f}"), test="descriptive"),
+             value="output share along u_k " + for_each_operator(lambda key: f"{results['rows'][key]['output_share']:.4f}"), test="descriptive"),
         dict(id="geometry.v_s", claim="the SELF part of v_k is the mean pose",
-             value="angle " + three(lambda x: f"{r['rows'][x]['angle_vs_mean_pose']:.1f}") + " deg", test="descriptive"),
+             value="angle " + for_each_operator(lambda key: f"{results['rows'][key]['angle_vs_mean_pose']:.1f}") + " deg", test="descriptive"),
         dict(id="geometry.v_d", claim="the DIST part of v_k weighs the eleven distances evenly",
-             value="angle to 1/sqrt(11) " + three(lambda x: f"{r['rows'][x]['angle_vd_uniform']:.1f}") + " deg", test="descriptive"),
+             value="angle to 1/sqrt(11) " + for_each_operator(lambda key: f"{results['rows'][key]['angle_vd_uniform']:.1f}") + " deg",
+             test="descriptive"),
         dict(id="geometry.sign", claim="z_k + s_k > 0 on the active frames",
-             value=three(lambda x: f"{100 * r['scalars'][x]['zs_pos']:.3f}%") + " (exceptions " + three(lambda x: str(r['scalars'][x]['zs_nonpos'])) + ")",
+             value=for_each_operator(lambda key: f"{100 * results['scalars'][key]['zs_pos']:.3f}%") + " (exceptions "
+                   + for_each_operator(lambda key: str(results['scalars'][key]['zs_nonpos'])) + ")",
              test="descriptive"),
         dict(id="geometry.scalars", claim="z_k is flat in the separation, s_k grows with it",
-             value="z range/mean " + three(lambda x: f"{100 * r['scalars'][x]['z_range_over_mean']:.1f}%") + "; r(s, separation) "
-                   + three(lambda x: f"{r['scalars'][x]['r_s_separation']:.2f}"), test="descriptive"),
+             value="z range/mean " + for_each_operator(lambda key: f"{100 * results['scalars'][key]['z_range_over_mean']:.1f}%")
+                   + "; r(s, separation) " + for_each_operator(lambda key: f"{results['scalars'][key]['r_s_separation']:.2f}"), test="descriptive"),
         dict(id="geometry.level_form", claim="the output is c_k sigma_k (z_k + s_k) along u_k, frame by frame",
-             value="pooled r " + three(lambda x: f"{r['level_form'][x]['pooled_r']:.3f}"),
-             test=f"circular-shift null of c_k, N {nulls.N_SHIFT}: p " + three(lambda x: nulls.p_text(t['level_form'][x]['pooled']['p'], nulls.N_SHIFT))),
+             value="pooled r " + for_each_operator(lambda key: f"{results['level_form'][key]['pooled_r']:.3f}"),
+             test=f"circular-shift null of c_k, N {nulls.N_SHIFTS}: p "
+                  + for_each_operator(lambda key: nulls.format_p(tests['level_form'][key]['pooled']['p'], nulls.N_SHIFTS))),
         dict(id="geometry.gate_bearing", claim="f_4 opens with the separation, not with the intruder's bearing",
-             value=f"bearing share of the variance of P(c_4 != 0) {g['bearing_share']:.4f}", test="descriptive"),
+             value=f"bearing share of the variance of P(c_4 != 0) {gate['bearing_share']:.4f}", test="descriptive"),
         dict(id="geometry.gate_radius", claim="f_4 is off when the intruder is close",
-             value=f"radius {g['radius']:.0f} px centroid distance; {100 * g['inside_radius']:.1f}% of the active frames inside; within "
-                   f"{NEAR_PX} px {100 * g['on_within_near']:.1f}% of frames active", test="descriptive"),
+             value=f"radius {gate['radius']:.0f} px centroid distance; {100 * gate['inside_radius']:.1f}% of the active frames inside; within "
+                   f"{NEAR_PX} px {100 * gate['on_within_near']:.1f}% of frames active", test="descriptive"),
         dict(id="geometry.gate_behaviour", claim="the labelled social behaviours happen with the gate closed",
-             value=f"social frames with c_4 = 0 {100 * g['social_near']:.1f}%; 'other' among c_4 != 0 {100 * g['other_far']:.1f}%",
+             value=f"social frames with c_4 = 0 {100 * gate['social_near']:.1f}%; 'other' among c_4 != 0 {100 * gate['other_far']:.1f}%",
              test="descriptive"),
         dict(id="geometry.compass", claim="the signs of c_11 and c_10 select the intruder's side",
-             value=f"one active, on the selected side: f_11 {100 * cp['alone_side']['11']:.1f}%, f_10 {100 * cp['alone_side']['10']:.1f}%; "
-                   f"both active, in the selected quadrant {100 * cp['both_quadrant']:.1f}%", test="descriptive"),
+             value=f"one active, on the selected side: f_11 {100 * compass['alone_side']['11']:.1f}%, f_10 {100 * compass['alone_side']['10']:.1f}%; "
+                   f"both active, in the selected quadrant {100 * compass['both_quadrant']:.1f}%", test="descriptive"),
     ]
 
 
 def compute():
-    tr = dy.transitions()
-    F, C = dy.dictionary(), dy.pooled_coefficients()
-    pos = dy.intruder_position("input")
-    m_hat = dy.mean_pose_direction()
-    rng = np.random.default_rng(0)  # display samples only: the f_4 frames first, then the eight compass groups
-    rows, scalars, level, tests, hist = row_results(F, C, tr, m_hat)
-    gate, f4_points = gate_results(C, tr, pos, rng)
-    compass, compass_points = compass_results(F, C, tr, pos, rng)
-    results = dict(rows=rows, scalars=scalars, level_form=level, gate=gate, compass=compass)
-    out = dict(
-        settings=dict(frames="present transitions; read quantities on x_t, the next pose on x_{t+1}", threshold=frames.THRESHOLD,
-                      n_present=int(tr.mask.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_session=op.MIN_SESSION, min_bin=MIN_BIN,
-                      scalar_edges=SCALAR_EDGES.tolist(), gate_edges=GATE_EDGES.tolist(), octants=list(OCTANTS), radius_step=RADIUS_STEP,
-                      near_px=NEAR_PX, n_strength=N_STRENGTH),
+    transitions = dyadic.transitions()
+    dictionary, all_coefficients = dyadic.dictionary(), dyadic.pooled_coefficients()
+    intruder_positions = dyadic.intruder_position("input")
+    mean_pose_direction = dyadic.mean_pose_direction()
+    rng = np.random.default_rng(0)  
+    rows, scalars, level_forms, tests, histograms = row_results(dictionary, all_coefficients, transitions, mean_pose_direction)
+    gate, f4_points = gate_results(all_coefficients, transitions, intruder_positions, rng)
+    compass, compass_points = compass_results(dictionary, all_coefficients, transitions, intruder_positions, rng)
+    results = dict(rows=rows, scalars=scalars, level_form=level_forms, gate=gate, compass=compass)
+    return dict(
+        settings=dict(frames="read quantities on x_t, the next pose on x_{t+1}", threshold=frames.THRESHOLD,
+                      n_transitions=int(transitions.mask.sum()), n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED,
+                      min_session=operators.MIN_ACTIVE_FRAMES_PER_SESSION, min_bin=MIN_BIN_FRAMES, scalar_edges=SCALAR_EDGES.tolist(),
+                      gate_edges=GATE_EDGES.tolist(), octants=list(OCTANTS), radius_step=RADIUS_STEP_PX, near_px=NEAR_PX,
+                      n_strength=N_STRENGTH_BINS),
         results=results, tests=dict(level_form=tests), claims=claims(results, dict(level_form=tests)),
-        display=dict(f4_points=f4_points, compass_points=compass_points, level_form=hist))
-    return out
+        display=dict(f4_points=f4_points, compass_points=compass_points, level_form=histograms))
 
 
 def main():

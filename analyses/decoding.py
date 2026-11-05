@@ -1,57 +1,61 @@
-"""How well do the operators decode attack, mount and investigation, and which operators does the decoding need?"""
-
 import numpy as np
+from dlds_release.data import dyadic, paths
+from dlds_release.methods import decoders
 
-from dlds_release.data import dyadic as dy, paths
-from dlds_release.methods import decoders as dec
-
-BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
+BEHAVIOURS = (dyadic.ATTACK, dyadic.MOUNT, dyadic.INVESTIGATION)
 
 
 def compute():
-    cache = dec.Cache(paths.OUT / "analyses" / "decoding_cache.json")
-    tr = dy.transitions()
-    C = dy.pooled_coefficients()[:, tr.mask]
-    labels, session = tr.labels[tr.mask], tr.session[tr.mask]
+    cache = decoders.Cache(paths.OUT / "analyses" / "decoding_cache.json")
+    transitions = dyadic.transitions()
+    masked_coefficients = dyadic.pooled_coefficients()[:, transitions.mask]
+    labels, session_ids = transitions.labels[transitions.mask], transitions.session[transitions.mask]
     results, tests = {}, {}
-    rng = np.random.default_rng(dec.PAIRED_SEED)
-    for b in BEHAVIOURS:
-        name = dy.LABELS[b]
-        sessions = dec.eligible(labels, session, b, dy.ELIGIBLE[b])
+    rng = np.random.default_rng(decoders.PAIRED_BOOTSTRAP_SEED)
+    for behaviour in BEHAVIOURS:
+        behaviour_name = dyadic.LABELS[behaviour]
+        fold_sessions = decoders.eligible(labels, session_ids, behaviour, dyadic.ELIGIBLE[behaviour])
 
-        def evaluate(ops):
-            ops = sorted(ops)
-            return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[dy.index(o) for o in ops]].T, labels, session, b, sessions)
+        def evaluate(operator_numbers):
+            operator_numbers = sorted(operator_numbers)
+            key = f"{behaviour_name}|" + "+".join(f"f{operator_number}" for operator_number in operator_numbers)
+            features = masked_coefficients[[dyadic.index(operator_number) for operator_number in operator_numbers]].T
+            return cache.get(key, features, labels, session_ids, behaviour, fold_sessions)
 
-        print(f"{name}: {len(sessions)} sessions", flush=True)
-        rungs = dec.greedy_minimum(evaluate, dy.DECODED)
-        A = [evaluate(tuple(g["ops"]))[0] for g in rungs]
-        W = evaluate(tuple(rungs[-1]["ops"]))[1]
-        idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED, len(sessions)))  # shared by every comparison
-        tests[name] = dict(steps=[dict(op=rungs[r]["op"], **dec.paired_difference(A[r], A[r - 1], W, idx)) for r in range(1, len(rungs))])
-        results[name] = dict(code=b, sessions=[tr.sids[s] for s in sessions], n_sessions=len(sessions), rungs=rungs,
-                             per_session=dict(weights=W.tolist(), rungs=[a.tolist() for a in A]))
-        print("  ladder: " + " -> ".join(f"f{g['op']} {g['auc']:.3f}" for g in rungs))
-        for d in tests[name]["steps"]:
-            print(f"    +f{d['op']:<3} {d['diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]")
-    names = [dy.LABELS[b] for b in BEHAVIOURS]
-    last = lambda n: results[n]["rungs"][-1]
-    up = lambda n: [d for d in tests[n]["steps"] if d["lo"] > 0]
+        print(f"{behaviour_name}: {len(fold_sessions)} sessions", flush=True)
+        rungs = decoders.greedy_minimum(evaluate, dyadic.DECODED)
+        rung_aucs = [evaluate(tuple(rung["ops"]))[0] for rung in rungs]
+        weights = evaluate(tuple(rungs[-1]["ops"]))[1]
+        bootstrap_indices = rng.integers(0, len(fold_sessions), size=(decoders.N_PAIRED_BOOTSTRAP, len(fold_sessions)))  # shared by every comparison
+        tests[behaviour_name] = dict(steps=[dict(op=rungs[rung_index]["op"], **decoders.paired_difference(rung_aucs[rung_index], rung_aucs[rung_index - 1],
+                                                                                                            weights, bootstrap_indices))
+                                            for rung_index in range(1, len(rungs))])
+        results[behaviour_name] = dict(code=behaviour, sessions=[transitions.sids[session] for session in fold_sessions],
+                                       n_sessions=len(fold_sessions), rungs=rungs,
+                                       per_session=dict(weights=weights.tolist(), rungs=[aucs.tolist() for aucs in rung_aucs]))
+        print("  ladder: " + " -> ".join(f"f{rung['op']} {rung['auc']:.3f}" for rung in rungs))
+        for step in tests[behaviour_name]["steps"]:
+            print(f"    +f{step['op']:<3} {step['diff']:+.3f} [{step['lo']:+.3f}, {step['hi']:+.3f}]")
+    behaviour_names = [dyadic.LABELS[behaviour] for behaviour in BEHAVIOURS]
+    last_rung = lambda behaviour_name: results[behaviour_name]["rungs"][-1]
+    gains_above_zero = lambda behaviour_name: [step for step in tests[behaviour_name]["steps"] if step["lo"] > 0]
     claims = [
         dict(id="decoding.all_eight", claim="how well all eight operators decode each behaviour",
-             value="; ".join(f"{n} AUC {last(n)['auc']:.3f} ± {last(n)['sd']:.3f} ({results[n]['n_sessions']} sessions)" for n in names),
-             test=f"leave-one-session-out logistic regression; ± the s.d. over {dec.N_BOOT} resamples of the sessions"),
+             value="; ".join(f"{behaviour_name} AUC {last_rung(behaviour_name)['auc']:.3f} ± {last_rung(behaviour_name)['sd']:.3f} ({results[behaviour_name]['n_sessions']} sessions)"
+                             for behaviour_name in behaviour_names),
+             test=f"leave-one-session-out logistic regression; ± the s.d. over {decoders.N_BOOTSTRAP} resamples of the sessions"),
         dict(id="decoding.steps", claim="the greedy steps whose gain in AUC is above zero (paired 95% interval)",
-             value="; ".join(f"{n}: " + (", ".join(f"+f_{d['op']} {d['diff']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]" for d in up(n)) or "none")
-                             + " (ladder " + " -> ".join(f"f_{g['op']}" for g in results[n]["rungs"]) + ")" for n in names),
-             test=f"paired session bootstrap, N {dec.N_PAIRED}"),
+             value="; ".join(f"{behaviour_name}: " + (", ".join(f"+f_{step['op']} {step['diff']:+.3f} [{step['lo']:+.3f}, {step['hi']:+.3f}]"
+                                                      for step in gains_above_zero(behaviour_name)) or "none")
+                             + " (ladder " + " -> ".join(f"f_{rung['op']}" for rung in results[behaviour_name]["rungs"]) + ")" for behaviour_name in behaviour_names),
+             test=f"paired session bootstrap, N {decoders.N_PAIRED_BOOTSTRAP}"),
     ]
     return dict(
-        settings=dict(frames="present transitions", label="produced frame", protocol=dec.PROTOCOL, candidates=list(dy.DECODED),
-                      eligible={dy.LABELS[b]: v for b, v in dy.ELIGIBLE.items()},
+        settings=dict(label="produced frame", protocol=decoders.CACHE_PROTOCOL, candidates=list(dyadic.DECODED),
+                      eligible={dyadic.LABELS[behaviour]: min_share for behaviour, min_share in dyadic.ELIGIBLE.items()},
                       model="StandardScaler + logistic regression (balanced classes, max_iter 500), leave one session out",
-                      auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=dec.N_BOOT, boot_seed=0, n_paired=dec.N_PAIRED,
-                      paired_seed=dec.PAIRED_SEED),
+                      auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=decoders.N_BOOTSTRAP, boot_seed=0,
+                      n_paired=decoders.N_PAIRED_BOOTSTRAP, paired_seed=decoders.PAIRED_BOOTSTRAP_SEED),
         results=results, tests=tests, claims=claims)
 
 

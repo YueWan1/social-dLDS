@@ -1,30 +1,28 @@
-"""Binned curves (Fig 5a, b, 6e and Supp. Fig. S3b): a statistic of one variable in bins [edges[i], edges[i + 1]) of another, the
-probability of an event with its binomial s.e., and where a curve crosses a level."""
-
 from __future__ import annotations
-
 import numpy as np
 
 
-def bins(x, edges, mask):
-    return [mask & (x >= lo) & (x < hi) for lo, hi in zip(edges[:-1], edges[1:])]
+def bins(binned_variable, edges, mask):
+    return [mask & (binned_variable >= left) & (binned_variable < right) for left, right in zip(edges[:-1], edges[1:])]
 
 
-def binned(y, x, edges, mask, stat=np.mean, min_n=0, empty=None):
-    """stat(y) on the frames of mask in each bin of x; empty for a bin with fewer than min_n frames"""
-    return [stat(y[b]) if b.sum() >= min_n else empty for b in bins(x, edges, mask)]
+def binned(values, binned_variable, edges, mask, statistic=np.mean, min_count=0, empty_value=None):
+    """statistic(values) on the frames of mask in each bin of binned_variable; empty_value for a bin with fewer than min_count frames"""
+    return [statistic(values[in_bin]) if in_bin.sum() >= min_count else empty_value for in_bin in bins(binned_variable, edges, mask)]
 
 
-def binomial(hit, x, edges, mask):
-    """P(hit) in each bin of x with its binomial s.e. and n, json-ready (None for an empty bin)"""
-    B = bins(x, edges, mask)
-    n = np.array([b.sum() for b in B])
-    p = np.array([hit[b].mean() if k else np.nan for b, k in zip(B, n)])
-    se = np.sqrt(p * (1 - p) / np.maximum(n, 1))
-    return dict(p=np.where(np.isnan(p), None, p.round(5)).tolist(), se=np.where(np.isnan(se), None, se.round(5)).tolist(), n=n.tolist())
+def binomial(hits, binned_variable, edges, mask):
+    """P(hit) in each bin of binned_variable with its binomial s.e. and n, json-ready (None for an empty bin)"""
+    bin_masks = bins(binned_variable, edges, mask)
+    counts = np.array([in_bin.sum() for in_bin in bin_masks])
+    probability = np.array([hits[in_bin].mean() if count else np.nan for in_bin, count in zip(bin_masks, counts)])
+    standard_error = np.sqrt(probability * (1 - probability) / np.maximum(counts, 1))
+    return dict(p=np.where(np.isnan(probability), None, probability.round(5)).tolist(),
+                se=np.where(np.isnan(standard_error), None, standard_error.round(5)).tolist(), n=counts.tolist())
 
 
-def crossing(x, p, level=0.5):
-    """the first x at which the curve p reaches the level, interpolated between bins"""
-    i = int(np.flatnonzero(p >= level)[0])
-    return float(x[i - 1] + (x[i] - x[i - 1]) * (level - p[i - 1]) / (p[i] - p[i - 1]))
+def crossing(bin_centres, curve, level=0.5):
+    """the first bin centre at which the curve reaches the level, interpolated between bins"""
+    first_above = int(np.flatnonzero(curve >= level)[0])
+    return float(bin_centres[first_above - 1] + (bin_centres[first_above] - bin_centres[first_above - 1]) * (level - curve[first_above - 1])
+                 / (curve[first_above] - curve[first_above - 1]))

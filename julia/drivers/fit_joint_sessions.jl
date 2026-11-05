@@ -1,18 +1,4 @@
 """Fit one dLDS model jointly to several sessions of features/<dataset>/.
-
-The sessions are normalised independently and then fitted together, producing
-one shared operator dictionary plus per-session coefficient trajectories; the
-global fit to all 69 dyadic sessions (`--profile dyadic`, compared with F_30) is
-one.
-
-Usage:
-  julia --project=julia julia/drivers/fit_joint_sessions.jl \\
-      (--inputs A.npy,B.npy,C.npy | --input-dir FEATURE_DIR) --output RUN_DIR \\
-      [--seed 0] [--profile demo|dyadic] [--workers 12] [--overwrite]
-
-The order of the inputs sets the random snippet draws (--input-dir: name order); sessions with no more frames than a snippet are
-left out (mouse036).  `bash fit.sh joint` runs it (bash fit.sh single is the single-mouse fit of the paper).  Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
-cs_mouse001.npy, cs_<sid>.npy) and params.txt.
 """
 
 import Pkg
@@ -117,13 +103,7 @@ function main()
             "$(total_frames) frames, profile $(cfg.profile), ",
             "$(nworkers()) worker(s)")
 
-    # The reported cost includes Julia's first-call compilation, which is what
-    # the run actually pays; it is not amortised away by a warm-up fit.
     operators = timed("fit_dictionary", () -> fit_dictionary(sessions, hp; seed = cfg.seed))
-
-    # Coefficients are inferred for every frame of every session, in parallel
-    # across sessions. Dictionary learning only ever saw sampled snippets, so
-    # this pass is what produces the trajectories the analyses consume.
     coefficients = timed("infer_coefficients", () -> infer_coefficients(sessions, operators, hp))
 
     timed("save", function ()
@@ -159,8 +139,6 @@ function main()
         println("Saved cs_", name, ".npy ", size(c))
     end
 
-    # Everything above plus argument parsing and the output checks. Julia's own
-    # start-up and package load happen before this and are not included.
     @printf("[timing] %-20s %10.3f s\n", "total", time() - started)
     flush(stdout)
 end

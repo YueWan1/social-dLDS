@@ -1,6 +1,3 @@
-"""Where everything is: the four roots (paths.yml or the SOCIAL_DLDS_* variables), the inputs in results_root, and the json files the
-analyses write and the figures read."""
-
 from __future__ import annotations
 
 import json
@@ -11,7 +8,6 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _config() -> dict:
-    # paths.yml is a flat file of four keys: read by hand, no PyYAML
     cfg = REPO / "paths.yml"
     pairs = (line.split("#", 1)[0].partition(":") for line in (cfg.read_text().splitlines() if cfg.exists() else []))
     return {k.strip(): v.strip().strip("'\"") for k, sep, v in pairs if sep and v.strip().strip("'\"")}
@@ -32,7 +28,6 @@ RAW_ROOT = _root("SOCIAL_DLDS_RAW_ROOT", "raw_data_root", ROOT / "data")
 RESULTS_ROOT = _root("SOCIAL_DLDS_RESULTS_ROOT", "results_root", ROOT / "dLDS" / "results")
 OUT = _root("SOCIAL_DLDS_OUT", "out_root", REPO / "out")
 DERIVED = REPO / "derived"
-# the inputs in results_root that bash reproduce.sh data makes, by dataset
 INPUTS = {
     "calms21_raw": "calms21_raw",
     "features_calms21": "features/calms21",
@@ -79,7 +74,7 @@ def out_dir(*parts: str) -> Path:
 
 
 def write_result(name: str, data, group: str = "analyses", **dump) -> Path:
-    """out/<group>/<name>.json (group 'analyses' for the analyses, 'statistics/kpms' for the keypoint-MoSeq ones)"""
+    """out/<group>/<name>.json (group 'analyses' for the analyses, 'statistics/kpms' for the keypoint-MoSeq)"""
     path = out_dir(group) / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, **dump))

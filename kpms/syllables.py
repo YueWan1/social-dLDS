@@ -74,11 +74,11 @@ def mean_omega() -> dict[int, float]:
     return {s: float(W[tr.mask & (Z == s)].mean()) for s in substantive()}
 
 
-def enrichment(behaviour: int, n_shift=nulls.N_SHIFT, seed=nulls.SEED) -> dict[int, dict]:
+def enrichment(behaviour: int, n_shift=nulls.N_SHIFTS, seed=nulls.SHIFT_SEED) -> dict[int, dict]:
     tr = dy.transitions()
     Z, _ = on_transitions()
     out = {}
     for s in substantive():
-        r = nulls.circular_shift_enrichment(tr.mask & (Z == s), tr.labels, tr.mask, tr.bounds, n_shift=n_shift, seed=seed)
+        r = nulls.circular_shift_enrichment(tr.mask & (Z == s), tr.labels, tr.mask, tr.bounds, n_shifts=n_shift, seed=seed)
         out[s] = dict(enrichment=float(r["enrichment"][behaviour]), p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.mask & (Z == s))))
     return out

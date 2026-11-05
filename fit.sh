@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fit the models from scratch: dLDS in Julia (julia/), keypoint-MoSeq in Python (kpms/fit.py). Needs the features (bash reproduce.sh data).
+# Fit dLDS and keypoint-MoSeq from scratch
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 PYTHON="${PYTHON:-python3}"
@@ -18,7 +18,7 @@ Usage: bash fit.sh <target> [options]      (once: julia --project=julia -e 'usin
   refits     the coefficients of the 14 re-fitted dictionaries in derived/dyadic/refits/ (about 4 min)
   joint      one dictionary fitted jointly to the sessions given (julia/drivers/fit_joint_sessions.jl options)
   single     the single-mouse dictionary: joint, profile single, on the five sessions that pass the QC: --output DIR
-  kpms       keypoint-MoSeq with the paper's settings (about 2.5 h; pip install -e '.[moseq]'; --demo checks the install)
+  kpms       keypoint-MoSeq with paper settings (about 2.5 h; pip install -e '.[moseq]'; --demo checks the install)
 EOF
 }
 

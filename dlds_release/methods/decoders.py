@@ -1,11 +1,5 @@
-"""Decoding a labelled behaviour from per-frame features (Methods, "Behavior decoding"): one-vs-rest logistic regression with
-balanced classes, leave one session out, the held-out sessions' AUCs weighted by n_pos x n_neg, the greedy-minimum ladder, the
-session bootstrap, and a cache of the fits."""
-
 from __future__ import annotations
-
 import json
-
 import numpy as np
 from joblib import Parallel, delayed
 from sklearn.linear_model import LogisticRegression
@@ -13,80 +7,82 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-N_BOOT, N_JOBS = 200, 12
-N_PAIRED, PAIRED_SEED = 10000, 20261022  # the paired session bootstrap of the comparisons in the text
-PROTOCOL = "present, label t+1, v2"  # stamps the cache: a cache written under another protocol is discarded
+N_BOOTSTRAP, N_PARALLEL_JOBS = 200, 12
+N_PAIRED_BOOTSTRAP, PAIRED_BOOTSTRAP_SEED = 10000, 20261022
+CACHE_PROTOCOL = "label t+1, v3"
 
 
-def eligible(labels, session, behaviour, share):
-    """the sessions (indices) in which the behaviour fills at least this share of the frames"""
-    return [int(i) for i in np.unique(session) if np.mean(labels[session == i] == behaviour) >= share]
+def eligible(labels, session_ids, behaviour, min_share):
+    return [int(session) for session in np.unique(session_ids) if np.mean(labels[session_ids == session] == behaviour) >= min_share]
 
 
-def _fold(X, y, session, held, train_sessions):
-    tr = np.isin(session, train_sessions)
-    te = session == held
+def _held_out_fold(features, targets, session_ids, held_out_session, train_sessions):
+    train_rows = np.isin(session_ids, train_sessions)
+    test_rows = session_ids == held_out_session
     model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, class_weight="balanced"))
-    p = model.fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
-    yt = y[te]
-    npos = int(yt.sum())
-    return held, float(roc_auc_score(yt, p)), float(npos * (yt.size - npos))
+    predicted_probability = model.fit(features[train_rows], targets[train_rows]).predict_proba(features[test_rows])[:, 1]
+    test_targets = targets[test_rows]
+    n_positive = int(test_targets.sum())
+    return held_out_session, float(roc_auc_score(test_targets, predicted_probability)), float(n_positive * (test_targets.size - n_positive))
 
 
-def per_session(X, labels, session, behaviour, sessions, n_jobs=N_JOBS):
-    """[(held-out session, AUC, n_pos x n_neg)] over the eligible sessions, leave one session out"""
-    y = (labels == behaviour).astype(int)
-    out = Parallel(n_jobs=n_jobs)(delayed(_fold)(X, y, session, h, [s for s in sessions if s != h]) for h in sessions)
-    return sorted(out)
+def leave_one_session_out(features, labels, session_ids, behaviour, fold_sessions, n_parallel_jobs=N_PARALLEL_JOBS):
+    """[(held-out session, AUC, n_pos x n_neg)] over the eligible sessions"""
+    targets = (labels == behaviour).astype(int)
+    folds = Parallel(n_jobs=n_parallel_jobs)(
+        delayed(_held_out_fold)(features, targets, session_ids, held_out, [session for session in fold_sessions if session != held_out])
+        for held_out in fold_sessions)
+    return sorted(folds)
 
 
-def weighted(auc, w):
-    auc, w = np.asarray(auc), np.asarray(w, float)
-    return float(np.sum(auc * w) / np.sum(w))
+def weighted_auc(aucs, weights):
+    aucs, weights = np.asarray(aucs), np.asarray(weights, float)
+    return float(np.sum(aucs * weights) / np.sum(weights))
 
 
-def boot_sd(auc, w, n_boot=N_BOOT, seed=0):
+def bootstrap_sd(aucs, weights, n_bootstrap=N_BOOTSTRAP, seed=0):
     rng = np.random.default_rng(seed)
-    auc, w = np.asarray(auc), np.asarray(w, float)
-    return float(np.std([weighted(auc[i], w[i]) for i in (rng.integers(0, auc.size, auc.size) for _ in range(n_boot))], ddof=1))
+    aucs, weights = np.asarray(aucs), np.asarray(weights, float)
+    return float(np.std([weighted_auc(aucs[resample], weights[resample])
+                         for resample in (rng.integers(0, aucs.size, aucs.size) for _ in range(n_bootstrap))], ddof=1))
 
 
 def greedy_minimum(evaluate, candidates):
-    """Rungs from the single operator with the lowest AUC, each step adding the one that gives the lowest AUC; evaluate(ops) ->
-    (per-session AUC, weight)"""
-    cur, rem, rungs = [], list(candidates), []
-    while rem:
-        res = {o: evaluate(tuple(cur + [o])) for o in rem}
-        auc = {o: weighted(*res[o]) for o in rem}
-        op = min(rem, key=lambda o: auc[o])
-        cur.append(op)
-        rem.remove(op)
-        rungs.append(dict(op=op, ops=list(cur), auc=auc[op], sd=boot_sd(*res[op]), candidates={str(o): auc[o] for o in res}))
+    chosen, remaining, rungs = [], list(candidates), []
+    while remaining:
+        fits = {candidate: evaluate(tuple(chosen + [candidate])) for candidate in remaining}
+        aucs = {candidate: weighted_auc(*fits[candidate]) for candidate in remaining}
+        lowest = min(remaining, key=lambda candidate: aucs[candidate])
+        chosen.append(lowest)
+        remaining.remove(lowest)
+        rungs.append(dict(op=lowest, ops=list(chosen), auc=aucs[lowest], sd=bootstrap_sd(*fits[lowest]),
+                          candidates={str(candidate): aucs[candidate] for candidate in fits}))
     return rungs
 
 
 class Cache:
-    """Per-session AUCs of feature sets in a json file, keyed by 'behaviour|feature set' (the fits take about 100 s);
-    delete the file to refit"""
-
     def __init__(self, path):
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
         data = json.loads(self.path.read_text()) if self.path.exists() else {}
-        self.data = data if data.get("protocol") == PROTOCOL else {"protocol": PROTOCOL}
+        self.data = data if data.get("protocol") == CACHE_PROTOCOL else {"protocol": CACHE_PROTOCOL}
 
-    def get(self, key, X, labels, session, behaviour, sessions):
+    def get(self, key, features, labels, session_ids, behaviour, fold_sessions):
         if key not in self.data:
-            self.data[key] = per_session(X, labels, session, behaviour, sessions)
+            self.data[key] = leave_one_session_out(features, labels, session_ids, behaviour, fold_sessions)
             self.path.write_text(json.dumps(self.data))
-            print(f"  {key:<40} AUC {weighted(*np.array(self.data[key])[:, 1:].T):.3f}", flush=True)
-        r = np.array(self.data[key])
-        assert list(r[:, 0].astype(int)) == sessions, key
-        return r[:, 1], r[:, 2]
+            print(f"  {key:<40} AUC {weighted_auc(*np.array(self.data[key])[:, 1:].T):.3f}", flush=True)
+        stored = np.array(self.data[key])
+        assert list(stored[:, 0].astype(int)) == fold_sessions, key
+        return stored[:, 1], stored[:, 2]
 
 
-def paired_difference(a1, a0, w, idx):
-    """weighted AUC of a1 minus a0 (same sessions, weights w) with the 95% interval of its paired bootstrap over idx"""
-    a1, a0 = np.asarray(a1), np.asarray(a0)
-    d = (a1[idx] * w[idx]).sum(1) / w[idx].sum(1) - (a0[idx] * w[idx]).sum(1) / w[idx].sum(1)
-    return dict(diff=weighted(a1, w) - weighted(a0, w), lo=float(np.percentile(d, 2.5)), hi=float(np.percentile(d, 97.5)))
+def paired_difference(aucs, baseline_aucs, weights, bootstrap_indices):
+    """weighted AUC of aucs minus baseline_aucs (same sessions and weights) with the 95% interval of its paired bootstrap over
+    bootstrap_indices"""
+    aucs, baseline_aucs = np.asarray(aucs), np.asarray(baseline_aucs)
+    resampled_weights = weights[bootstrap_indices]
+    resampled_differences = ((aucs[bootstrap_indices] * resampled_weights).sum(1) / resampled_weights.sum(1)
+                             - (baseline_aucs[bootstrap_indices] * resampled_weights).sum(1) / resampled_weights.sum(1))
+    return dict(diff=weighted_auc(aucs, weights) - weighted_auc(baseline_aucs, weights),
+                lo=float(np.percentile(resampled_differences, 2.5)), hi=float(np.percentile(resampled_differences, 97.5)))

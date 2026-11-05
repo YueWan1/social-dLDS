@@ -1,5 +1,4 @@
-"""CalMS21 task 1 (the dyadic dataset): the training JSON as per-session arrays (keypoints, scores, annotations), and the recipe
-and layout of its model input (27-D: SELF, DIST, DIRC)."""
+"""CalMS21 task 1 (the dyadic dataset)"""
 
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ _SEQUENCE = re.compile(r"^task1/train/mouse(\d{3})_task1_annotator1$")
 
 PARTS = ("nose", "l_ear", "r_ear", "neck", "l_hip", "r_hip", "tail")  # MARS, for both mice; mouse 0 is the resident
 NOSE, NECK, HIPS, TAIL = 0, 3, (4, 5), 6
-KP_SIGMA = 1.0  # frames, the smoothing of the keypoints
+KP_SIGMA = 1.0  
 ENCODING = dict(origin="mean", axis=(None, NECK), partner=dict(nose=NOSE, tail=TAIL, head=(1, 0, 2, 3), body=(3, 4, 6, 5)), pose_sigma=0.5)
 
 SELF, DIST, DIRC = slice(0, 14), slice(14, 25), slice(25, 27)
@@ -63,7 +62,6 @@ def load(sid: int, root: Path | None = None) -> tuple[np.ndarray, np.ndarray, np
 
 
 def prepared(sid: int):
-    """(the cleaned and smoothed keypoints of one session, its full-pose failures: frames where > 60% of the samples are low)"""
     kp, sc, _ = load(sid)
     kp, failure = keypoints.clean(kp, sc)
     return keypoints.smooth(kp, KP_SIGMA), failure

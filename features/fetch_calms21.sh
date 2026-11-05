@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# CalMS21 Task 1 from CaltechDATA (doi 10.22002/D1.1991, CC-BY-4.0; cite Sun et al., NeurIPS 2021 Datasets and Benchmarks):
-# the 457 MB keypoint and annotation archive, of which only calms21_task1_train.json is unpacked, and with --videos the 26 GB
-# videos (only the video frames of Fig 7d, e need them).  Files are listed through the CaltechDATA API, which also gives their MD5.
+# CalMS21 Task 1 from CaltechDATA (doi 10.22002/D1.1991, CC-BY-4.0; cite Sun et al., NeurIPS 2021 Datasets and Benchmarks)
 #   bash features/fetch_calms21.sh [--videos] [--dry-run] [--dest DIR] [--only FILE]
-# bash reproduce.sh data runs this when the JSON is not there yet, then converts it.
 
 set -euo pipefail
 
@@ -12,9 +9,6 @@ API="https://data.caltech.edu/api/records/${RECORD}"
 
 CORE_FILES="task1_classic_classification.zip readme.md calms21_convert_to_npy.py"
 VIDEO_FILES="task1_videos_mp4.zip"
-
-# Resolve the destination with the same path configuration as the Python code.
-
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 raw_root() {

@@ -16,7 +16,7 @@ COL = dict(c9="#2c8c3c", c15="#d62728", a4=style.OPERATOR_COLOUR[4], c2="#8c6bb1
 GREY = "#4a4f55"
 ZERO = dict(color="#9298a0", lw=0.5, ls=":", zorder=1)
 PEAK = dict(color="#777777", lw=0.6, ls=(0, (3, 2)), zorder=0)  # the aligning moment (pulse or event peak), dashed
-MEAN = dict(color="#9298a0", lw=0.5, ls=(0, (3, 1.5)), zorder=1)  # a coefficient's mean over the present transitions (e), dashed
+MEAN = dict(color="#9298a0", lw=0.5, ls=(0, (3, 1.5)), zorder=1)  # a coefficient's mean over all transitions (e), dashed
 EVENTS = (("on", "onset"), ("off", "offset"))
 
 
@@ -281,7 +281,7 @@ def investigation(b, mean_c, sy, fps, half_e, path):
     axes[0, 0].set_ylabel(lb.coef("i"))
     means = "/".join(f"{mean_c[str(m)]:.3f}" for m in (2, 6))
     handles = line_handles(("c2", "c6", "a4")) + [Line2D([], [], **MEAN)]
-    names = [lb.coef(2), lb.coef(6), f"{lb.coef_abs(4)} (right axis)", f"mean {lb.coef(2)} / {lb.coef(6)} over the present transitions ({means})"]
+    names = [lb.coef(2), lb.coef(6), f"{lb.coef_abs(4)} (right axis)", f"mean {lb.coef(2)} / {lb.coef(6)} over all transitions ({means})"]
     if sy is not None:
         axes[1, 0].set_ylim(0, 100)
         axes[1, 0].set_ylabel("% of the bouts' frames")

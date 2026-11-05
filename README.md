@@ -76,3 +76,97 @@ scripts/        the script runner, the data step, the comparison, the environmen
 
 Python code: MIT. `julia/`: GPL-3.0-or-later. Fitted dictionaries and coefficients: CC-BY-4.0. See [LICENSE](LICENSE); cite with
 [CITATION.cff](CITATION.cff).
+
+
+
+
+# Feature preprocessing
+
+The tracking of each session is cleaned, smoothed and encoded into one matrix `(features, frames)`, by the same encoder (`dlds_release/data/features.py: encode`).
+
+```bash
+bash reproduce.sh data                                            
+python3 features/build_features.py --dataset calms21 [--overwrite]
+python3 features/build_features.py --dataset open_field [--overwrite]
+```
+
+| dataset | source | sessions | features |
+| --- | --- | --- | --- |
+| CalMS21 Task 1, two mice | [CaltechDATA, doi 10.22002/D1.1991](https://doi.org/10.22002/D1.1991) 
+| keypoint-MoSeq open field, one mouse | [Zenodo 15171335](https://doi.org/10.5281/zenodo.15171335)
+
+## CalMS21
+
+`calms21_to_npy.py` splits the public JSON into per-session keypoints,
+confidence scores and labels (`dlds_release/data/calms21.py`), checks the
+schema, shapes, labels and coordinate orientation, and writes them as float32
+to `<results_root>/calms21_raw/`. The builder then interpolates the
+low-confidence samples (`keypoints.clean`), smooths the keypoints with a
+Gaussian of 1 frame (`keypoints.smooth`) and encodes the pair: the resident's
+seven keypoints in its own frame (origin the keypoint mean, axis centroid to
+neck), the 11 distances to the intruder (DIST) and the intruder's centroid in the
+resident's frame (DIRC).
+The SELF block is then smoothed with a Gaussian of 0.5 frames.
+
+We aborted `mouse036` because it has only 96 frames.
+
+## Open field
+
+`open_field.prepared` reads the DeepLabCut tracking (`.h5`), marks a keypoint as an
+outlier where it lies farther from the frame's median keypoint than its session
+median plus 6 MAD, drops the tail tip and interpolates
+the low-confidence samples. It does not smooth. The encoding puts the eight
+keypoints in the frame of the body axis (origin the keypoint median, axis spine4
+to nose). A session passes QC when nose and spine4 each spend at most 5% of the
+frames in low-confidence gaps longer than 30 frames; the dictionary is fitted to
+the five sessions that pass (`passed` in `sessions.csv`).
+
+The published single-mouse fit used features from an earlier script. This
+builder reproduces them to within 2e-14 px (floating-point order).
+
+## Outputs
+
+`<results_root>/features/<dataset>/` holds one `<session>.npy` per session,
+`sessions.csv` (frames, and the failure frames or the QC of each session) and
+`encoding.json` (the recipe). 
+Raw downloads go to `raw_data_root`, everything else to `results_root` (see `paths.yml`). 
+
+
+
+## Set up Julia
+
+The release uses Julia 1.12.1.
+
+```bash
+julia --project=julia -e 'using Pkg; Pkg.instantiate()'
+```
+
+The drivers were checked with Julia 1.12.1 (the global fit and the inference above).
+
+
+## Implementation
+
+The paper uses the no-observation path: the feature vector is the model state,
+`fit_no_obs_model` learns the operator dictionary, and
+`infer_no_obs_state` estimates the coefficients. Features are normalized per
+session by dimension-wise standard deviation and then by the 99th percentile
+of the absolute values, matching the paper pipeline.
+
+The model code in `src/` is Sai Koukuntla's dLDS (https://github.com/saikoukunt/dLDS); the header of each file says what this
+version does differently. This directory is licensed under GNU GPL v3 or later (`julia/LICENSE`).
+
+
+# Leave-one-session-out fits
+
+The published dictionary F_30 is the sign-aligned mean of the leave-one-session-out dictionaries of folds 001-030 (Methods,
+"Dictionary fitting"). `fit_loso.jl` fits the folds (fold k holds out session k; 4-6 min per fold with 12 workers) and
+`consensus.jl` aligns the sign of every operator to the first fold and averages:
+
+```bash
+bash fit.sh loso --output LOSO_ROOT [--folds 1-30]               # julia/loso/fit_loso.jl, on the CalMS21 features
+bash fit.sh consensus --loso-dir LOSO_ROOT --output DIR          # julia/loso/consensus.jl, folds 1-30 by default
+```
+
+Checks against the published files: a refit of fold 001 matches the published fold to 4e-15, and `consensus.jl` on the published
+folds 001-030 reproduces `derived/dyadic/F_universal.npy` to 1.1e-16.
+

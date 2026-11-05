@@ -9,7 +9,8 @@
   nulls          Statistical tests: the circular-shift null, the enrichment of labels, the shuffle test, p values
   curves         binned curves and where they cross a level;  angles: vectors, angles, page coordinates
 
-Every function takes plain arrays and no dataset: what it reads first (an operator f or a block B, its coefficients c), then the
-data (X the state at t and X_next at t + 1, one column per transition; labels), the frames used (mask) and the session edges in the
-pooled arrays (bounds); options are keywords whose defaults are the paper's settings.  An operator is active where c != 0, its
-phases are c > 0 and c < 0.  The analyses (analyses/) take the data from dlds_release/data and call these modules."""
+Every function reads: 
+1) an operator f or a block B, its coefficients c, 
+2) states, x_t, and next_states, x_{t+1},
+3) labels, the frames used (mask), 
+4) session edges in the pooled arrays (session_bounds) """

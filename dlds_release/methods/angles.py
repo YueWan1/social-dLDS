@@ -1,48 +1,43 @@
-"""Vector and angle helpers.  An animal's frame has x forward and y to its left (+ angle = toward the left); on the page
-the animal faces up with its left on the left."""
-
 from __future__ import annotations
-
 import numpy as np
-
 FPS = 30.0
 
 
-def unit(v):
-    return v / (np.linalg.norm(v) + 1e-12)
+def unit_vector(vector):
+    return vector / (np.linalg.norm(vector) + 1e-12)
 
 
-def line_angle(a, b):
+def line_angle(first, second):
     """acute angle between the lines along two vectors, deg"""
-    return float(np.degrees(np.arccos(min(abs(a @ b) / (np.linalg.norm(a) * np.linalg.norm(b)), 1.0))))
+    return float(np.degrees(np.arccos(min(abs(first @ second) / (np.linalg.norm(first) * np.linalg.norm(second)), 1.0))))
 
 
-def angle_deg(v):
-    """the direction of (..., 2) vectors in an animal's frame (x forward, y left), deg, + = toward the left"""
-    v = np.asarray(v)
-    return np.degrees(np.arctan2(v[..., 1], v[..., 0]))
+def direction_deg(vectors):
+    """the direction of (..., 2) vectors in an animal's frame (x forward, y left)"""
+    vectors = np.asarray(vectors)
+    return np.degrees(np.arctan2(vectors[..., 1], vectors[..., 0]))
 
 
-def wrap(a):
-    return (a + np.pi) % (2 * np.pi) - np.pi
+def wrap_angle(angle):
+    return (angle + np.pi) % (2 * np.pi) - np.pi
 
 
 def angular_velocity(heading, fps=FPS):
-    """deg/s across each step of a heading series in rad; > 0 is a turn toward +y, the animal's left"""
-    return np.degrees(wrap(np.diff(heading))) * fps
+    """deg/s across each step of a heading series in rad"""
+    return np.degrees(wrap_angle(np.diff(heading))) * fps
 
 
-def to_frame(v, angle):
-    c, s = np.cos(angle), np.sin(angle)
-    return np.stack([c * v[..., 0] + s * v[..., 1], -s * v[..., 0] + c * v[..., 1]], -1)
+def to_frame(vectors, angle):
+    cosine, sine = np.cos(angle), np.sin(angle)
+    return np.stack([cosine * vectors[..., 0] + sine * vectors[..., 1], -sine * vectors[..., 0] + cosine * vectors[..., 1]], -1)
 
 
-def to_page(v: np.ndarray) -> np.ndarray:
+def to_page(forward_left: np.ndarray) -> np.ndarray:
     """k (forward, left) pairs (e.g. the 14 SELF numbers) -> (k, 2) page (x, y) = (-left, forward): the animal faces up"""
-    v = np.asarray(v).reshape(-1, 2)
-    return np.column_stack([-v[:, 1], v[:, 0]])
+    forward_left = np.asarray(forward_left).reshape(-1, 2)
+    return np.column_stack([-forward_left[:, 1], forward_left[:, 0]])
 
 
-def resultant(a):
-    z = np.mean(np.exp(1j * np.asarray(a)))
-    return float(abs(z)), float(np.angle(z))
+def resultant(angles):
+    mean_unit_vector = np.mean(np.exp(1j * np.asarray(angles)))
+    return float(abs(mean_unit_vector)), float(np.angle(mean_unit_vector))

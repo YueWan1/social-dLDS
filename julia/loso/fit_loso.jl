@@ -1,17 +1,4 @@
-"""Leave-one-session-out fits of the dyadic dictionary (Methods, Decomposed linear dynamical system).
-
-Fold k holds out session k: one dictionary is fitted jointly to every other session (in ascending order, which sets the snippet
-draws), then the coefficients of the training sessions and of the held-out session are inferred with it.  Published settings:
-profile dyadic, seed 0, the model's default early stop, a retry with smaller learning rates on non-finite operators
-(profiles.jl).  The published dictionary F_30 is the consensus of folds 001-030 (julia/loso/consensus.jl); the LOSO directory
-also holds folds 031-070, fitted with the same settings.  Sessions with no more frames than a snippet (mouse036, 96 frames) are left out of every fold.
-A fold is done when its params.txt exists (written last), so an interrupted run can be restarted; done folds are skipped.
-
-Usage:
-  julia --project=julia julia/loso/fit_loso.jl --input-dir FEATURES_DIR --output LOSO_ROOT \\
-      [--folds 1-30] [--seed 0] [--profile dyadic] [--workers 12] [--sessions 1-70]
-
-Writes LOSO_ROOT/fold_testKKK/{Fs.npy, cs_trainNNN.npy, cs_testKKK.npy, params.txt}.
+"""Leave-one-session-out fits of the dyadic dictionary 
 """
 
 import Pkg

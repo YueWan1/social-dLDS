@@ -1,15 +1,4 @@
 """Infer the coefficients of every frame of every session for a fixed dictionary (Methods, Decomposed linear dynamical system).
-
-This is how the published dyadic coefficients were made: F_30 (derived/dyadic/F_universal.npy) held fixed, FISTA with the profile's l1
-and smoothness, sessions in parallel.  Sessions with no more frames than a snippet (mouse036, 96 frames) are left out, as in every
-fit of the paper.
-
-Usage:
-  julia --project=julia julia/drivers/infer_coefficients.jl --dictionary F.npy --output DIR \\
-      (--inputs A.npy,B.npy | --input-dir FEATURE_DIR) [--profile dyadic] [--workers 12] [--overwrite]
-
-Writes cs_<session>.npy (cs_mouse001.npy, ...), a copy of the dictionary as F_universal.npy (the analyses read it from the same
-directory) and params.txt.
 """
 
 import Pkg

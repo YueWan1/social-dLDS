@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # The keypoint-MoSeq open-field recordings from Zenodo (record 15171335, CC-BY-4.0; cite Weinreb et al., Nature Methods 2024):
-# open_field_2D.zip (288 MB: the DeepLabCut tracking of 10 sessions and their videos), checked against the record's MD5.
+# open_field_2D.zip.
 #   bash features/fetch_open_field.sh [--dry-run] [--dest DIR]
-# bash reproduce.sh data runs this when the tracking is not there yet, then builds the features.
 
 set -euo pipefail
 
@@ -80,8 +79,6 @@ fi
 mkdir -p "$DEST"
 zip_path="$DEST/$WANTED"
 
-# -C - resumes a partial download; large single-file transfers from Zenodo do
-# get cut off, and a truncated zip is otherwise only noticed at unzip time.
 curl -fL --retry 3 --retry-delay 5 -C - -o "$zip_path" "$url"
 
 got_md5="$(md5_of "$zip_path")"
@@ -94,8 +91,6 @@ if [ "$got_md5" != "$want_md5" ]; then
 fi
 echo "md5 ok: $got_md5"
 
-# -x '__MACOSX/*' rather than deleting afterwards: the deposit was zipped on a
-# Mac and carries a parallel resource-fork tree that confuses the *.h5 glob.
 unzip -q -o "$zip_path" -x '__MACOSX/*' -d "$DEST"
 
 n_h5=$(find "$DEST/open_field_2D/videos" -name '*.h5' | wc -l)

@@ -1,8 +1,4 @@
-# Fitting configurations and helpers shared by the drivers.
-#
-# `dyadic` and `single` are the settings of the paper's Methods (Table of model fitting settings); `demo` is a fast
-# configuration for checking that an install works (fit_joint_sessions.jl --profile demo on two sessions).
-
+# model parameters
 const PROFILES = Dict(
     "demo" => (
         motifs = 10,
@@ -39,10 +35,7 @@ const PROFILES = Dict(
     ),
 )
 
-"""Per-dimension standardisation followed by a 99th-percentile scale.
 
-Applied to each session independently, before any of them are pooled.
-"""
 function normalise_features(data::AbstractMatrix{Float64})
     out = copy(data)
     out ./= max.(std(out, dims = 2), 1e-3)
@@ -50,7 +43,6 @@ function normalise_features(data::AbstractMatrix{Float64})
     return out
 end
 
-"""Read one feature file (dims, frames) of features/<dataset>/ and normalise it."""
 function load_features(path)
     isfile(path) || error("Feature file not found: $path")
     data = Float64.(npzread(path))
@@ -60,19 +52,15 @@ function load_features(path)
     return normalise_features(data)
 end
 
-"""Name of a session from its feature file, `mouse001.npy` -> `mouse001`; coefficients are written as `cs_<name>.npy`."""
 session_name(path) = replace(basename(path), r"\.npy$" => "")
 
-"""Feature files from a comma-separated list, or every .npy of a directory in name order (the order of the sessions sets the
-snippet draws of a fit)."""
+
 function input_paths(inputs, input_dir)
     !isnothing(inputs) && return abspath.(strip.(split(inputs, ",")))
     !isnothing(input_dir) && return sort([joinpath(input_dir, f) for f in readdir(input_dir) if endswith(f, ".npy")])
     error("--inputs or --input-dir is required")
 end
 
-"""The sessions with more frames than one snippet, as in every fit of the paper (mouse036, 96 frames, has fewer); the others are
-named and left out."""
 function longer_than_snippet(paths, sessions, hp)
     keep = [size(x, 2) > hp.snippet_length for x in sessions]
     for path in paths[.!keep]
@@ -81,12 +69,8 @@ function longer_than_snippet(paths, sessions, hp)
     return paths[keep], sessions[keep]
 end
 
-"""Learning rates tried, in order, when a fit returns non-finite operators."""
 const RETRY_LEARNING_RATES = (0.2, 0.1, 0.05)
 
-"""Fit one shared dictionary to normalised sessions (the order of `sessions` sets the snippet draws), with the profile's
-hyperparameters and seed; on non-finite operators the fit is repeated with smaller learning rates.  Early stopping is the model's
-own default (dF >= 3.5 for 10 iterations with reconstruction error >= 1 aborts the run)."""
 function fit_dictionary(sessions, hp; seed::Int = 0)
     fit(lr) = fit_no_obs_model(
         sessions, hp.motifs;
@@ -103,8 +87,6 @@ function fit_dictionary(sessions, hp; seed::Int = 0)
     return F
 end
 
-"""Coefficients of every frame of every session for a fixed dictionary F (FISTA with the profile's l1 and smoothness, the
-model's default iterations and tolerance), in parallel across sessions."""
 function infer_coefficients(sessions, F, hp)
     c = [Matrix{Float64}(undef, size(F, 1), size(data, 2) - 1) for data in sessions]
     update_c_parallel!(c, sessions, F; smooth_coeff = hp.smooth, l1_coeff = hp.l1)
@@ -112,13 +94,6 @@ function infer_coefficients(sessions, F, hp)
     return c
 end
 
-"""Run `work`, report how long it took, and return its value.
-
-A joint fit over a full recording takes minutes to hours, so each stage reports
-its own cost as soon as it finishes rather than only at the end. The line is
-flushed immediately so that it is readable while the fit is still running, and
-so that a stage can be located in time afterwards.
-"""
 function timed(name, work)
     elapsed = @elapsed value = work()
     @printf("[timing] %-20s %10.3f s\n", name, elapsed)
@@ -127,8 +102,6 @@ function timed(name, work)
 end
 
 
-"""Parse `--key value` options (and the flags listed in `flags`) into a Dict, starting from `defaults`; `required` keys must be
-given.  `-h` / `--help` prints `help` and exits."""
 function parse_options(args, help; defaults = Dict{String, String}(), required = String[], flags = String[])
     values = copy(defaults)
     index = 1

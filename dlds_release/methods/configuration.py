@@ -1,59 +1,56 @@
-"""Where two animals are relative to each other and how they move (Methods, "Partner geometry and kinematics"), from their keypoints
-(n, keypoint, 2) px.  Each animal's frame: origin at the centroid of its keypoints, x towards its neck, y to its left."""
-
 from __future__ import annotations
-
 from types import SimpleNamespace
-
 import numpy as np
-
-from .angles import FPS, resultant, to_frame, wrap
-
-GROUPS = ("same heading", "faces left", "opposite", "faces right")
+from .angles import FPS, resultant, to_frame, wrap_angle
+HEADING_GROUPS = ("same heading", "faces left", "opposite", "faces right")
 
 
-def heading_group(h):
-    """0 same heading, 1 faces left, 2 opposite, 3 faces right"""
-    return np.select([np.abs(h) < np.pi / 4, (h >= np.pi / 4) & (h < 3 * np.pi / 4), np.abs(h) > 3 * np.pi / 4], [0, 1, 2], 3)
+def heading_group(relative_heading):
+    return np.select([np.abs(relative_heading) < np.pi / 4, (relative_heading >= np.pi / 4) & (relative_heading < 3 * np.pi / 4),
+                      np.abs(relative_heading) > 3 * np.pi / 4], [0, 1, 2], 3)
 
 
-def two_animals(resident, intruder, neck):
-    """per frame: both shapes in their own frames, each centre in the other's frame (px), the relative heading h = intruder -
-    resident angle (rad) and its heading group"""
-    cR, cI = resident.mean(1), intruder.mean(1)
-    aR = np.arctan2(*(resident[:, neck] - cR)[:, ::-1].T)
-    aI = np.arctan2(*(intruder[:, neck] - cI)[:, ::-1].T)
-    h = wrap(aI - aR)
-    return SimpleNamespace(resident=to_frame(resident - cR[:, None], aR[:, None]), intruder=to_frame(intruder - cI[:, None], aI[:, None]),
-                           intruder_in_resident=to_frame(cI - cR, aR), resident_in_intruder=to_frame(cR - cI, aI), heading=h,
-                           group=heading_group(h))
+def two_animals(resident_keypoints, intruder_keypoints, neck_index):
+    """per frame: both shapes in their own frames, each center in the other's frame, relative heading h = intruder -
+    resident angle (rad), heading group"""
+    resident_centroid, intruder_centroid = resident_keypoints.mean(1), intruder_keypoints.mean(1)
+    resident_angle = np.arctan2(*(resident_keypoints[:, neck_index] - resident_centroid)[:, ::-1].T)
+    intruder_angle = np.arctan2(*(intruder_keypoints[:, neck_index] - intruder_centroid)[:, ::-1].T)
+    relative_heading = wrap_angle(intruder_angle - resident_angle)
+    return SimpleNamespace(resident=to_frame(resident_keypoints - resident_centroid[:, None], resident_angle[:, None]),
+                           intruder=to_frame(intruder_keypoints - intruder_centroid[:, None], intruder_angle[:, None]),
+                           intruder_in_resident=to_frame(intruder_centroid - resident_centroid, resident_angle),
+                           resident_in_intruder=to_frame(resident_centroid - intruder_centroid, intruder_angle),
+                           heading=relative_heading, group=heading_group(relative_heading))
 
 
-def group_summary(geo, idx):
-    """frames idx of two_animals() in the resident's frame: the mean shapes (the intruder's at its mean position and heading), the
-    intruder centres and the R of the intruder's bearing"""
-    pos = geo.intruder_in_resident[idx]
-    h = resultant(geo.heading[idx])[1]
-    turn = np.array([[np.cos(h), -np.sin(h)], [np.sin(h), np.cos(h)]])
-    return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ turn.T + pos.mean(0), dots=pos,
-                position_R=resultant(np.arctan2(pos[:, 1], pos[:, 0]))[0])
+def group_summary(geometry, frames):
+    """the given frames of two_animals() in the resident's frame: the mean shapes (the intruder's at its mean position and heading),
+    the intruder centres and the R of the intruder's bearing"""
+    intruder_positions = geometry.intruder_in_resident[frames]
+    mean_heading = resultant(geometry.heading[frames])[1]
+    rotation = np.array([[np.cos(mean_heading), -np.sin(mean_heading)], [np.sin(mean_heading), np.cos(mean_heading)]])
+    return dict(resident=geometry.resident[frames].mean(0),
+                intruder=geometry.intruder[frames].mean(0) @ rotation.T + intruder_positions.mean(0), dots=intruder_positions,
+                position_R=resultant(np.arctan2(intruder_positions[:, 1], intruder_positions[:, 0]))[0])
 
 
-def kinematics(resident, intruder, neck, hips, tail, fps=FPS):
-    """per frame of a session (px, px/s): the centroid distance, the chase and flee speeds along the line joining the centroids,
-    the resident's speed, and its neck and tail base from the hip midpoint along its body axis (NaN speeds at both ends)"""
-    def cdiff(a):
-        v = np.full_like(a, np.nan)
-        v[1:-1] = (a[2:] - a[:-2]) / 2 * fps
-        return v
+def kinematics(resident_keypoints, intruder_keypoints, neck_index, hip_indices, tail_index, fps=FPS):
+    """per frame of a session (px, px/s)"""
+    def central_difference(series):
+        velocity = np.full_like(series, np.nan)
+        velocity[1:-1] = (series[2:] - series[:-2]) / 2 * fps
+        return velocity
 
-    cR, cI = resident.mean(1), intruder.mean(1)
-    vR, vI = cdiff(cR), cdiff(cI)
-    gap = cI - cR
-    dist = np.linalg.norm(gap, axis=1)
-    toward = gap / (dist[:, None] + 1e-9)
-    axis = resident[:, neck] - cR
-    axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
-    mid = resident[:, list(hips)].mean(1)
-    return dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), speed=np.linalg.norm(vR, axis=1),
-                neck=np.sum((resident[:, neck] - mid) * axis, 1), tail=np.sum((resident[:, tail] - mid) * axis, 1))
+    resident_centroid, intruder_centroid = resident_keypoints.mean(1), intruder_keypoints.mean(1)
+    resident_velocity, intruder_velocity = central_difference(resident_centroid), central_difference(intruder_centroid)
+    resident_to_intruder = intruder_centroid - resident_centroid
+    distance = np.linalg.norm(resident_to_intruder, axis=1)
+    toward_intruder = resident_to_intruder / (distance[:, None] + 1e-9)
+    body_axis = resident_keypoints[:, neck_index] - resident_centroid
+    body_axis /= np.linalg.norm(body_axis, axis=1, keepdims=True) + 1e-9
+    hip_midpoint = resident_keypoints[:, list(hip_indices)].mean(1)
+    return dict(distance=distance, chase=np.sum(resident_velocity * toward_intruder, 1), flee=np.sum(intruder_velocity * toward_intruder, 1),
+                speed=np.linalg.norm(resident_velocity, axis=1),
+                neck=np.sum((resident_keypoints[:, neck_index] - hip_midpoint) * body_axis, 1),
+                tail=np.sum((resident_keypoints[:, tail_index] - hip_midpoint) * body_axis, 1))

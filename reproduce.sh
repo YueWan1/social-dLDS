@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Reproduce the claims and the figure panels of the paper from the shipped fits and the CalMS21 keypoints (fitting: fit.sh).
+# Reproduce the claims and the figure panels from learned operators and the CalMS21/Single mouse openfield keypoints (fitting: fit.sh).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 PYTHON="${PYTHON:-python3}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MPLCONFIGDIR="${MPLCONFIGDIR:-${TMPDIR:-/tmp}/social-dlds-matplotlib}"
 
-analyses() { ls analyses/*.py | grep -v conclusions; echo analyses/conclusions.py; }  # conclusions reads the others
+analyses() { ls analyses/*.py | grep -v conclusions; echo analyses/conclusions.py; }  
 FIGURES=$(cd plots/figures && ls [a-z]*.py | sed 's/\.py$//'; echo syllable_dictionary)
 figure_script() { [ "$1" = syllable_dictionary ] && echo kpms/figures/syllable_dictionary.py || echo "plots/figures/$1.py"; }
 
@@ -13,16 +13,14 @@ usage() {
     cat <<'EOF'
 Usage: bash reproduce.sh <target>
 
-  data             once: CalMS21 Task 1 from CaltechDATA (457 MB) and the open-field recordings from Zenodo (288 MB) -> the
-                   features of both datasets; their coefficients (derived/), the keypoint-MoSeq fit and the re-fit coefficients
-                   (GitHub release, 190 MB)
+  data             once: CalMS21 Task 1 from CaltechDATA and the open-field recordings from Zenodo (288 MB) -> the
+                   features of both datasets; their inferred coefficients , the keypoint-MoSeq fit and the re-fit coefficients
                    [--videos: also the 26 GB CalMS21 videos, for the video frames of Fig 7d, e]
-  all              every analysis (out/analyses/, the claims in conclusions.md) and every figure panel (out/figures/), then
-                   the comparison with the published results in reproduction/ (about 4 min)
-  figures NAME...  some figures again, after all
+  all              every analysis (out/analyses/) and every figure panel (out/figures/)
+  figures NAME...  
   check            packages, paths and inputs
 
-Fitting the models from scratch: fit.sh.
+Fitting the model from scratch: fit.sh.
 EOF
     echo; echo "figures: $FIGURES" | tr '\n' ' '; echo
 }

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Build the model input of a dataset from its tracking: clean, smooth and encode every session (Methods, "Dataset and
-preprocessing" and "Egocentric interaction feature encoding").  Writes <results_root>/features/<dataset>/<session>.npy and a
-summary of the sessions; existing sessions are kept unless --overwrite."""
+"""Preprocessing: clean, smooth and encode every session (Methods, "Dataset and
+preprocessing" and "Egocentric interaction feature encoding").  Writes <results_root>/features/<dataset>/<session>.npy"""
 
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from dlds_release.data.features import encode
 
 
 def sessions(dataset):
-    """(session name, function -> (keypoints, summary)) for every session of the dataset"""
+    """(session name, function -> (keypoints, summary))"""
     if dataset == "calms21":
         def one(sid):
             kp, failure = calms21.prepared(sid)

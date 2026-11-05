@@ -1,5 +1,4 @@
-"""The model input (Methods, "Egocentric interaction feature encoding"): the focal animal's keypoints in its own frame (SELF) and,
-with a partner, the distances to it (DIST) and its direction (DIRC); and the per-session normalisation of the state."""
+"""The model input (Methods, "Egocentric interaction feature encoding")"""
 
 from __future__ import annotations
 
@@ -8,10 +7,7 @@ from scipy.ndimage import gaussian_filter1d
 
 
 def encode(keypoints, origin="mean", axis=(None, -1), partner=None, pose_sigma=None, eps=1e-8):
-    """(D, T) state in px from cleaned keypoints (T, animal, keypoint, xy).  SELF: animal 0's keypoints, (forward, left) each, about
-    its origin (the mean or median of its keypoints) with x towards keypoint axis[1] from keypoint axis[0] (None: the origin),
-    smoothed in time with pose_sigma.  With partner (keypoints nose, tail and the head and body groups): the centroid, matched,
-    nose-head, nose-body and nose-tail distances to animal 1 (DIST) and animal 1's centroid in the frame (DIRC)."""
+    """(D, T) state in px from keypoints (T, animal, keypoint, xy). """
     focal = keypoints[:, 0].astype(float)
     T, K = focal.shape[:2]
     centre = np.nanmean(focal, axis=1) if origin == "mean" else np.median(focal, axis=1)
@@ -42,7 +38,7 @@ def encode(keypoints, origin="mean", axis=(None, -1), partner=None, pose_sigma=N
 
 
 def normalise(y: np.ndarray) -> np.ndarray:
-    """the dLDS input x = y / std / q99 of one session"""
+    """ x = y / std / q99 per session"""
     x = y.astype(float) / np.maximum(np.std(y, axis=1, ddof=1, keepdims=True), 1e-3)
     return x / max(np.quantile(np.abs(x), 0.99), 1e-6)
 

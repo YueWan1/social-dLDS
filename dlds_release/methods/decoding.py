@@ -22,7 +22,6 @@ PROTOCOL = "present, label t+1, v2"  # stamps the cache: a cache written under a
 
 
 def eligible(labels, session, n_sessions, behaviour):
-    """sessions (indices) in which the behaviour fills at least ELIGIBLE[behaviour] of the given frames"""
     return [i for i in range(n_sessions) if np.mean(labels[session == i] == behaviour) >= ELIGIBLE[behaviour]]
 
 
@@ -69,7 +68,6 @@ def greedy_minimum(evaluate, candidates=CANDIDATES):
 
 
 def cache():
-    """the AUC cache shared by analyses/decoding.py and the keypoint-MoSeq references: out/analyses/decoding_cache.json"""
     return Cache(paths.out_dir("analyses") / "decoding_cache.json")
 
 
@@ -83,7 +81,6 @@ class Cache:
         self.data = data if data.get("protocol") == PROTOCOL else {"protocol": PROTOCOL}
 
     def get(self, key, X, labels, session, sessions, behaviour):
-        """(per-session AUC, per-session weight) of the features X, fitted once"""
         if key not in self.data:
             self.data[key] = per_session(X, labels, session, sessions, behaviour)
             self.path.write_text(json.dumps(self.data))
@@ -94,7 +91,6 @@ class Cache:
 
 
 def paired_draws(rng, n_sessions, n=N_PAIRED):
-    """(n, n_sessions) session indices: the resamples that every comparison of one behaviour shares"""
     return rng.integers(0, n_sessions, size=(n, n_sessions))
 
 

@@ -43,7 +43,7 @@ def compute():
 
 
 def main():
-    paths.write_statistics("kpms", "decoding_syllables", compute())
+    paths.write_result("decoding_syllables", compute(), "statistics/kpms")
 
 
 if __name__ == "__main__":

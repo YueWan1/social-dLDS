@@ -16,8 +16,6 @@ MIN_UNIT = 1000
 
 
 def investigation_sides(tr, Z, SUB, OMEGA, stack):
-    """by the side the intruder is on: the share of the frames per syllable in 0.1 s bins around the investigation bouts, and
-    the mean angular velocity of the syllables inside the bouts"""
     bearing = dy.intruder_bearing()
     win, inside = {1: {"on": [], "off": []}, -1: {"on": [], "off": []}}, {1: [], -1: []}
     for i, sid, sl in tc.sessions(tr):
@@ -46,8 +44,6 @@ def investigation_sides(tr, Z, SUB, OMEGA, stack):
 
 
 def coverage(tr, C, Z, SUB):
-    """the investigation frames on which a substrate operator is active against the syllables needed to cover 95% of them; the
-    syllable most enriched in investigation"""
     P = tr.present
     inv = P & (tr.labels == dy.INVESTIGATION)
     sub_on = (C[1] != 0) | (C[2] != 0) | (C[5] != 0)
@@ -65,7 +61,6 @@ def coverage(tr, C, Z, SUB):
 
 
 def speeds(tr, C, Z, SUB):
-    """the resident's mean speed per syllable and per operator phase (on >= 1,000 frames), and over all and attack frames"""
     speed = np.concatenate([cf.kinematics(s).speed for s in tr.sids])
     ok = tr.present & np.isfinite(speed)
     sy = sorted(((float(speed[ok & (Z == s)].mean()), int(s)) for s in SUB), reverse=True)
@@ -91,7 +86,7 @@ def compute():
 
 
 def main():
-    paths.write_statistics("kpms", "timecourse_syllables", compute())
+    paths.write_result("timecourse_syllables", compute(), "statistics/kpms")
 
 
 if __name__ == "__main__":

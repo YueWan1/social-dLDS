@@ -21,12 +21,10 @@ page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
 def nan_rows(rows):
-    """a json table with None for empty cells, as floats with nan"""
     return np.array([[np.nan if v is None else v for v in r] for r in rows])
 
 
 def draw_z_and_s(ax, G):
-    """median z (solid) and s (dashed) per separation bin, 25-75% band for f_4, and where P(c_4 != 0) = 0.5; returns the edges"""
     ze = np.asarray(G["settings"]["scalar_edges"])
     xc = (ze[:-1] + ze[1:]) / 2
     for key, m in (("f_4", 4), ("f_11", 11), ("f_10", 10)):
@@ -41,13 +39,11 @@ def draw_z_and_s(ax, G):
 
 
 def z_and_s_handles():
-    """legend handles of draw_z_and_s: the three operators, then z (solid) and s (dashed)"""
     return [Line2D([], [], color=OPC[m], lw=1.0) for m in (4, 11, 10)] + [Line2D([], [], color="black", lw=1.0),
                                                                            Line2D([], [], color="black", lw=1.0, ls=S_DASH)]
 
 
 def draw_gate_by_octant(ax, G):
-    """P(c_4 != 0) in the separation bins, one line per bearing octant (labelled with the octant's name); returns the bin edges"""
     ge = np.asarray(G["settings"]["gate_edges"])
     xg = (ge[:-1] + ge[1:]) / 2
     p = nan_rows(G["results"]["gate"]["p"])
@@ -57,7 +53,6 @@ def draw_gate_by_octant(ax, G):
 
 
 def draw_polar_frame(ax, lim=800):
-    """the resident's frame: rings at 200, 400 and 600 px, the two axes and the resident at the origin facing up; limits +-lim"""
     for r in (200, 400, 600):
         ax.add_patch(plt.Circle((0, 0), r, fill=False, ec="#d8d8d8", lw=0.4, zorder=0))
     ax.axhline(0, color="#e6e6e6", lw=0.4, zorder=0)
@@ -69,7 +64,6 @@ def draw_polar_frame(ax, lim=800):
 
 
 def draw_f4_positions(ax, G, dot=0.5, alpha=0.08):
-    """the intruder's position on (a sample of) the frames with c_4 != 0 and the radius where P(c_4 != 0) = 0.5; returns it"""
     pts = page(G["display"]["f4_points"])
     ax.scatter(pts[:, 0], pts[:, 1], s=dot, color=OPC[4], alpha=alpha, linewidths=0, rasterized=True, zorder=2)
     draw_polar_frame(ax)
@@ -80,8 +74,6 @@ def draw_f4_positions(ax, G, dot=0.5, alpha=0.08):
 
 
 def draw_compass(ax, G, dot=0.5, alpha_gain=1.0, star=28):
-    """the intruder's position in each sign group of c_11 and c_10 (co-active groups on top), the group means (stars) and the
-    bearing axes u_11 and u_10; returns {m: the end of the drawn axis u_m}"""
     cp, points = G["results"]["compass"], G["display"]["compass_points"]
     for z, grp in enumerate(cp["groups"]):
         p_ = page(points[grp["name"]])
@@ -100,7 +92,6 @@ def draw_compass(ax, G, dot=0.5, alpha_gain=1.0, star=28):
 
 
 def compass_label(name):
-    """the name of a sign group: 'f_11+ alone', 'f_11+ f_10-'"""
     if len(name) == 4:
         return f"{lb.phase(int(name[1:3]), name[3])} alone"
     return lb.phase(11, name[3]) + lb.phase(10, name[7])

@@ -18,7 +18,6 @@ OPERATOR_COLOUR = {4: "#c06a2b", 11: "#7d3c98", 10: "#8a4b12"}
 
 
 def save_panel(fig, path: Path) -> Path:
-    """write one panel as a pdf (the bounding box of what is drawn) and close the figure"""
     path = Path(path).with_suffix(".pdf")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, bbox_inches="tight")

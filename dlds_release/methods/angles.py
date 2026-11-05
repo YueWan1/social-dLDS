@@ -24,12 +24,10 @@ def angle_deg(v):
 
 
 def wrap(a):
-    """angle wrapped to [-pi, pi)"""
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
 def wrap_deg(a):
-    """angle wrapped to [-180, 180) deg"""
     return (a + 180) % 360 - 180
 
 
@@ -50,7 +48,6 @@ def head_angle(pose14):
 
 
 def to_frame(v, angle):
-    """rotate (..., 2) vectors into a frame whose x axis has the given angle"""
     c, s = np.cos(angle), np.sin(angle)
     return np.stack([c * v[..., 0] + s * v[..., 1], -s * v[..., 0] + c * v[..., 1]], -1)
 
@@ -66,12 +63,10 @@ def to_page(v: np.ndarray) -> np.ndarray:
 
 
 def points_to_page(xy: np.ndarray) -> np.ndarray:
-    """(n, 2) points (forward, left) -> page (x, y), as to_page"""
     xy = np.asarray(xy)
     return np.column_stack([-xy[:, 1], xy[:, 0]])
 
 
 def resultant(a):
-    """mean resultant length R and circular mean of angles a"""
     z = np.mean(np.exp(1j * np.asarray(a)))
     return float(abs(z)), float(np.angle(z))

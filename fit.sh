@@ -24,16 +24,16 @@ EOF
 target="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$target" in
-    loso) "$JULIA" --project=julia julia/loso/fit_loso.jl --input-dir "$(path 'feature27_dir()')" "$@" ;;
+    loso) "$JULIA" --project=julia julia/loso/fit_loso.jl --input-dir "$(path 'need("feature27")')" "$@" ;;
     consensus) "$JULIA" --project=julia julia/loso/consensus.jl "$@" ;;
     infer) "$JULIA" --project=julia julia/drivers/infer_coefficients.jl "$@" ;;
     joint) "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl "$@" ;;
     refits)
         "$PYTHON" -c 'from dlds_release.data import dyadic as d
-for kind, seed, rel in d.REFITS: print(d.refit_dictionary(kind, seed), d.refit_output(rel))' |
+for r in d.REFITS: print(*d.refit(*r))' |
         while read -r dictionary output; do
             "$JULIA" --project=julia julia/drivers/infer_coefficients.jl --dictionary "$dictionary" --output "$output" \
-                --input-dir "$(path 'feature27_dir()')" --profile dyadic "$@"
+                --input-dir "$(path 'need("feature27")')" --profile dyadic "$@"
         done
         ;;
     kpms) JAX_PLATFORMS="${JAX_PLATFORMS:-cpu}" JAX_SKIP_CUDA_CONSTRAINTS_CHECK=1 "${MOSEQ_PYTHON:-$PYTHON}" kpms/fit.py "$@" ;;

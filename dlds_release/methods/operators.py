@@ -18,7 +18,6 @@ MIN_SESSION = 50  # level form: sessions with at least this many active frames
 
 
 def read_blocks(m):
-    """every block pair the text reads for f_m (its partner's for f_7 / f_8)"""
     return READ_PARTNER[m] if m in READ_PARTNER else READ_ROWS.get(m, []) + READ_DIRC.get(m, [])
 
 
@@ -61,8 +60,6 @@ def scalar_inputs(v, X_in):
 
 
 def scalar_signs(v, c, X_in, valid):
-    """on the active frames (c != 0): their number, the shares with z > 0 and with z + s > 0, and the frames with z + s <= 0; v from
-    row_svd, X_in the SELF u DIST rows of the input frames"""
     z, s = scalar_inputs(v, X_in)
     act = valid & (c != 0)
     return dict(n_active=int(act.sum()), z_pos=float(np.mean(z[act] > 0)), zs_pos=float(np.mean((z + s)[act] > 0)),

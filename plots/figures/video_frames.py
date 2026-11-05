@@ -20,7 +20,7 @@ MARGIN_PX = 40
 
 
 def video(sid):
-    return paths.videos() / f"mouse{sid:03d}_task1_annotator1.mp4"
+    return paths.VIDEOS / f"mouse{sid:03d}_task1_annotator1.mp4"
 
 
 def frames(sid, idx):
@@ -64,7 +64,6 @@ def picked_events(ev):
 
 
 def event_crops(sid, f):
-    """the frames, keypoints and confidences of one event's five frames and their common crop"""
     kp, sc = raw_keypoints(sid)
     idx = [f + o for o in OFFSETS]
     imgs = frames(sid, idx)
@@ -73,7 +72,6 @@ def event_crops(sid, f):
 
 
 def draw_frame(ax, img, kp, sc, crop, lw=0.6, dot=1.6):
-    """one video frame inside the crop with both mice's keypoints over it (intruder first, then resident)"""
     x0, y0, w, h = crop
     ax.imshow(img[y0:y0 + h, x0:x0 + w], cmap="gray", vmin=0, vmax=255, interpolation="bilinear", extent=(x0, x0 + w, y0 + h, y0))
     for m in (1, 0):
@@ -127,7 +125,7 @@ def investigation_photos(path):
 
 
 def main():
-    if not any(paths.videos().glob("mouse*_task1_annotator1.mp4")):
+    if not any(paths.VIDEOS.glob("mouse*_task1_annotator1.mp4")):
         raise paths.Skip("needs the CalMS21 videos (README, Data)")
     ev = paths.read_result("timecourse")["results"]["events"]["list"]
     pick = picked_events(ev)

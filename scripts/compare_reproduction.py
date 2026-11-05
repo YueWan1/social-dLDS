@@ -14,7 +14,6 @@ RTOL = 1e-9
 
 
 def compare(a, b, path=""):
-    """differences between two json values, as (path, a, b)"""
     if isinstance(a, dict) and isinstance(b, dict):
         if set(a) != set(b):
             return [(path, sorted(set(a) - set(b)), sorted(set(b) - set(a)))]

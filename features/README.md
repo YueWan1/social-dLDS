@@ -16,8 +16,8 @@ bash reproduce.sh data     # fetch_calms21.sh, then calms21_to_npy.py and build_
 confidence scores and labels (`dlds_release/data/calms21.py`), checks the public
 schema, shapes, labels and coordinate orientation, and writes them as float32 to
 `<results_root>/calms21_raw/`, the files every dyadic analysis reads. The feature
-builder then cleans and smooths the keypoints (`keypoints.clean_calms21`,
-`smooth_calms21`) and encodes them (`features.encode_dyadic`).
+builder then cleans and smooths the keypoints (`keypoints.clean`,
+`keypoints.smooth`) and encodes them (`features.encode_dyadic`).
 
 The feature builder then produces:
 

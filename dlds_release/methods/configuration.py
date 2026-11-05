@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from ..data import dyadic as dy
-from ..data.keypoints import qc_confidence, smooth_keypoints_simple
+from ..data import keypoints as kpt
 from .angles import FPS, resultant, rotation, to_frame, wrap
 
 SIGMA = 1.0
@@ -20,8 +20,7 @@ NECK, TAIL = 3, 6
 
 def keypoints(sid: int) -> np.ndarray:
     """(2 mice, 2 xy, 7 keypoints, T) cleaned keypoints of one session"""
-    kp, sc = dy.mars_keypoints(sid)
-    return smooth_keypoints_simple(qc_confidence(kp.transpose(1, 2, 3, 0), sc.transpose(1, 2, 0))[0], sigma=SIGMA)
+    return kpt.smooth(kpt.clean(*dy.mars_keypoints(sid))[0], SIGMA).transpose(1, 2, 3, 0)
 
 
 def heading_group(h):
@@ -64,7 +63,6 @@ def resident_centred(geo, idx):
 
 
 def _cdiff(a):
-    """central difference along the first axis x FPS, NaN at both ends"""
     v = np.full_like(a, np.nan)
     v[1:-1] = (a[2:] - a[:-2]) / 2 * FPS
     return v

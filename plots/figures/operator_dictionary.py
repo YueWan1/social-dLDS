@@ -9,23 +9,19 @@ from dlds_release.plotting import labels as lb, panels as pn, style
 
 
 def view(G):
-    """each operator's results with its matrix (display)"""
     return {k: dict(e, matrix=G["display"]["matrices"][k]) for k, e in G["results"]["operators"].items()}
 
 
 def family(e):
-    """an operator's family; f_7 and f_8 named by the partner they are read with"""
     m = e["op"]
     return f"{lb.op({7: 4, 8: 15}[m])} partner" if m in (7, 8) else e["family"]
 
 
 def colour_limit(st):
-    """the one colour scale of every matrix: the 99.5th percentile of |entry| over all operators (larger entries saturate)"""
     return float(np.percentile(np.abs(np.concatenate([np.ravel(e["matrix"]) for e in st.values()])), 99.5))
 
 
 def draw_operator(ax, e, vmax, row_labels=False):
-    """one operator's matrix on -vmax..vmax with its block edges (SELF / DIST / DIRC named when row_labels); returns the image"""
     return pn.operator_matrix(ax, e["matrix"], vmax=vmax, row_labels=row_labels)
 
 

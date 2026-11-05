@@ -9,11 +9,10 @@ from pathlib import Path
 
 import numpy as np
 from dlds_release.data import calms21, features, keypoints
-from dlds_release.data.paths import results_path
+from dlds_release.data.paths import RESULTS_ROOT
 
 
 def export_session(mouse_id: int, *, kp_sigma: float, pose_sigma: float, out_dir: Path, raw_dir: Path | None, overwrite: bool) -> dict:
-    """write FEATURE27_mouseNNN.npy (27, T) and failure_mask_mouseNNN.npy (T,) of one session"""
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = f"{mouse_id:03d}"
     outputs = {"feature": out_dir / f"FEATURE27_mouse{tag}.npy", "mask": out_dir / f"failure_mask_mouse{tag}.npy"}
@@ -21,8 +20,8 @@ def export_session(mouse_id: int, *, kp_sigma: float, pose_sigma: float, out_dir
         feature, failure = np.load(outputs["feature"]), np.load(outputs["mask"])
         return _summary(mouse_id, feature, failure, skipped=True)
     kp, sc, _ = calms21.load(mouse_id, raw_dir)
-    clean, failure = keypoints.clean_calms21(kp, sc)
-    feature = features.encode_dyadic(keypoints.smooth_calms21(clean, kp_sigma), pose_sigma=pose_sigma)
+    clean, failure = keypoints.clean(kp, sc)
+    feature = features.encode_dyadic(keypoints.smooth(clean, kp_sigma), pose_sigma=pose_sigma)
     np.save(outputs["feature"], feature)
     np.save(outputs["mask"], failure)
     return _summary(mouse_id, feature, failure, skipped=False)
@@ -53,7 +52,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--kp-sigma", type=float, default=keypoints.KP_SIGMA)
     parser.add_argument("--pose-sigma", type=float, default=features.POSE_SIGMA)
-    parser.add_argument("--raw-dir", type=Path, help="Default: <results_root>/calms21_raw (calms21.raw_dir)")
+    parser.add_argument("--raw-dir", type=Path, help="Default: <results_root>/calms21_raw")
     parser.add_argument("--session-ids", default="1:70")
     parser.add_argument("--exclude-36", action="store_true")
     parser.add_argument("--out-dir", type=Path)
@@ -66,7 +65,7 @@ def output_dir(args) -> Path:
     """the export directory (named by the two smoothing sigmas unless --out-dir), refusing to mix with an earlier export"""
     kp_tag = str(args.kp_sigma).replace(".", "p")
     pose_tag = str(args.pose_sigma).replace(".", "p")
-    output = args.out_dir or results_path(f"feature_inputs_feature27_kp{kp_tag}_pose{pose_tag}")
+    output = args.out_dir or RESULTS_ROOT / f"feature_inputs_feature27_kp{kp_tag}_pose{pose_tag}"
     existing = list(output.glob("FEATURE27_mouse*.npy"))
     if existing and not (args.overwrite or args.reuse_existing):
         raise SystemExit(
@@ -77,7 +76,6 @@ def output_dir(args) -> Path:
 
 
 def write_record(output: Path, args, session_ids, rows) -> None:
-    """export_params.json (the settings of this export) and session_summary.json (one row per session)"""
     params = {
         "kp_sigma": args.kp_sigma,
         "pose_sigma": args.pose_sigma,
@@ -85,7 +83,7 @@ def write_record(output: Path, args, session_ids, rows) -> None:
         "exclude_36": args.exclude_36,
         "confidence_threshold": keypoints.CONF_THRESHOLD,
         "bad_frame_fraction": keypoints.BAD_FRAME_FRACTION,
-        "source_raw_root": str(args.raw_dir or calms21.raw_dir()),
+        "source_raw_root": str(args.raw_dir or calms21.RAW_DIR),
         "output_dir": str(output),
     }
     output.mkdir(parents=True, exist_ok=True)

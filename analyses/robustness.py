@@ -15,14 +15,13 @@ def name(kind, seed):
 
 
 def unit_rows(X, mask):
-    """the rows of X on the mask, centred and scaled to norm 1 (a dot product of two rows is their Pearson r)"""
+    """the rows of X on the mask, centred and scaled to norm 1, so that the dot product of two rows is their Pearson r"""
     X = X[:, mask] - X[:, mask].mean(1, keepdims=True)
     return X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-12)
 
 
 def f8_in_f15(A, Au, B, PR):
-    """A, Au: |c| of F_30 and its unit rows; B: |c| of a re-fit.  The re-fit operator j closest to |c_15|, and r of |c_j|
-    with |c_15| plus each other canonical operator"""
+    """the re-fit operator closest to |c_15|, and r of its |c| with |c_15| plus each other operator of F_30"""
     Bu = unit_rows(B, PR)
     RF = Au @ Bu.T  # canonical operator x re-fit operator
     j = int(RF[I15].argmax())
@@ -38,7 +37,6 @@ def f8_in_f15(A, Au, B, PR):
 
 
 def recurrence_row(kind, seed, out, ig):
-    """one dictionary's row of the recurrence table: which functions pass, and what passed"""
     return dict(kind=kind, seed=seed, passed={f: out[f]["passed"] for f in FUNCTIONS}, gate_op=int(ig + 1), hold=out["hold"]["ops"], gate=out["gate"]["ops"], bend={s: out["bend"][s] for s in ("left", "right")},
                 compass=out["compass"]["axes"], investigation_max=out["investigation_max"])
 
@@ -66,7 +64,7 @@ def compute():
     recurrence, tests, f8 = [], {u: {} for u in ("attack", "mount")}, []
     lat_thr = None
     for kind, seed, rel in [("published", 0, None)] + dy.REFITS:
-        cs_dir = None if rel is None else dy.refit_dir(rel)
+        cs_dir = None if rel is None else paths.require(dy.refit(kind, seed, rel)[1], "refits")
         F, C = dy.dictionary(cs_dir), dy.pooled_coefficients(cs_dir)
         out, lat_thr, ig, _ = refits.functions(F, C, tr, lat_thr)
         key = name(kind, seed)

@@ -10,7 +10,6 @@ from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, st
 
 
 def view(S):
-    """the positive social phases by heading, each group with its dots and enrichment"""
     R, dots = S["results"], S["display"]["dots"]
     headings = {}
     for k in ("f_9+", "f_15+"):
@@ -22,20 +21,17 @@ def view(S):
 
 
 def heading_limits(st, pad=25.0):
-    """one page-px box around the mean shapes of every heading group of f_9+ and f_15+"""
     pts = np.vstack([sk.to_page(np.asarray(g[k])) for hd in st["headings"].values() for g in hd["groups"] for k in ("resident", "intruder")])
     (xmin, ymin), (xmax, ymax) = pts.min(0) - pad, pts.max(0) + pad
     return xmin, xmax, ymin, ymax
 
 
 def draw_heading_group(ax, g, lim):
-    """one heading group in the resident's frame: the intruder's centre on each frame and both mean shapes, in the box lim"""
     pn.two_animal_cell(ax, sk.to_page(np.asarray(g["resident"])), [(sk.to_page(np.asarray(g["intruder"])), sk.INTRUDER, False)],
                        lim, dots=sk.points_to_page(np.asarray(g["dots"])))
 
 
 def heading_key():
-    """legend handles of a heading group (draw_heading_group)"""
     return [Line2D([], [], color=sk.RESIDENT, marker="o", ms=3, label="resident, mean shape"),
             Line2D([], [], color=sk.INTRUDER, marker="o", ms=3, label="intruder, mean shape"),
             Line2D([], [], color=sk.INTRUDER_DOT, ls="", marker="o", ms=3, label="intruder centre on each frame")]

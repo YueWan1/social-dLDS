@@ -12,18 +12,15 @@ BLOCK = {"eig2": r"SELF$\leftarrow$SELF, two leading eigenvectors", "eig1": r"SE
 
 
 def view(G):
-    """one entry per operator: the results and its tests with their null"""
     R, T, D = G["results"]["operators"], G["tests"]["circular_shift"], G["display"]
     return {k: dict(R[k], tests={t: dict(T[k][t], null=D["null"][k][t]) for t in T[k]}) for k in R}
 
 
 def n_used(e):
-    """how many eigenvalues of SELF<-SELF the prediction uses (two for f_2 and f_6, one for f_3)"""
     return 2 if e["kind"] == "eig2" else 1
 
 
 def draw_spectrum(ax, e):
-    """eigenvalues of SELF<-SELF with the unit circle, or singular values of the SELF output row; the ones used in green"""
     if e["kind"] == "row":
         pn.singular_values(ax, e["singular_values"])
     else:
@@ -31,7 +28,6 @@ def draw_spectrum(ax, e):
 
 
 def spectrum_numbers(e):
-    """the values written on a spectrum: lambda_k of the eigenvalues used, or sigma_1 and the output share on u_1"""
     if e["kind"] == "row":
         s = e["singular_values"]
         return [lb.singular_value(1, s[0])] + ([lb.output_on(e["output_share"])] if "output_share" in e else [])
@@ -39,12 +35,10 @@ def spectrum_numbers(e):
 
 
 def draw_null(ax, t, floor):
-    """one phase's circular-shift null (grey) with the observed |cos| (red), |cos| and p written at the top left"""
     pn.null_histogram(ax, t["null"], t["obs"], f"{lb.cos(t['obs'])}\n{lb.p_label(t['p'], floor)}")
 
 
 def untested(e, tag):
-    """why a phase has no test: it covers almost every frame, or it has too few frames"""
     frac = e["frac"][tag]
     return lb.not_tested(frac=frac) if frac > 0.5 else lb.not_tested(n=e["n"][tag])
 

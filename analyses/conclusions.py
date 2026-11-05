@@ -10,7 +10,7 @@ ANALYSES = sorted(p.stem for p in Path(__file__).resolve().parent.glob("*.py") i
 def main():
     rows, missing = [], []
     for name in ANALYSES:
-        if paths.result_path(name).exists():
+        if (paths.OUT / "analyses" / f"{name}.json").exists():
             rows += paths.read_result(name).get("claims", [])
         else:
             missing.append(name)

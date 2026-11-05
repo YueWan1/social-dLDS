@@ -13,7 +13,6 @@ SOCIAL = style.FAMILY_COLOUR["social"]
 
 
 def draw_activation(ax, activation):
-    """bars: the share of present transitions with c_m != 0 (log), ranked; dashed line between rank 10 and 11"""
     nz, order = np.array(activation["nonzero_pct"]), activation["order"]
     ax.bar(range(15), nz[[m - 1 for m in order]], color=[style.family_colour(m) for m in order], width=0.75)
     ax.set_yscale("log")
@@ -21,8 +20,6 @@ def draw_activation(ax, activation):
 
 
 def draw_block_profile(ax, rows, pairs):
-    """the profile of each engaged operator over the nine block pairs, boxes on the blocks it is read from (dashed: the DIRC rows
-    of f_9 / f_15 and the partner's rows on f_7 / f_8) and lines between families; returns the image"""
     prof = np.array([r["block_profile"] for r in rows])
     im = ax.imshow(prof, cmap="Greys", aspect="auto", vmin=0, vmax=prof.max())
     for i, r in enumerate(rows):
@@ -40,14 +37,11 @@ def draw_block_profile(ax, rows, pairs):
 
 
 def dist_rows(matrices):
-    """the DIST rows of f_4 and f_7 (inputs SELF and DIST) and their common colour scale"""
     R4, R7 = (np.asarray(matrices[f"f_{m}"])[dy.DIST, :25] for m in (4, 7))
     return R4, R7, max(np.abs(R4).max(), np.abs(R7).max())
 
 
 def draw_f8_in_f15(ax, rows):
-    """per re-fit (two all-frames fits, then twelve snippet fits), r with |c_15| (open), |c_15| + |c_8| (filled) and |c_15| plus
-    the best other operator (grey); returns the x positions"""
     xs = [0, 1] + [2.3 + i for i in range(len(rows) - 2)]
     for x, r in zip(xs, rows):
         ax.plot([x, x], [r["r15"], r["r15_8"]], color=SOCIAL, lw=0.9, zorder=2)
@@ -58,14 +52,12 @@ def draw_f8_in_f15(ax, rows):
 
 
 def f8_legend(ax):
-    """legend entries of draw_f8_in_f15"""
     ax.plot([], [], "o", ms=3.3, mfc="white", mec=SOCIAL, mew=0.9, label="$|c_{15}|$")
     ax.plot([], [], "o", ms=3.3, color=SOCIAL, label="$|c_{15}|+|c_8|$")
     ax.plot([], [], marker="_", ms=6, mew=1.3, ls="", color=GREY, label="$|c_{15}|+|c_k|$, best other $k$")
 
 
 def engaged_rows(G):
-    """one row per engaged operator: its results and the share and p of its block-concentration test"""
     R, T = G["results"]["operators"], G["tests"]["block_concentration"]
     return [dict(R[f"f_{m}"], share=T[f"f_{m}"]["obs"], p=T[f"f_{m}"]["p"]) for m in G["settings"]["engaged"]]
 

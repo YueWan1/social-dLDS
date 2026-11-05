@@ -14,7 +14,6 @@ GATE = {"other": "#6b6b6b", "social": "#1f4e79", "separation": COL[4]}
 
 
 def draw_level_form(ax, lf, line_colour=pn.BLACK):
-    """2-D histogram of the active frames (log counts, empty cells blank) with its least-squares line; returns the mesh"""
     H, xedges, yedges, line = np.asarray(lf["hist"], float), lf["xedges"], lf["yedges"], lf["line"]
     mesh = ax.pcolormesh(xedges, yedges, np.where(H > 0, H, np.nan), cmap="Greys", norm=LogNorm(vmin=1, vmax=H.max()), rasterized=True)
     if line is not None:
@@ -33,7 +32,6 @@ def level_form_axis_labels(m, lf, rows):
 
 
 def draw_label_shares(ax, bins):
-    """the shares of 'other' and of the social labels per |c_4| bin (x = 0, 1, ...), with a dotted line after the c_4 = 0 bin"""
     x = np.arange(len(bins))
     ax.plot(x, [b["label_shares"][dy.OTHER] for b in bins], "-o", color=GATE["other"], ms=2.4, lw=1.0, label="'other'")
     ax.plot(x, [b["social"] for b in bins], "-o", color=GATE["social"], ms=2.4, lw=1.0, label="social labels")
@@ -42,12 +40,10 @@ def draw_label_shares(ax, bins):
 
 
 def draw_separation(ax, bins):
-    """the median separation per |c_4| bin (for a twin axis)"""
     ax.plot(np.arange(len(bins)), [b["median_separation"] for b in bins], "--s", color=GATE["separation"], ms=2.2, lw=0.9, label="separation")
 
 
 def strength_tick_labels(edges):
-    """'0' for the c_4 = 0 bin, then the range of |c_4| of each bin"""
     return ["0"] + [f"{edges[i]:.2f}–{edges[i + 1]:.2f}" for i in range(len(edges) - 1)]
 
 

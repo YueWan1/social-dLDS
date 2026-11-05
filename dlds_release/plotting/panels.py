@@ -72,7 +72,6 @@ def draw_prediction(ax, c, mean_xy, box, body=sk.RESIDENT_BODY):
 
 
 def prediction_key():
-    """legend handles of a prediction cell (draw_prediction)"""
     return [Line2D([], [], color=sk.RESIDENT, marker="o", ms=3, label="mean pose of the phase"),
             Line2D([], [], color=sk.MEAN_POSE, ls=(0, (3, 2)), label=lb.KEY_MEAN_POSE),
             Line2D([], [], color=sk.PREDICTED, label=f"{lb.KEY_PREDICTION} (arrows $\\times${sk.ARROW_GAIN:g})"),
@@ -116,7 +115,6 @@ def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(
 
 
 def null_histogram(ax, null, obs, text, **kw):
-    """a circular-shift (or permutation) null with the observed value in red (the axis is labelled 'null count' once per row)"""
     histogram(ax, null, obs, text, **kw)
 
 
@@ -138,7 +136,6 @@ def eigenvalues(ax, values, used, lim=1.15):
 
 
 def singular_values(ax, s, used=1):
-    """singular values as bars, the first `used` in green"""
     s = np.asarray(s)
     i = np.arange(1, s.size + 1)
     ax.bar(i, s, width=0.75, color=[sk.PREDICTED if k < used else "#b9bcc1" for k in range(s.size)], edgecolor="none")

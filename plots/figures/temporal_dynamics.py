@@ -21,31 +21,26 @@ EVENTS = (("on", "onset"), ("off", "offset"))
 
 
 def band(ax, x, c, colour, lw=1.1, alpha=0.22):
-    """a mean (line) and its s.e.m. (band)"""
     m, s = np.asarray(c["mean"]), np.asarray(c["sem"])
     ax.fill_between(x, m - s, m + s, color=colour, alpha=alpha, lw=0, zorder=3)
     ax.plot(x, m, color=colour, lw=lw, zorder=4)
 
 
 def line_handles(keys, lw=1.1):
-    """legend entries for the lines of these COL keys"""
     return [Line2D([], [], color=COL[k], lw=lw) for k in keys]
 
 
 def draw_around_event(ax, x, cell, m):
-    """c_m around the onset or offset of the bouts (cell: one of 'on' / 'off'), a zero line and the event (grey)"""
     ax.axhline(0, **ZERO)
     ax.axvline(0, color=GREY, lw=0.6, zorder=2)
     band(ax, x, cell["c"], COL[f"c{m}"])
 
 
 def draw_gate(rx, x, cell):
-    """|c_4| of the same bouts, on the right axis"""
     band(rx, x, cell["a4"], COL["a4"], alpha=0.18)
 
 
 def draw_mount_bout(ax, e, fps):
-    """c_9 through the example mount bout; returns its time axis (s)"""
     t = np.arange(len(e["c9"])) / fps
     ax.plot(t, e["c9"], color=COL["c9"], lw=0.8, zorder=4)
     ax.axhline(0, **ZERO)
@@ -53,18 +48,15 @@ def draw_mount_bout(ax, e, fps):
 
 
 def draw_bout_pose(rx, t, e):
-    """the pose along u_9 through the example bout, on the right axis"""
     rx.plot(t, e["fold"], color=GREY, lw=0.7, alpha=0.9, zorder=3)
 
 
 def draw_pulse_pose(ax, q):
-    """the pose along u_9 through the c_9 pulses (phase 0 to 1, trough to trough); dashed, the peak"""
     band(ax, np.asarray(q["phase"]), q["fold"], COL["fold"], alpha=0.3)
     ax.axvline(q["peak_phase"], **PEAK)
 
 
 def draw_pulse_shifts(bx, q):
-    """the neck and the tail base along the body axis from the pulse start; dashed, the peak"""
     ph = np.asarray(q["phase"])
     for k in ("neck", "tail"):
         band(bx, ph, q[k], COL[k], alpha=0.3)
@@ -73,7 +65,6 @@ def draw_pulse_shifts(bx, q):
 
 
 def draw_chase_flee(ax, ev):
-    """the chase and flee speeds around the f_15+ events; dashed, the c_15 peak; dotted, where they cross; returns the lags (s)"""
     lag = np.asarray(ev["lag"])
     for k in ("chase", "flee"):
         band(ax, lag, ev[k], COL[k], alpha=0.25)
@@ -83,7 +74,6 @@ def draw_chase_flee(ax, ev):
 
 
 def draw_investigation(ax, x, cell, mean_c):
-    """c_2 and c_6 around an investigation onset or offset; dashed, their means over the present transitions"""
     ax.axhline(0, **ZERO)
     for m in (2, 6):
         ax.axhline(mean_c[str(m)], **MEAN)
@@ -107,7 +97,6 @@ def syllable_colours(sy):
 
 
 def draw_syllable_bars(bx, bars, colours, fps, half_e):
-    """the share of the bouts' frames per syllable (%) in 0.1 s bins (bars: bins x syllables, in stacking order), stacked"""
     nb = bars.shape[0]
     xc = (np.arange(nb) * 3 + 1.5) / fps - half_e / fps
     cum = np.zeros(nb)
@@ -169,7 +158,6 @@ def draw_ladder(ax, r, refs, label_size=style.MIN_PT):
 
 
 def ladder_handles(with_syllables):
-    """legend entries and names of draw_ladder"""
     handles = [Line2D([], [], color=COL["ops"], marker="o", ms=2.6, lw=0.9), Line2D([], [], color=COL["all8"], marker="D", ms=3.4, lw=0)]
     names = ["operators, added one at a time", "all eight operators"]
     if with_syllables:
@@ -179,8 +167,7 @@ def ladder_handles(with_syllables):
 
 
 def optional_statistics(name):
-    """a json of kpms/analyses (out/statistics/kpms/), or None when it was not written"""
-    return paths.read_statistics("kpms", name) if paths.statistics_path("kpms", name).exists() else None
+    return paths.read_result(name, "statistics/kpms") if (paths.OUT / "statistics" / "kpms" / f"{name}.json").exists() else None
 
 
 def align_zeros(ax, rx):
@@ -196,7 +183,6 @@ def minus(s):
 
 
 def around_bouts(b, beh, m, x, path):
-    """c_m and |c_4| around the onset and offset of one behaviour's bouts"""
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), sharey=True, layout="constrained")
     twins = []
     for ax, (key, event) in zip(axes, EVENTS):
@@ -266,7 +252,6 @@ def chase_flee(ev, path):
 
 
 def investigation(b, mean_c, sy, fps, half_e, path):
-    """c_2, c_6 and |c_4| around the investigation bouts by the intruder's side; below, the syllables of their frames (sy, or None)"""
     x = np.arange(-half_e, half_e) / fps
     rows = 2 if sy is not None else 1
     fig, axes = plt.subplots(rows, 4, figsize=(13, 6 if sy is not None else 3.5), sharex=True, sharey="row", squeeze=False,

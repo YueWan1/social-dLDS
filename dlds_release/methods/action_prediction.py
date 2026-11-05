@@ -12,7 +12,6 @@ from .operators import leading_directions, output_share
 
 
 def predict(vectors, d_pos):
-    """d_pred from the leading direction(s), each signed along the positive phase's measured deviation"""
     signed = [v * (1.0 if v @ d_pos >= 0 else -1.0) for v in vectors]
     return unit(sum(signed)), signed
 
@@ -66,13 +65,11 @@ def circular_shift_test(B, kind, c, XI, XO, valid, bounds, thr, frame="next", n_
 
 
 def testable(ph, n_valid):
-    """the tested phases: >= MIN_FRAMES transitions and <= MAX_FRAC of the valid ones (a phase on almost every frame has the mean
-    pose as its mean)"""
+    """a phase is tested with >= MIN_FRAMES transitions and on <= MAX_FRAC of them (a phase on almost every frame has the mean pose as its mean)"""
     return [t for t in ("+", "-") if ph[t]["n"] >= MIN_FRAMES and ph[t]["n"] / n_valid <= MAX_FRAC]
 
 
 def spectrum(B, kind, ph, c=None, X_in=None, valid=None, thr=0.0):
-    """square block: every eigenvalue as [re, im] by |lambda|; row: singular values and, given X_in, output_share"""
     if kind != "row":
         return dict(eigenvalues=[[float(z.real), float(z.imag)] for z in ph["values"]])
     sv = np.linalg.svd(B, compute_uv=False)

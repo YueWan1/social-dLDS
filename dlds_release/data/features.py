@@ -54,12 +54,10 @@ def encode_dyadic(keypoints: np.ndarray, pose_sigma: float | None = POSE_SIGMA, 
 
 
 def normalise(y: np.ndarray) -> np.ndarray:
-    """the dLDS input x = y / std / q99 of one session"""
     x = y.astype(float) / np.maximum(np.std(y, axis=1, ddof=1, keepdims=True), 1e-3)
     return x / max(np.quantile(np.abs(x), 0.99), 1e-6)
 
 
 def pixels_per_unit(y: np.ndarray) -> np.ndarray:
-    """px per unit of x for each of the 27 dimensions (std x q99), one session"""
     sd = np.maximum(np.std(y.astype(float), axis=1, ddof=1), 1e-3)
     return sd * max(np.quantile(np.abs(y / sd[:, None]), 0.99), 1e-6)

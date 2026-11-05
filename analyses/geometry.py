@@ -15,13 +15,11 @@ DISPLAY, GRID = 40000, 70  # frames drawn per scatter (display only); bins of th
 
 
 def crossing(x, p, level=0.5):
-    """the first x at which p reaches the level, interpolated between bins"""
     i = int(np.flatnonzero(p >= level)[0])
     return float(x[i - 1] + (x[i] - x[i - 1]) * (level - p[i - 1]) / (p[i] - p[i - 1]))
 
 
 def row_results(F, C, tr, m_hat):
-    """rows (rank one, the two vectors), scalars (signs, against the separation), level form with its circular-shift test"""
     X, XO, P, sep = tr.X27, dy.produced_state(), tr.present, tr.separation
     one = np.ones(11) / np.sqrt(11)
     rows, scalars, level, tests, hist = {}, {}, {}, {}, {}
@@ -58,7 +56,6 @@ def row_results(F, C, tr, m_hat):
 
 
 def gate_results(C, tr, pos, rng):
-    """the gate of f_4: against the separation by bearing octant, as a radius, and against the labels"""
     P, sep, on4 = tr.present, tr.separation, C[3] != 0
     octant = np.floor(((ang.angle_deg(pos) + 180 + 22.5) % 360) / 45).astype(int)
     nb = len(GATE_EDGES) - 1
@@ -98,7 +95,6 @@ def gate_results(C, tr, pos, rng):
 
 
 def compass_results(F, C, tr, pos, rng):
-    """the bearing axes of f_11 and f_10 and the sides their signs select"""
     P, X = tr.present, tr.X27
     on11, on10, s11, s10 = C[10] != 0, C[9] != 0, np.sign(C[10]), np.sign(C[9])
     axes = {m: op.output_axis(F[m - 1][dy.DIRC, dy.INPUT], C[m - 1], X[dy.INPUT], P) for m in (11, 10)}
@@ -126,7 +122,6 @@ def compass_results(F, C, tr, pos, rng):
 
 
 def claims(r, t):
-    """the conclusions this analysis supports, one line each, with their test (analyses/conclusions.py collects them)"""
     k = ("f_4", "f_11", "f_10")
     three = lambda f: " / ".join(f(x) for x in k)
     g, cp = r["gate"], r["compass"]

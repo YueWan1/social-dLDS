@@ -15,9 +15,9 @@ RELEASE = os.environ.get("SOCIAL_DLDS_RELEASE_URL", "https://github.com/YueWan1/
 # archive: (SHA-256, a file it puts into results_root, what needs it)
 ARCHIVES = {
     "coefficients_F30.tar.xz": ("2b2b391eb53f5b89889ccab38be0f5f10a412f2939302e882b2017080c9779bb",
-                                paths._REL["dyadic_cs"] + "/cs_mouse070.npy", "every analysis"),
+                                paths.INPUTS["dyadic_cs"] + "/cs_mouse070.npy", "every analysis"),
     "keypoint_moseq_fit.tar.xz": ("0be08b17ce0345798423039a5134ba4c837639c4ba62892f8452dbe11bf1ac3c",
-                                  paths._REL["moseq_dyadic"], "the keypoint-MoSeq comparison (kpms/, Fig 4b, Fig 7e, f)"),
+                                  paths.INPUTS["moseq_dyadic"], "the keypoint-MoSeq comparison (kpms/, Fig 4b, Fig 7e, f)"),
     "refit_coefficients.tar.xz": ("c959cd45028d4f31662e61e05b692993310b845fbbddd1b828f6923e1dd11c8a",
                                   f"{dyadic.REFITS[-1][2]}/{dyadic._STAMP}/cs_mouse070.npy", "the 14 re-fits (Supp. Table S7, Fig S1c)"),
 }
@@ -32,7 +32,6 @@ def sha256(path: Path) -> str:
 
 
 def fetch(name: str) -> Path:
-    """the archive from derived/dyadic/ or, else, downloaded from the release into raw_data_root/release/"""
     shipped = paths.DERIVED / "dyadic" / name
     if shipped.exists():
         return shipped

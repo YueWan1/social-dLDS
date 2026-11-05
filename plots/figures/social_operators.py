@@ -23,8 +23,6 @@ page = sk.points_to_page  # (n, 2) points (forward, left) -> page (x, y)
 
 
 def view(A, S):
-    """each phase's SELF-row prediction and DIRC bearing, and the near frames by heading with their dots and drawn group (its test for
-    f_9+)"""
     AP, R, dots = A["results"]["operators"], S["results"], S["display"]["dots"]
     predictions = {k: dict(AP[k[:-1]]["phases"][k[-1]], **R["bearing"][k], op=int(k[2:-1]), sign=1 if k[-1] == "+" else -1)
                    for k in ("f_9+", "f_9-", "f_15+", "f_15-")}
@@ -67,7 +65,6 @@ def unit(deg):
 
 
 def draw_prediction_cell(ax, c, L):
-    """a phase's SELF-row prediction, the predicted (arrow) and measured (star) intruder bearing; returns the label position"""
     r_star, half = L["r_star"], L["half"]
     pn.draw_prediction(ax, c, L["mean_xy"], (half, -half, half))
     v = unit(c["dirc_pred_deg"])
@@ -77,7 +74,6 @@ def draw_prediction_cell(ax, c, L):
 
 
 def draw_positive_cell(ax, e, L):
-    """the drawn heading group of a positive phase on the near frames, with the resident's deviation; returns the group"""
     g = e["groups"][e["drawn"]]
     pn.two_animal_cell(ax, page(g["resident"]), [(page(g["intruder"]), sk.INTRUDER, False)], L["lim"], dots=page(g["dots"]),
                        deviation=page(g["deviation"]))
@@ -85,7 +81,6 @@ def draw_positive_cell(ax, e, L):
 
 
 def draw_negative_cell(ax, e, key, L):
-    """a negative phase on the near frames: the resident's mean shape and the intruder's in each heading group (dashed)"""
     intr = [(page(g["intruder"]), GROUP_COLOURS[i], True) for i, g in enumerate(e["groups"])]
     pn.two_animal_cell(ax, page(e["resident_phase"]), intr, L["lim_f"][key])
 
@@ -105,7 +100,6 @@ def share_positions(e, lf):
 
 
 def attack_curve(cur):
-    """P and s.e. per bin, bins with fewer than MIN_BIN frames left out"""
     n = np.asarray(cur["n"])
     p = np.array([np.nan if v is None or k < MIN_BIN else v for v, k in zip(cur["p"], n)])
     se = np.array([np.nan if v is None or k < MIN_BIN else v for v, k in zip(cur["se"], n)])
@@ -113,7 +107,6 @@ def attack_curve(cur):
 
 
 def draw_attack_distance(ax, ad):
-    """P(attack) per distance bin on f_9+, f_6+, f_3+, f_2+ (thin), then on all frames and f_15+ with +-1 s.e. bands"""
     ed = np.asarray(ad["edges"])
     xc = (ed[:-1] + ed[1:]) / 2
     for m in ("9", "6", "3", "2"):
@@ -125,7 +118,6 @@ def draw_attack_distance(ax, ad):
 
 
 def attack_handles():
-    """legend handles of draw_attack_distance: all frames, then f_15+, f_9+, f_6+, f_3+, f_2+"""
     return [Line2D([], [], color=ALL_FRAMES, lw=0.9)] + [Line2D([], [], color=PHASE_COLOUR[m], lw=1.0) for m in (15, 9, 6, 3, 2)]
 
 
@@ -135,12 +127,10 @@ def cell_axes(ax):
 
 
 def arrow_mark(colour, dashed=False):
-    """a legend mark for an arrow: a line with a head"""
     return Line2D([], [], color=colour, lw=1.0, ls=(0, (2, 1.2)) if dashed else "-", marker=">", ms=4, mec=colour)
 
 
 def prediction_key():
-    """legend of a prediction cell"""
     marks = [Line2D([], [], color=sk.RESIDENT, lw=1.1, marker="o", ms=3), Line2D([], [], color=sk.MEAN_POSE, lw=0.6, ls=(0, (3, 2))),
              arrow_mark(sk.EMPIRICAL), arrow_mark(sk.PREDICTED), arrow_mark(BEARING_ARROW["color"], dashed=True),
              Line2D([], [], marker="*", ms=9, ls="", color=STAR, mec="black", mew=0.3)]

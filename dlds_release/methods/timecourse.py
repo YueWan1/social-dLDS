@@ -16,7 +16,6 @@ EVENT_HALF = 15  # +/- 0.5 s
 
 
 def sessions(tr):
-    """(session index, session id, slice of the pooled transitions) for every session of a transition table"""
     return [(i, sid, slice(a, b)) for i, (sid, a, b) in enumerate(zip(tr.sids, tr.bounds[:-1], tr.bounds[1:]))]
 
 
@@ -34,7 +33,6 @@ def bouts(labels, present, behaviour, margin=MARGIN, min_len=MIN_BOUT):
 
 
 def window(x, t0, half):
-    """x[t0 - half : t0 + half] along the last axis (time from -half to half - 1 transitions)"""
     return x[..., t0 - half:t0 + half]
 
 
@@ -43,14 +41,12 @@ def lags_s(half):
 
 
 def average(A, decimals=6):
-    """mean and s.e.m. over the rows of aligned windows A (rows = bouts, pulses or events; NaN ignored), json-ready"""
     A = np.asarray(A, float)
     sem = np.nanstd(A, 0, ddof=1) / np.sqrt(np.sum(~np.isnan(A), 0))
     return dict(mean=np.nanmean(A, 0).round(decimals).tolist(), sem=sem.round(decimals).tolist())
 
 
 def majority_side(bearing, a, e):
-    """+1 or -1: the side (sign of the bearing) the other animal occupies on most transitions of a bout"""
     return int(np.sign(np.mean(np.sign(bearing[a:e]))))
 
 

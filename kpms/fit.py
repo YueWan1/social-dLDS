@@ -24,7 +24,7 @@ def main():
     ap.add_argument("--output", type=Path, help="where the fit goes (default results_root/keypoint_moseq)")
     ap.add_argument("--demo", action="store_true", help="two sessions, three iterations per stage")
     args = ap.parse_args()
-    out = args.output or (paths.results_path("keypoint_moseq_demo") if args.demo else paths.moseq_dir())
+    out = args.output or paths.RESULTS_ROOT / ("keypoint_moseq_demo" if args.demo else "keypoint_moseq")
     if (out / "results.h5").exists():
         raise SystemExit(f"{out / 'results.h5'} exists (the published fit?); give another --output, or set results_root elsewhere")
     sids = dy.sessions()[:2] if args.demo else dy.sessions()

@@ -18,8 +18,6 @@ def median_iqr(v):
 
 
 def bout_windows(tr, C, b, m, half, bearing):
-    """every bout of label b: its gate, the first f_m+ after the gate closes (mount, attack) or the side the intruder is on
-    (investigation, m None), and the windows of |c_4| and c_m (or c_2 and c_6) around its onset and offset"""
     ev, W = [], {}
     for i, sid, sl in tc.sessions(tr):
         c, lab, pres = C[:, sl], tr.labels[sl], tr.present[sl]
@@ -35,14 +33,11 @@ def bout_windows(tr, C, b, m, half, bearing):
 
 
 def gate_summary(G):
-    """the gate over the bouts: when it closes before the onset and reopens after the offset, the share of bouts it stays shut"""
     return dict(close=median_iqr([g["close"] for g in G]), reopen=median_iqr([g["reopen"] for g in G]),
                 closed_all=float(np.mean([g["closed_all"] for g in G])))
 
 
 def around(W, half, m):
-    """around the onset and the offset: the mean |c_4| and the share of bouts with c_4 = 0 at each lag; with m, the mean c_m, the
-    share with c_m > 0 and the peak of the mean curve"""
     lag = tc.lags_s(half)
     res = {}
     for key in ("on", "off"):
@@ -56,8 +51,6 @@ def around(W, half, m):
 
 
 def by_side(tr, C, ev, W):
-    """investigation bouts by the side the intruder is on during most of the bout: c_2, c_6 and |c_4| around the onset and
-    the offset, and the in-bout shares of f_2+ and f_6+"""
     sides, out = np.array([x["side"] for x in ev]), {}
     for side, tag in ((1, "left"), (-1, "right")):
         k = sides == side
@@ -72,7 +65,6 @@ def by_side(tr, C, ev, W):
 
 
 def bouts(tr, C):
-    """mount (c_9), attack (c_15) and investigation (c_2, c_6, by side) bouts, each with the gate f_4"""
     bearing, out = dy.intruder_bearing(), {}
     for b, m in ((dy.MOUNT, 9), (dy.ATTACK, 15), (dy.INVESTIGATION, None)):
         half = tc.MARGIN if m else HALF_E
@@ -90,7 +82,6 @@ def bouts(tr, C):
 
 
 def example(tr, C, fold):
-    """one mount bout (EXAMPLE): c_9 and the pose along u_9, and their r"""
     sid, f0, f1 = EXAMPLE
     i = tr.sids.index(sid)
     sl = slice(tr.bounds[i] + f0 - 1, tr.bounds[i] + f1 - 1)
@@ -100,8 +91,6 @@ def example(tr, C, fold):
 
 
 def pulses(tr, C, fold, kin, near):
-    """the c_9 pulses on the near frames on a landmark axis (trough, peak, trough): c_9, the pose along u_9, the neck and tail
-    base along the body axis; per pulse its duration, the pose's rise and fall, the moves of neck and tail"""
     R = {k: [] for k in ("c9", "fold", "neck", "tail")}
     per = []
     for i, sid, sl in tc.sessions(tr):
@@ -123,8 +112,6 @@ def pulses(tr, C, fold, kin, near):
 
 
 def events_in(tr, C, kin, inside_of):
-    """the f_15+ events inside a frame set (inside_of(session slice)), +-EVENT_HALF around each peak: c_15, the distance and
-    the two speeds; one row per event"""
     E = {k: [] for k in ("c15", "distance", "chase", "flee")}
     rows = []
     for i, sid, sl in tc.sessions(tr):
@@ -140,14 +127,11 @@ def events_in(tr, C, kin, inside_of):
 
 
 def crossing(lag, vr, vi):
-    """the time (s, interpolated) where the mean chase speed last falls below the mean flee speed before +0.1 s"""
     j = np.flatnonzero((vr[:-1] >= vi[:-1]) & (vr[1:] < vi[1:]) & (lag[:-1] < 0.1))[-1]
     return float(lag[j] + (lag[j + 1] - lag[j]) * (vr[j] - vi[j]) / ((vr[j] - vi[j]) - (vr[j + 1] - vi[j + 1])))
 
 
 def events(tr, C, kin):
-    """the f_15+ events in attack bouts: the speeds around the peak, where they cross, how often the intruder moves away after the
-    peak, and the event list"""
     E, rows = events_in(tr, C, kin, lambda sl: tr.labels[sl] == dy.ATTACK)
     H = tc.EVENT_HALF
     lag = np.arange(-H, H + 1) / tc.FPS
@@ -166,7 +150,6 @@ def events(tr, C, kin):
 
 
 def pulses_events(tr, C, A):
-    """the example bout, the c_9 pulses and the f_15+ events; the pose along u_9 uses the action prediction of f_9 (A)"""
     d_pred, xbar = np.asarray(A["results"]["operators"]["f_9"]["d_pred"]), np.asarray(A["display"]["xbar"])
     fold = d_pred @ (tr.XO - xbar[:, None])  # pose along u_9 (normalised units), produced frame
     kin = {sid: cf.kinematics(sid) for sid in tr.sids}

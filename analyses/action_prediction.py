@@ -16,7 +16,8 @@ def compute():
     thr, P, n_valid, K = frames.THRESHOLD, tr.present, int(tr.present.sum()), dy.self_px()
     results, tests, null_display, claims = {}, {}, {}, []
     for m, kind in dy.PREDICTION_KIND.items():
-        key, B, c = f"f_{m}", dy.prediction_block(F[m - 1], kind), C[m - 1]
+        key, c = f"f_{m}", C[m - 1]
+        B = F[m - 1][dy.SELF, dy.INPUT] if kind == "row" else F[m - 1][dy.SELF, dy.SELF]  # the SELF output row, or SELF<-SELF
         ph = ap.phases(B, kind, c, tr.XI, tr.XO, P, thr)
         testable = ap.testable(ph, n_valid)
         shift = ap.circular_shift_test(B, kind, c, tr.XI, tr.XO, P, tr.bounds, thr, min_frames=frames.MIN_FRAMES) if testable else {}

@@ -12,7 +12,6 @@ READ_FROM = {"eig2": r"SELF$\leftarrow$SELF, $\mathbfit{v}_1$, $\mathbfit{v}_2$"
 
 
 def view(G):
-    """every phase of the five operators as one prediction cell, with its operator, sign and (when tested) its circular-shift p"""
     ops, tests = G["results"]["operators"], G["tests"]["circular_shift"]
     return [dict(c, op=e["op"], sign=t, **({"p": tests[k][t]["p"]} if c["tested"] else {})) for k, e in ops.items() for t, c in e["phases"].items()]
 
@@ -26,7 +25,6 @@ def cell_scale(cells, G):
 
 
 def draw_cell(ax, c, mean_xy, box):
-    """one phase's prediction cell (panels.draw_prediction), clipped to the common box"""
     pn.draw_prediction(ax, c, mean_xy, box)
     for a in ax.get_children():
         a.set_clip_on(True)

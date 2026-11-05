@@ -23,8 +23,6 @@ def p_text(p, n_null):
 
 
 def report(obs, null, statistic, shifted, tail="upper", seed=SEED, **extra):
-    """the record of one test: statistic, what was shifted or shuffled, N, seed, observed, null mean and 95th percentile, tail, p;
-    extra fields (e.g. n frames) as given"""
     null = np.asarray(null, float)
     p = p_upper(obs, null) if tail == "upper" else p_lower(obs, null)
     return dict(statistic=statistic, shifted=shifted, n_shift=int(null.size), seed=seed, **extra, obs=float(obs),
@@ -38,7 +36,6 @@ def session_lags(bounds, n_shift=N_SHIFT, seed=SEED):
 
 
 def shift_series(x, bounds, lags_i):
-    """x (..., N) pooled over sessions, each session rotated by its lag for one replicate (np.roll)"""
     out = np.empty_like(x)
     for (lo, hi), lag in zip(zip(bounds[:-1], bounds[1:]), lags_i):
         out[..., lo:hi] = np.roll(x[..., lo:hi], lag, axis=-1)

@@ -22,7 +22,7 @@ MOSEQ = {"kpms/figures/syllable_dictionary.py"}  # imports keypoint-MoSeq: run b
 def set_aside(script):
     # a failed analysis must not leave its earlier result behind for the conclusions and the figures
     p = Path(script)
-    if p.parent.name == "analyses" and p.stem != "conclusions" and (result := paths.result_path(p.stem)).exists():
+    if p.parent.name == "analyses" and p.stem != "conclusions" and (result := paths.OUT / "analyses" / f"{p.stem}.json").exists():
         result.replace(result.with_name(result.name + ".stale"))
         print(f"    renamed the earlier {result.name} to {result.name}.stale", file=sys.stderr)
 

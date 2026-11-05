@@ -97,7 +97,7 @@ def two_animal_cell(ax, resident, intruders, lim, dots=None, deviation=None, mea
         sk.draw_arrows(ax, resident, deviation, sk.EMPIRICAL, lw=0.75)
 
 
-def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(0, 0.5, 1), line_colour=sk.EMPIRICAL,
+def null_histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(0, 0.5, 1), line_colour=sk.EMPIRICAL,
               colour="#c4c7cc"):
     """grey histogram on a fixed range with one marked value and `text` at the top left; bars and line keep to the lower half so
     the text never sits on them"""
@@ -112,10 +112,6 @@ def histogram(ax, values, line, text=None, xlim=(0.0, 1.02), n_bins=40, xticks=(
     ax.set_xticklabels([f"{t:g}" for t in xticks])
     ax.set_yticks([])
     despine(ax)
-
-
-def null_histogram(ax, null, obs, text, **kw):
-    histogram(ax, null, obs, text, **kw)
 
 
 def eigenvalues(ax, values, used, lim=1.15):

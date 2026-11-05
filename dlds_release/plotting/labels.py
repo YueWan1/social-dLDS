@@ -27,16 +27,8 @@ COS_PRED_EMP = r"$|\cos(\mathbfit{d}_{\rm pred}, \mathbfit{d}_{\rm emp})|$"
 D_EMP = r"$\mathbfit{d}_{\rm emp}$"
 
 
-def d_emp(sign) -> str:
-    return f"$\\mathbfit{{d}}_{{\\rm emp}}^{{{_sign(sign)}}}$"
-
-
 def vec(name, k) -> str:
     return f"$\\mathbfit{{{name}}}_{{{k}}}$"
-
-
-def vec_part(name, k, part) -> str:
-    return f"$\\mathbfit{{{name}}}_{{{k},{part}}}$"
 
 
 def vec_prime(k, sign=None) -> str:
@@ -96,10 +88,6 @@ def r(v, of=None, kind="") -> str:
 
 def R(v, of=None) -> str:
     return f"{of + ' ' if of else ''}$R$ = {v:.2f}"
-
-
-def angle_to(a, deg) -> str:
-    return f"{a}: {deg:.0f}°"
 
 
 def fold(v) -> str:

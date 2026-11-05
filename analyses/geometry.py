@@ -4,7 +4,7 @@ f_11 and f_10 select the side the intruder is on?"""
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import angles as ang, nulls, operators as op
+from dlds_release.methods import angles as ang, curves, nulls, operators as op
 
 SCALAR_EDGES = np.arange(200, 776, 25)
 GATE_EDGES = np.arange(100, 521, 20)
@@ -12,11 +12,6 @@ OCTANTS = ("behind", "behind-right", "right", "ahead-right", "ahead", "ahead-lef
 MIN_BIN, N_STRENGTH = 200, 8
 RADIUS_STEP, RADIUS_MIN_BIN, NEAR_PX = 10, 100, 100
 DISPLAY, GRID = 40000, 70  # frames drawn per scatter (display only); bins of the level-form histograms
-
-
-def crossing(x, p, level=0.5):
-    i = int(np.flatnonzero(p >= level)[0])
-    return float(x[i - 1] + (x[i] - x[i - 1]) * (level - p[i - 1]) / (p[i] - p[i - 1]))
 
 
 def row_results(F, C, tr, m_hat):
@@ -34,8 +29,8 @@ def row_results(F, C, tr, m_hat):
             rows[key]["u_angle_deg"] = float(ang.angle_deg(u))
         z, s = op.scalars(v, X[dy.INPUT], dy.SELF.stop)
         act = P & (c != 0)
-        q = {n: [np.quantile(val[b], [0.25, 0.5, 0.75]).tolist() if b.sum() >= MIN_BIN else [None] * 3
-                 for b in (P & (sep >= lo) & (sep < hi) for lo, hi in zip(SCALAR_EDGES[:-1], SCALAR_EDGES[1:]))] for n, val in (("z", z), ("s", s))}
+        quartiles = lambda v: np.quantile(v, [0.25, 0.5, 0.75]).tolist()
+        q = {n: curves.binned(val, sep, SCALAR_EDGES, P, quartiles, MIN_BIN, [None] * 3) for n, val in (("z", z), ("s", s))}
         zm = np.array([r[1] for r in q["z"] if r[1] is not None])
         scalars[key] = dict(**op.scalar_signs(v, c, X[dy.INPUT], P, dy.SELF.stop), **q, z_range_over_mean=float(np.ptp(zm) / zm.mean()),
                             r_s_separation=float(np.corrcoef(s[P], sep[P])[0, 1]))
@@ -58,22 +53,16 @@ def row_results(F, C, tr, m_hat):
 def gate_results(C, tr, pos, rng):
     P, sep, on4 = tr.present, tr.separation, C[3] != 0
     octant = np.floor(((ang.angle_deg(pos) + 180 + 22.5) % 360) / 45).astype(int)
-    nb = len(GATE_EDGES) - 1
-    Pg, N = np.full((nb, 8), np.nan), np.zeros((nb, 8))
-    for i, (lo, hi) in enumerate(zip(GATE_EDGES[:-1], GATE_EDGES[1:])):
-        for o in range(8):
-            b = P & (sep >= lo) & (sep < hi) & (octant == o)
-            N[i, o] = b.sum()
-            if b.sum() >= MIN_BIN:
-                Pg[i, o] = on4[b].mean()
-    p_all = np.array([on4[P & (sep >= lo) & (sep < hi)].mean() for lo, hi in zip(GATE_EDGES[:-1], GATE_EDGES[1:])])
+    Pg = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), np.mean, MIN_BIN, np.nan) for o in range(8)], float).T
+    N = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), len) for o in range(8)], float).T
+    p_all = np.array(curves.binned(on4, sep, GATE_EDGES, P))
     grand = np.nansum(N * Pg) / np.nansum(N[~np.isnan(Pg)])
     bearing_share = float(np.nansum(N * (Pg - np.nanmean(Pg, 1, keepdims=True)) ** 2) / np.nansum(N * (Pg - grand) ** 2))
     d = np.hypot(pos[:, 0], pos[:, 1])
     m4 = P & on4
     ed = np.arange(0, 880, RADIUS_STEP)
-    pr = np.array([on4[b].mean() if b.sum() > RADIUS_MIN_BIN else np.nan for b in (P & (d >= lo) & (d < lo + RADIUS_STEP) for lo in ed[:-1])])
-    radius = crossing(ed[:-1] + RADIUS_STEP / 2, np.nan_to_num(pr))
+    pr = np.array(curves.binned(on4, d, ed, P, np.mean, RADIUS_MIN_BIN + 1, np.nan))
+    radius = curves.crossing(ed[:-1] + RADIUS_STEP / 2, np.nan_to_num(pr))
     idx = np.flatnonzero(m4)
     show = np.sort(rng.choice(idx, min(DISPLAY, idx.size), replace=False))
     c4, lab, sp = np.abs(C[3][P]), tr.labels[P], sep[P]
@@ -82,7 +71,7 @@ def gate_results(C, tr, pos, rng):
     edges[-1] += 1e-9
     masks = [c4 == 0] + [(c4 > 0) & (c4 >= edges[i]) & (c4 < edges[i + 1]) for i in range(N_STRENGTH)]
     gate = dict(p=np.where(np.isnan(Pg), None, Pg.round(5)).tolist(), n=N.astype(int).tolist(), bearing_share=bearing_share,
-                half_separation=crossing((GATE_EDGES[:-1] + GATE_EDGES[1:]) / 2, p_all), n_on=int(m4.sum()), radius=radius,
+                half_separation=curves.crossing((GATE_EDGES[:-1] + GATE_EDGES[1:]) / 2, p_all), n_on=int(m4.sum()), radius=radius,
                 inside_radius=float(np.mean(d[m4] < radius)), on_within_near=float(np.mean(on4[P & (d < NEAR_PX)])),
                 social_near=float(np.mean(c4[social] == 0)), other_far=float(np.mean(lab[c4 > 0] == dy.OTHER)),
                 strength_edges=edges.tolist(), strength_bins=[dict(n=int(mk.sum()), social=float(social[mk].mean()),

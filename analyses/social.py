@@ -4,7 +4,7 @@ arrangement of the two animals on the near frames, and how attack depends on the
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import angles as ang, configuration as cf, nulls, operators as op
+from dlds_release.methods import angles as ang, configuration as cf, curves, nulls, operators as op
 
 PHASES = (("f_9+", 9, 1), ("f_9-", 9, -1), ("f_15+", 15, 1), ("f_15-", 15, -1))
 DRAWN = {"f_9+": dy.MOUNT, "f_15+": dy.ATTACK}  # the positive phases' group tested, with the label it is tested for
@@ -92,20 +92,12 @@ def headings(tr, C, near):
 def attack_distance(tr, C):
     P, atk = tr.present, tr.labels == dy.ATTACK
     dist = np.hypot(*dy.intruder_position("next").T)
-    bins = list(zip(DIST_EDGES[:-1], DIST_EDGES[1:]))
-
-    def curve(sel):
-        n = np.array([np.sum(sel & (dist >= lo) & (dist < hi)) for lo, hi in bins])
-        p = np.array([atk[sel & (dist >= lo) & (dist < hi)].mean() if k else np.nan for (lo, hi), k in zip(bins, n)])
-        se = np.sqrt(p * (1 - p) / np.maximum(n, 1))
-        return dict(p=np.where(np.isnan(p), None, p.round(5)).tolist(), se=np.where(np.isnan(se), None, se.round(5)).tolist(), n=n.tolist())
-
-    folds = {}
-    for m in BEHIND:
-        on = P & (C[m - 1] > 0)
-        folds[str(m)] = [float(atk[on & b].mean() / atk[P & b].mean()) for b in ((dist >= lo) & (dist < hi) for lo, hi in zip(FOLD_EDGES[:-1], FOLD_EDGES[1:]))
-                         if np.sum(on & b) >= MIN_BIN]
-    out = dict(edges=DIST_EDGES.tolist(), all=curve(P), phases={str(m): curve(P & (C[m - 1] > 0)) for m in BEHIND},
+    on = {m: P & (C[m - 1] > 0) for m in BEHIND}
+    every = curves.binned(atk, dist, FOLD_EDGES, P)
+    folds = {str(m): [float(a / b) for a, b in zip(curves.binned(atk, dist, FOLD_EDGES, on[m], np.mean, MIN_BIN), every) if a is not None]
+             for m in BEHIND}
+    out = dict(edges=DIST_EDGES.tolist(), all=curves.binomial(atk, dist, DIST_EDGES, P),
+               phases={str(m): curves.binomial(atk, dist, DIST_EDGES, on[m]) for m in BEHIND},
                share_below_200=float(np.mean(dist[P & atk] < 200)), folds_50_200=folds)
     print(f"attack vs distance: {out['share_below_200']:.3f} of attack frames below 200 px; f_15+ / all {min(folds['15']):.1f}-{max(folds['15']):.1f}x")
     return out

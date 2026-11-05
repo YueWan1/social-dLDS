@@ -32,12 +32,12 @@ def row_results(F, C, tr, m_hat):
             rows[key]["angle_u_uniform"] = ang.line_angle(u, one)
         else:
             rows[key]["u_angle_deg"] = float(ang.angle_deg(u))
-        z, s = op.scalar_inputs(v, X[dy.INPUT])
+        z, s = op.scalars(v, X[dy.INPUT], dy.SELF.stop)
         act = P & (c != 0)
         q = {n: [np.quantile(val[b], [0.25, 0.5, 0.75]).tolist() if b.sum() >= MIN_BIN else [None] * 3
                  for b in (P & (sep >= lo) & (sep < hi) for lo, hi in zip(SCALAR_EDGES[:-1], SCALAR_EDGES[1:]))] for n, val in (("z", z), ("s", s))}
         zm = np.array([r[1] for r in q["z"] if r[1] is not None])
-        scalars[key] = dict(**op.scalar_signs(v, c, X[dy.INPUT], P), **q, z_range_over_mean=float(np.ptp(zm) / zm.mean()),
+        scalars[key] = dict(**op.scalar_signs(v, c, X[dy.INPUT], P, dy.SELF.stop), **q, z_range_over_mean=float(np.ptp(zm) / zm.mean()),
                             r_s_separation=float(np.corrcoef(s[P], sep[P])[0, 1]))
         sg, y = S[0] * (v @ X[dy.INPUT]), u @ XO[R]
         pooled, W, Y = op.level_form(c, sg, y, P, tr.bounds)

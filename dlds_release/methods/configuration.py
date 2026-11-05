@@ -1,26 +1,16 @@
-"""Where the two animals are relative to each other and how they move, from the CalMS21 keypoints (smoothed, sigma 1 frame).
-Each animal's frame: origin at the centroid of its 7 keypoints, x to its neck, y to its left; everything is read on t + 1."""
+"""Where two animals are relative to each other and how they move (Methods, "Partner geometry and kinematics"), from their keypoints
+(n, 7, 2) px in the MARS order.  Each animal's frame: origin at the centroid of its 7 keypoints, x towards its neck, y to its left."""
 
 from __future__ import annotations
 
-from functools import lru_cache
 from types import SimpleNamespace
 
 import numpy as np
 
-from ..data import dyadic as dy
-from ..data import keypoints as kpt
 from .angles import FPS, resultant, to_frame, wrap
 
-SIGMA = 1.0
-HIPS = (4, 5)
+NECK, TAIL, HIPS = 3, 6, (4, 5)
 GROUPS = ("same heading", "faces left", "opposite", "faces right")
-NECK, TAIL = 3, 6
-
-
-def keypoints(sid: int) -> np.ndarray:
-    """(2 mice, 2 xy, 7 keypoints, T) cleaned keypoints of one session"""
-    return kpt.smooth(kpt.clean(*dy.mars_keypoints(sid))[0], SIGMA).transpose(1, 2, 3, 0)
 
 
 def heading_group(h):
@@ -28,62 +18,43 @@ def heading_group(h):
     return np.select([np.abs(h) < np.pi / 4, (h >= np.pi / 4) & (h < 3 * np.pi / 4), np.abs(h) > 3 * np.pi / 4], [0, 1, 2], 3)
 
 
-@lru_cache(maxsize=None)
-def two_animals():
-    """Per transition on t + 1, pooled as dyadic.transitions(): both shapes (n, 7, 2) in their own frames, each centre in the
-    other's frame (px), the relative heading h = intruder - resident angle (rad) and its heading group"""
-    tr = dy.transitions()
-    RS, IS, IR, RI, H = [], [], [], [], []
-    for sid, n in zip(tr.sids, tr.n):
-        kin = keypoints(sid)
-        assert kin.shape[-1] >= n + 1, sid
-        Rk = kin[0][..., 1:n + 1].transpose(2, 1, 0)  # (n, 7, 2), frames t + 1
-        Ik = kin[1][..., 1:n + 1].transpose(2, 1, 0)
-        cR = Rk.mean(1)
-        aR = np.arctan2(*(Rk[:, NECK] - cR)[:, ::-1].T)
-        cI = Ik.mean(1)
-        aI = np.arctan2(*(Ik[:, NECK] - cI)[:, ::-1].T)
-        RS.append(to_frame(Rk - cR[:, None], aR[:, None]))
-        IS.append(to_frame(Ik - cI[:, None], aI[:, None]))
-        IR.append(to_frame(cI - cR, aR))
-        RI.append(to_frame(cR - cI, aI))
-        H.append(wrap(aI - aR))
-    H = np.concatenate(H)
-    return SimpleNamespace(resident=np.concatenate(RS), intruder=np.concatenate(IS), intruder_in_resident=np.concatenate(IR),
-                           resident_in_intruder=np.concatenate(RI), heading=H, group=heading_group(H))
+def two_animals(resident, intruder):
+    """per frame: both shapes in their own frames, each centre in the other's frame (px), the relative heading h = intruder -
+    resident angle (rad) and its heading group"""
+    cR, cI = resident.mean(1), intruder.mean(1)
+    aR = np.arctan2(*(resident[:, NECK] - cR)[:, ::-1].T)
+    aI = np.arctan2(*(intruder[:, NECK] - cI)[:, ::-1].T)
+    h = wrap(aI - aR)
+    return SimpleNamespace(resident=to_frame(resident - cR[:, None], aR[:, None]), intruder=to_frame(intruder - cI[:, None], aI[:, None]),
+                           intruder_in_resident=to_frame(cI - cR, aR), resident_in_intruder=to_frame(cR - cI, aI), heading=h,
+                           group=heading_group(h))
 
 
-def resident_centred(geo, idx):
-    """One group of frames in the resident's frame (px, x forward, y left): mean shapes (the intruder's at its mean position and
-    heading), intruder centres and the R of the intruder's bearing"""
+def group_summary(geo, idx):
+    """frames idx of two_animals() in the resident's frame: the mean shapes (the intruder's at its mean position and heading), the
+    intruder centres and the R of the intruder's bearing"""
     pos = geo.intruder_in_resident[idx]
     h = resultant(geo.heading[idx])[1]
-    return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ np.array([[np.cos(h), -np.sin(h)], [np.sin(h), np.cos(h)]]).T + pos.mean(0), dots=pos,
+    turn = np.array([[np.cos(h), -np.sin(h)], [np.sin(h), np.cos(h)]])
+    return dict(resident=geo.resident[idx].mean(0), intruder=geo.intruder[idx].mean(0) @ turn.T + pos.mean(0), dots=pos,
                 position_R=resultant(np.arctan2(pos[:, 1], pos[:, 0]))[0])
 
 
-def _cdiff(a):
-    v = np.full_like(a, np.nan)
-    v[1:-1] = (a[2:] - a[:-2]) / 2 * FPS
-    return v
+def kinematics(resident, intruder, fps=FPS):
+    """per frame of a session (px, px/s): the centroid distance, the chase and flee speeds along the line joining the centroids,
+    the resident's speed, and its neck and tail base from the hip midpoint along its body axis (NaN speeds at both ends)"""
+    def cdiff(a):
+        v = np.full_like(a, np.nan)
+        v[1:-1] = (a[2:] - a[:-2]) / 2 * fps
+        return v
 
-
-@lru_cache(maxsize=None)
-def kinematics(sid: int):
-    """Per transition of one session on t + 1 (px, px/s): centroid distance, chase / flee speed along the line joining them, speed;
-    neck and tail from the hip midpoint on the resident's x axis"""
-    n = dy.coefficients(sid).shape[1]
-    kin = keypoints(sid)
-    assert kin.shape[-1] >= n + 1, sid
-    R, I = kin[0].transpose(2, 1, 0), kin[1].transpose(2, 1, 0)  # (T, 7, 2)
-    cR, cI = R.mean(1), I.mean(1)
-    vR, vI = _cdiff(cR), _cdiff(cI)
+    cR, cI = resident.mean(1), intruder.mean(1)
+    vR, vI = cdiff(cR), cdiff(cI)
     gap = cI - cR
     dist = np.linalg.norm(gap, axis=1)
     toward = gap / (dist[:, None] + 1e-9)
-    axis = R[:, NECK] - cR
+    axis = resident[:, NECK] - cR
     axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
-    hips = R[:, list(HIPS)].mean(1)
-    q = dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), speed=np.linalg.norm(vR, axis=1),
-             neck=np.sum((R[:, NECK] - hips) * axis, 1), tail=np.sum((R[:, TAIL] - hips) * axis, 1))
-    return SimpleNamespace(**{k: v[1:n + 1] for k, v in q.items()})
+    hips = resident[:, list(HIPS)].mean(1)
+    return dict(distance=dist, chase=np.sum(vR * toward, 1), flee=np.sum(vI * toward, 1), speed=np.linalg.norm(vR, axis=1),
+                neck=np.sum((resident[:, NECK] - hips) * axis, 1), tail=np.sum((resident[:, TAIL] - hips) * axis, 1))

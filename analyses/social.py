@@ -21,7 +21,7 @@ def enrichment(tr, C, near):
         phase = P & (sg * C[m - 1] > 0)
         results[key], tests[key] = dict(op=m, sign=sg, n_present=int(phase.sum()), n_near=int((phase & near).sum())), {}
         for ref_name, ref in (("present", P), ("near", near)):
-            r = nulls.circular_shift_enrichment(phase & ref, ref, tr.labels, tr.bounds)
+            r = nulls.circular_shift_enrichment(phase & ref, tr.labels, ref, tr.bounds)
             results[key][ref_name] = {k: v.tolist() for k, v in r.items() if k != "null"}
             tests[key][ref_name] = {name: nulls.report(r["enrichment"][b], r["null"][b], f"enrichment of {name}", "the phase indicator, per session",
                                                        tail="upper" if r["enrichment"][b] >= r["null_mean"][b] else "lower")
@@ -33,19 +33,12 @@ def enrichment(tr, C, near):
 
 
 def bearing(tr, F, C):
-    P, bear, XO27 = tr.present, dy.intruder_bearing("next"), dy.produced_state()
     out = {}
     for m in (9, 15):
-        ud = op.output_axis(F[m - 1][dy.DIRC, dy.INPUT], C[m - 1], tr.X27[dy.INPUT], P)
-        a_u = float(np.arctan2(ud[1], ud[0]))
-        for sg, tag in ((1, "+"), (-1, "-")):
-            sel = P & (sg * C[m - 1] > 0)
-            a_pred = a_u if sg > 0 else float(ang.wrap(a_u + np.pi))
-            a_emp = ang.resultant(bear[sel])[1]
-            out[f"f_{m}{tag}"] = dict(axis=ud.tolist(), dirc_pred_deg=float(np.degrees(a_pred)), dirc_emp_deg=float(np.degrees(a_emp)),
-                                      dirc_delta_deg=float(np.degrees(abs(ang.wrap(a_emp - a_pred)))),
-                                      dirc_side=float(np.mean(sg * (ud @ XO27[dy.DIRC][:, sel]) > 0)))
-            e = out[f"f_{m}{tag}"]
+        b = op.bearing_prediction(F[m - 1][dy.DIRC, dy.INPUT], C[m - 1], tr.X27[dy.INPUT], tr.present, dy.intruder_bearing("next"),
+                                  dy.produced_state()[dy.DIRC])
+        for tag in ("+", "-"):
+            e = out[f"f_{m}{tag}"] = dict(axis=b["axis"], **b[tag])
             print(f"f_{m}{tag}: bearing predicted {e['dirc_pred_deg']:+.1f}, measured {e['dirc_emp_deg']:+.1f}, Delta "
                   f"{e['dirc_delta_deg']:.1f} deg, predicted side {e['dirc_side']:.3f}")
     return out
@@ -56,12 +49,12 @@ def scalars(tr, F, C):
     out = {}
     for m, name, R in ROWS:
         v = op.row_svd(F[m - 1][R, dy.INPUT], m_hat)[2]
-        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[m - 1], tr.X27[dy.INPUT], tr.present))
+        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[m - 1], tr.X27[dy.INPUT], tr.present, dy.SELF.stop))
     return out
 
 
 def headings(tr, C, near):
-    geo = cf.two_animals()
+    geo = cf.two_animals(*dy.animals_next())
     global_shape = geo.resident[tr.present].mean(0)
     results, tests, dots = {}, {}, {}
     for key, m, sg in PHASES:
@@ -72,21 +65,21 @@ def headings(tr, C, near):
         for g, name in enumerate(cf.GROUPS):
             sel = phase & (geo.group == g)
             idx = np.flatnonzero(sel)
-            cell = cf.resident_centred(geo, idx)
+            cell = cf.group_summary(geo, idx)
             groups.append(dict(name=name, n=int(idx.size), share=float(idx.size / phase.sum()), share_near=float(np.mean(geo.group[near] == g)),
-                               position_R=cell["position_R"], folds=nulls.enrichment(tr.labels, sel, near).tolist(), intruder=cell["intruder"].tolist(),
+                               position_R=cell["position_R"], folds=nulls.enrichment(sel, tr.labels, near).tolist(), intruder=cell["intruder"].tolist(),
                                resident=cell["resident"].tolist(),
                                deviation=(cell["resident"] - global_shape).tolist()))
             if sg > 0:
                 pts.append(cell["dots"][np.sort(rng.choice(idx.size, min(N_DOTS, idx.size), replace=False))].round(1).tolist())
         results[key] = dict(op=m, sign=sg, n=int(phase.sum()), heading_R=h_R, groups=groups,
-                            resident_phase=cf.resident_centred(geo, np.flatnonzero(phase))["resident"].tolist())
+                            resident_phase=cf.group_summary(geo, np.flatnonzero(phase))["resident"].tolist())
         if key in DRAWN:  # the group the figure draws: same heading for f_9+ (tested), the most attack-enriched one for f_15+
             label = DRAWN[key]
             draw = 0 if m == 9 else int(np.argmax([gr["folds"][label] for gr in groups]))
             results[key].update(drawn=draw, drawn_label=label)
             if m == 9:
-                r = nulls.circular_shift_enrichment(phase & (geo.group == draw), near, tr.labels, tr.bounds)
+                r = nulls.circular_shift_enrichment(phase & (geo.group == draw), tr.labels, near, tr.bounds)
                 tests[key] = nulls.report(r["enrichment"][label], r["null"][label], f"enrichment of {dy.LABELS[label]} in the {cf.GROUPS[draw]} group",
                                           "the group's indicator, per session")
             dots[key] = pts

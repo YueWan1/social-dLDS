@@ -18,14 +18,14 @@ def compute():
     for m, kind in dy.PREDICTION_KIND.items():
         key, c = f"f_{m}", C[m - 1]
         B = F[m - 1][dy.SELF, dy.INPUT] if kind == "row" else F[m - 1][dy.SELF, dy.SELF]  # the SELF output row, or SELF<-SELF
-        ph = op.phases(B, kind, c, tr.XI, tr.XO, P, thr)
+        ph = op.phases(B, kind, c, tr.XI, tr.XO, P)
         testable = op.testable(ph, n_valid)
-        shift = op.circular_shift_test(B, kind, c, tr.XI, tr.XO, P, tr.bounds, thr, min_frames=frames.MIN_FRAMES) if testable else {}
+        shift = op.prediction_test(B, kind, c, tr.XI, tr.XO, P, tr.bounds, min_frames=op.MIN_FRAMES) if testable else {}
         e = dict(op=m, kind=kind, block=BLOCK[kind], d_pred=ph["d_pred"].tolist(), n={t: ph[t]["n"] for t in ("+", "-")},
                  frac={t: ph[t]["n"] / n_valid for t in ("+", "-")}, phases={},
-                 **op.spectrum(B, kind, ph, c, tr.X27[dy.INPUT] if kind == "row" else None, P, thr))
+                 **op.spectrum(B, kind, ph, c, tr.X27[dy.INPUT] if kind == "row" else None, P))
         if kind == "row":
-            e["output_share_dirc"] = op.output_share(F[m - 1][dy.DIRC, dy.INPUT], c, tr.X27[dy.INPUT], P, thr)
+            e["output_share_dirc"] = op.output_share(F[m - 1][dy.DIRC, dy.INPUT], c, tr.X27[dy.INPUT], P)
         tests[key], null_display[key] = {}, {}
         for tag, sign in (("+", 1), ("-", -1)):
             p = ph[tag]
@@ -53,7 +53,7 @@ def compute():
         print("; ".join(cells))
     return dict(
         settings=dict(frames="present transitions; the pose on the produced frame x_{t+1}", threshold=thr, n_present=n_valid,
-                      n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_frames=frames.MIN_FRAMES, max_frac=frames.MAX_FRAC),
+                      n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_frames=op.MIN_FRAMES, max_frac=op.MAX_FRAC),
         results=dict(operators=results), tests=dict(circular_shift=tests), claims=claims,
         display=dict(xbar=tr.XI[:, P].mean(1).tolist(), self_px=K.tolist(), null=null_display))
 

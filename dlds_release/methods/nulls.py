@@ -1,4 +1,5 @@
-"""The circular-shift null (per-session rotations of a series, three ways to evaluate a statistic), shuffle test and p values."""
+"""The statistical tests (Methods, "Statistical tests"): the circular-shift null (per-session rotations of a series, three ways to
+evaluate a statistic, the enrichment of labels), the shuffle test of a matrix's entries, and p values."""
 
 from __future__ import annotations
 
@@ -70,13 +71,13 @@ def circular_shift_sums(X, mask, bounds, lags):
     return obs, null
 
 
-def enrichment(labels, active, reference, n_labels=4):
+def enrichment(active, labels, reference, n_labels=4):
     """E_b = P(label b | active and reference) / P(label b | reference) per label: circular_shift_enrichment without its null"""
     a, r = labels[active & reference], labels[reference]
     return np.array([np.mean(a == b) / np.mean(r == b) for b in range(n_labels)])
 
 
-def circular_shift_enrichment(active, reference, labels, bounds, n_labels=4, n_shift=N_SHIFT, seed=SEED, drop=None):
+def circular_shift_enrichment(active, labels, reference, bounds, n_labels=4, n_shift=N_SHIFT, seed=SEED, drop=None):
     """Enrichment of each label on the reference frames where active is on, against per-session shifts of active (reference
     and labels fixed): dict(enrichment, null_mean, null_sd, p_upper, p_lower, null); sessions < 50 transitions or drop left out"""
     lags = session_lags(bounds, n_shift, seed)

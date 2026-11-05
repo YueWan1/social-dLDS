@@ -9,7 +9,7 @@ BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 
 def compute():
-    cache = dec.Cache()
+    cache = dec.Cache(paths.OUT / "analyses" / "decoding_cache.json")
     tr = dy.transitions()
     C = dy.pooled_coefficients()[:, tr.present]
     labels, session = tr.labels[tr.present], tr.session[tr.present]
@@ -17,14 +17,14 @@ def compute():
     rng = np.random.default_rng(dec.PAIRED_SEED)
     for b in BEHAVIOURS:
         name = dy.LABELS[b]
-        sessions = dec.eligible(labels, session, len(tr.sids), b)
+        sessions = dec.eligible(labels, session, b, dy.ELIGIBLE[b])
 
         def evaluate(ops):
             ops = sorted(ops)
-            return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[o - 1 for o in ops]].T, labels, session, sessions, b)
+            return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[o - 1 for o in ops]].T, labels, session, b, sessions)
 
         print(f"{name}: {len(sessions)} sessions", flush=True)
-        rungs = dec.greedy_minimum(evaluate)
+        rungs = dec.greedy_minimum(evaluate, dy.DECODED)
         A = [evaluate(tuple(g["ops"]))[0] for g in rungs]
         W = evaluate(tuple(rungs[-1]["ops"]))[1]
         idx = rng.integers(0, len(sessions), size=(dec.N_PAIRED, len(sessions)))  # shared by every comparison
@@ -47,8 +47,8 @@ def compute():
              test=f"paired session bootstrap, N {dec.N_PAIRED}"),
     ]
     return dict(
-        settings=dict(frames="present transitions", label="produced frame", protocol=dec.PROTOCOL, candidates=list(dec.CANDIDATES),
-                      eligible={dy.LABELS[b]: v for b, v in dec.ELIGIBLE.items()},
+        settings=dict(frames="present transitions", label="produced frame", protocol=dec.PROTOCOL, candidates=list(dy.DECODED),
+                      eligible={dy.LABELS[b]: v for b, v in dy.ELIGIBLE.items()},
                       model="StandardScaler + logistic regression (balanced classes, max_iter 500), leave one session out",
                       auc="held-out sessions' AUCs weighted by n_pos x n_neg", n_boot=dec.N_BOOT, boot_seed=0, n_paired=dec.N_PAIRED,
                       paired_seed=dec.PAIRED_SEED),

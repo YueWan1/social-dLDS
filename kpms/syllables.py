@@ -80,6 +80,6 @@ def enrichment(behaviour: int, n_shift=nulls.N_SHIFT, seed=nulls.SEED) -> dict[i
     Z, _ = on_transitions()
     out = {}
     for s in substantive():
-        r = nulls.circular_shift_enrichment(tr.present & (Z == s), tr.present, tr.labels, tr.bounds, n_shift=n_shift, seed=seed)
+        r = nulls.circular_shift_enrichment(tr.present & (Z == s), tr.labels, tr.present, tr.bounds, n_shift=n_shift, seed=seed)
         out[s] = dict(enrichment=float(r["enrichment"][behaviour]), p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.present & (Z == s))))
     return out

@@ -8,8 +8,6 @@ import numpy as np
 
 THRESHOLD = 0.0  # an operator is active when its coefficient is exactly non-zero
 POSE_FRAME = "next"  # x_{t+1}
-MIN_FRAMES = 500  # a phase is tested with at least this many transitions
-MAX_FRAC = 0.95  # and on at most this share of them
 
 
 def table(sids, n, valid, **per_session):

@@ -29,14 +29,13 @@ def compute():
     gap = float(nz[order[9]] / nz[order[10:]].max())
     activation = dict(nonzero_pct=nz.tolist(), positive=(C > 0).mean(1).tolist(), negative=(C < 0).mean(1).tolist(),
                       order=[int(i) + 1 for i in order], gap_rank10_rank11=gap)
-    operators = {f"f_{m}": dict(op=m, family=family(m), block_profile=op.block_profile(F[m - 1]).tolist(), active=float(np.mean(C[m - 1] != 0)),
+    operators = {f"f_{m}": dict(op=m, family=family(m), block_profile=op.block_profile(F[m - 1], dy.BLOCKS).tolist(), active=float(np.mean(C[m - 1] != 0)),
                                 positive=float(np.mean(C[m - 1] > 0)), negative=float(np.mean(C[m - 1] < 0))) for m in range(1, 16)}
     rng = np.random.default_rng(nulls.SHUFFLE_SEED)
     tests = {}
     for m in ENGAGED:
         blocks = READ_PARTNER.get(m) or READ_ROWS.get(m, []) + READ_DIRC.get(m, [])
-        idx = [dy.BLOCK_PAIRS.index(k) for k in blocks]
-        obs, null = nulls.shuffle(lambda M: op.block_profile(M)[idx].sum(), F[m - 1], rng)
+        obs, null = op.concentration_test(F[m - 1], dy.BLOCKS, blocks, rng)
         tests[f"f_{m}"] = nulls.report(obs, null, "share of the block profile in the read blocks", f"the 729 entries of f_{m}",
                                        seed=nulls.SHUFFLE_SEED)
         operators[f"f_{m}"].update(boxes=[f"{r}<-{s}" for r, s in blocks], solid=[f"{r}<-{s}" for r, s in READ_ROWS.get(m, [])],

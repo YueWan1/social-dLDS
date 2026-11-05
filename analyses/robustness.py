@@ -5,7 +5,7 @@ is exactly non-zero.  Needs the re-fitted coefficients (bash reproduce.sh data, 
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
-from dlds_release.methods import nulls
+from dlds_release.methods import nulls, operators as op
 
 # P_FLOOR: the smallest p of 1,000 circular shifts
 P_FLOOR, MIN_NEAR, MIN_FOLD, OTHER_P = 1 / 1001, 500, 2.0, 0.01
@@ -80,7 +80,7 @@ def specific_phases(C, tr, near, ig):
             act_k = tr.present & (sg * C[k] > 0)
             if (act_k & near).sum() < MIN_NEAR:
                 continue
-            r = nulls.circular_shift_enrichment(act_k, near, tr.labels, tr.bounds)
+            r = nulls.circular_shift_enrichment(act_k, tr.labels, near, tr.bounds)
             e, mu, p = r["enrichment"], r["null_mean"], r["p_upper"]
             invest.append(dict(op=k + 1, sign=sg, enrichment=float(e[dy.INVESTIGATION]), null_mean=float(mu[dy.INVESTIGATION]),
                                p=float(p[dy.INVESTIGATION])))
@@ -89,7 +89,7 @@ def specific_phases(C, tr, near, ig):
                     continue
                 others = min(p[o] for o in range(4) if o != b)
                 top = int(np.bincount(tr.session[act_k & near & (tr.labels == b)], minlength=len(tr.sids)).argmax())
-                p_drop = float(nulls.circular_shift_enrichment(act_k, near, tr.labels, tr.bounds, drop=top)["p_upper"][b])
+                p_drop = float(nulls.circular_shift_enrichment(act_k, tr.labels, near, tr.bounds, drop=top)["p_upper"][b])
                 test = nulls.report(e[b], r["null"][b], f"enrichment of {dy.LABELS[b]} on the near frames", "the phase indicator, per session")
                 spec[b].append(dict(op=k + 1, sign=sg, n_near=int((act_k & near).sum()), test=test, p_other_min=float(others),
                                     top_session=int(tr.sids[top]), p_without_top_session=p_drop,
@@ -122,15 +122,9 @@ def name(kind, seed):
     return "F_30" if kind == "published" else f"{kind} seed {seed}"
 
 
-def unit_rows(X, mask):
-    """the rows of X on the mask, centred and scaled to norm 1, so that the dot product of two rows is their Pearson r"""
-    X = X[:, mask] - X[:, mask].mean(1, keepdims=True)
-    return X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-12)
-
-
 def f8_in_f15(A, Au, B, PR):
     """the re-fit operator closest to |c_15|, and r of its |c| with |c_15| plus each other operator of F_30"""
-    Bu = unit_rows(B, PR)
+    Bu = op.unit_rows(B, PR)
     RF = Au @ Bu.T  # canonical operator x re-fit operator
     j = int(RF[I15].argmax())
 
@@ -181,7 +175,7 @@ def compute():
             tests[u][key] = out[u]["phases"]
         if rel is None:  # F_30: the |c| the re-fits are matched against
             A = np.abs(C)
-            Au = unit_rows(A, PR)
+            Au = op.unit_rows(A, PR)
         else:
             f8.append(dict(kind=kind, seed=seed, **f8_in_f15(A, Au, np.abs(C), PR)))
         print(f"{key:<18} " + " ".join(f"{f} {'Y' if out[f]['passed'] else '.'}" for f in FUNCTIONS)

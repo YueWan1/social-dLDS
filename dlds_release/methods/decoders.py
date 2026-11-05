@@ -1,5 +1,6 @@
-"""Decoding the labelled behaviours from the coefficients (or the keypoint-MoSeq syllables): leave-one-session-out AUC on the
-present transitions (labels of t + 1), the greedy-minimum ladder and the session bootstrap."""
+"""Decoding a labelled behaviour from per-frame features (Methods, "Behavior decoding"): one-vs-rest logistic regression with
+balanced classes, leave one session out, the held-out sessions' AUCs weighted by n_pos x n_neg, the greedy-minimum ladder, the
+session bootstrap, and a cache of the fits."""
 
 from __future__ import annotations
 
@@ -12,17 +13,14 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ..data import dyadic as dy, paths
-
-ELIGIBLE = {dy.ATTACK: 0.005, dy.MOUNT: 0.01, dy.INVESTIGATION: 0.02}
-CANDIDATES = (4, 2, 3, 6, 9, 15, 11, 10)  # the eight interpreted operators
 N_BOOT, N_JOBS = 200, 12
 N_PAIRED, PAIRED_SEED = 10000, 20261022  # the paired session bootstrap of the comparisons in the text
 PROTOCOL = "present, label t+1, v2"  # stamps the cache: a cache written under another protocol is discarded
 
 
-def eligible(labels, session, n_sessions, behaviour):
-    return [i for i in range(n_sessions) if np.mean(labels[session == i] == behaviour) >= ELIGIBLE[behaviour]]
+def eligible(labels, session, behaviour, share):
+    """the sessions (indices) in which the behaviour fills at least this share of the frames"""
+    return [int(i) for i in np.unique(session) if np.mean(labels[session == i] == behaviour) >= share]
 
 
 def _fold(X, y, session, held, train_sessions):
@@ -35,7 +33,7 @@ def _fold(X, y, session, held, train_sessions):
     return held, float(roc_auc_score(yt, p)), float(npos * (yt.size - npos))
 
 
-def per_session(X, labels, session, sessions, behaviour, n_jobs=N_JOBS):
+def per_session(X, labels, session, behaviour, sessions, n_jobs=N_JOBS):
     """[(held-out session, AUC, n_pos x n_neg)] over the eligible sessions, leave one session out"""
     y = (labels == behaviour).astype(int)
     out = Parallel(n_jobs=n_jobs)(delayed(_fold)(X, y, session, h, [s for s in sessions if s != h]) for h in sessions)
@@ -53,7 +51,7 @@ def boot_sd(auc, w, n_boot=N_BOOT, seed=0):
     return float(np.std([weighted(auc[i], w[i]) for i in (rng.integers(0, auc.size, auc.size) for _ in range(n_boot))], ddof=1))
 
 
-def greedy_minimum(evaluate, candidates=CANDIDATES):
+def greedy_minimum(evaluate, candidates):
     """Rungs from the single operator with the lowest AUC, each step adding the one that gives the lowest AUC; evaluate(ops) ->
     (per-session AUC, weight)"""
     cur, rem, rungs = [], list(candidates), []
@@ -71,14 +69,15 @@ class Cache:
     """Per-session AUCs of feature sets in a json file, keyed by 'behaviour|feature set' (the fits take about 100 s);
     delete the file to refit"""
 
-    def __init__(self, path=None):
-        self.path = path or paths.out_dir("analyses") / "decoding_cache.json"
+    def __init__(self, path):
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
         data = json.loads(self.path.read_text()) if self.path.exists() else {}
         self.data = data if data.get("protocol") == PROTOCOL else {"protocol": PROTOCOL}
 
-    def get(self, key, X, labels, session, sessions, behaviour):
+    def get(self, key, X, labels, session, behaviour, sessions):
         if key not in self.data:
-            self.data[key] = per_session(X, labels, session, sessions, behaviour)
+            self.data[key] = per_session(X, labels, session, behaviour, sessions)
             self.path.write_text(json.dumps(self.data))
             print(f"  {key:<40} AUC {weighted(*np.array(self.data[key])[:, 1:].T):.3f}", flush=True)
         r = np.array(self.data[key])

@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import frames, paths
+from . import frames, keypoints, paths
 from .features import (BLOCK_PAIRS, BLOCKS, DIRC, DIST, DIST_NAMES, DIST_ORDER, INPUT, SELF,  # noqa: F401  (re-exported)
                        normalise, pixels_per_unit)
 
@@ -17,6 +17,8 @@ GEOMETRY_ROWS = {4: ("DIST", DIST), 11: ("DIRC", DIRC), 10: ("DIRC", DIRC)}
 FAMILY = {**{m: "substrate" for m in SUBSTRATE}, **{m: "geometry" for m in GEOMETRY}, **{m: "social" for m in SOCIAL}}
 LABELS = ("attack", "investigation", "mount", "other")  # CalMS21 codes 0..3
 ATTACK, INVESTIGATION, MOUNT, OTHER = range(4)
+DECODED = (4, 2, 3, 6, 9, 15, 11, 10)  # the eight interpreted operators, the candidates of the decoding ladder
+ELIGIBLE = {ATTACK: 0.005, MOUNT: 0.01, INVESTIGATION: 0.02}  # decoding: sessions where the behaviour fills at least this share
 
 _STAMP = "M15_l1_0.4_smooth_0.15_Flr_2.0_FlrDecay_0.997_decorr_0.1_D27_iter300_snips350/infer_l1_0.4_smooth_0.15"
 REFITS = ([("all_frames", s, f"full_cs/seed{s}") for s in (1, 2)]
@@ -52,6 +54,21 @@ def _calms21(sid: int, what: str) -> np.ndarray:
 def mars_keypoints(sid: int):
     """(T, mouse, xy, keypoint) px, mouse 0 the resident, and the confidences (T, mouse, keypoint)"""
     return _calms21(sid, "keypoints").astype(float), _calms21(sid, "scores")
+
+
+@lru_cache(maxsize=None)
+def animals(sid: int):
+    """the resident's and the intruder's keypoints (T, 7, 2) px of one session, low-confidence samples interpolated and smoothed"""
+    kp = keypoints.smooth(keypoints.clean(*mars_keypoints(sid))[0])
+    return kp[:, 0].transpose(0, 2, 1), kp[:, 1].transpose(0, 2, 1)
+
+
+@lru_cache(maxsize=None)
+def animals_next():
+    """animals() on the produced frame t + 1 of every transition, pooled as transitions()"""
+    tr = transitions()
+    pairs = [animals(s) for s in tr.sids]
+    return tuple(np.concatenate([p[i][1:k + 1] for p, k in zip(pairs, tr.n)]) for i in (0, 1))
 
 
 @lru_cache(maxsize=None)

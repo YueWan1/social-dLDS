@@ -1,6 +1,8 @@
 """How do the operators unfold in time around the labelled bouts: the gate f_4, the c_9 pulses of mount and the f_15+ events of
 attack?  Reads u_9 from the result of analyses/action_prediction.py."""
 
+from types import SimpleNamespace
+
 import numpy as np
 
 from dlds_release.data import dyadic as dy, frames, paths
@@ -12,18 +14,13 @@ PH = np.linspace(0, 1, 41)  # the landmark axis of a pulse
 POST = 8  # transitions after an event's peak over which the flee speed is averaged
 
 
-def median_iqr(v):
-    v = np.asarray([x for x in v if x is not None])
-    return dict(n=int(v.size), median=float(np.median(v)), q1=float(np.percentile(v, 25)), q3=float(np.percentile(v, 75)))
-
-
 def bout_windows(tr, C, b, m, half, bearing):
     ev, W = [], {}
     for i, sid, sl in frames.sessions(tr):
         c, lab, pres = C[:, sl], tr.labels[sl], tr.present[sl]
-        for a, e in evt.bouts(lab, pres, b):
+        for a, e in evt.bouts(lab, b, pres):
             ev.append(dict(session=sid, onset=int(a), offset=int(e), side=0 if m else evt.majority_side(bearing[sl], a, e),
-                           gate=evt.gate(c[3], a, e), first_on=evt.first_on_after_close(c[m - 1], c[3], a, e) if m else None))
+                           gate=evt.gate(c[3], a, e), first_on=evt.first_on(c[m - 1], c[3], a, e) if m else None))
             for key, t0 in (("on", a), ("off", e)):
                 rows = dict(a4=np.abs(evt.window(c[3], t0, half)))
                 rows.update(dict(c=evt.window(c[m - 1], t0, half)) if m else dict(c2=evt.window(c[1], t0, half), c6=evt.window(c[5], t0, half)))
@@ -33,7 +30,7 @@ def bout_windows(tr, C, b, m, half, bearing):
 
 
 def gate_summary(G):
-    return dict(close=median_iqr([g["close"] for g in G]), reopen=median_iqr([g["reopen"] for g in G]),
+    return dict(close=evt.median_iqr([g["close"] for g in G]), reopen=evt.median_iqr([g["reopen"] for g in G]),
                 closed_all=float(np.mean([g["closed_all"] for g in G])))
 
 
@@ -71,7 +68,7 @@ def bouts(tr, C):
         ev, W = bout_windows(tr, C, b, m, half, bearing)
         res = dict(code=b, n=len(ev), sessions=len({x["session"] for x in ev}), gate=gate_summary([x["gate"] for x in ev]), **around(W, half, m))
         if m:
-            res.update(op=m, first_on=median_iqr([x["first_on"] for x in ev]))
+            res.update(op=m, first_on=evt.median_iqr([x["first_on"] for x in ev]))
             print(f"{dy.LABELS[b]}: {res['n']} bouts; closed at onset {res['on']['closed_at_zero']:.2f}; closing "
                   f"{res['gate']['close']['median']:+.2f} s, reopening {res['gate']['reopen']['median']:+.2f} s; first f_{m}+ "
                   f"{res['first_on']['median']:+.2f} s; c peak {res['on']['peak_s']:+.2f} / {res['off']['peak_s']:+.2f} s")
@@ -96,9 +93,8 @@ def pulses(tr, C, fold, kin, near):
     for i, sid, sl in frames.sessions(tr):
         c, kq, fo = C[8, sl], kin[sid], fold[sl]
         for a, p, b in evt.pulses(c, near[sl]):
-            ph = evt.landmark_phase(a, p, b)
             for k, v in (("c9", c), ("fold", fo), ("neck", kq.neck - kq.neck[a]), ("tail", kq.tail - kq.tail[a])):
-                R[k].append(np.interp(PH, ph, v[a:b + 1]))
+                R[k].append(evt.on_landmarks(v, (a, p, b), PH))
             per.append(dict(session=sid, dur=(b - a) / evt.FPS, rise=fo[p] - fo[a], fall=fo[p] - fo[b], neck=kq.neck[p] - kq.neck[a],
                             tail=kq.tail[p] - kq.tail[a]))
     R = {k: np.array(v) for k, v in R.items()}
@@ -152,7 +148,7 @@ def events(tr, C, kin):
 def pulses_events(tr, C, A):
     d_pred, xbar = np.asarray(A["results"]["operators"]["f_9"]["d_pred"]), np.asarray(A["display"]["xbar"])
     fold = d_pred @ (tr.XO - xbar[:, None])  # pose along u_9 (normalised units), produced frame
-    kin = {sid: cf.kinematics(sid) for sid in tr.sids}
+    kin = {sid: SimpleNamespace(**{k: v[1:n + 1] for k, v in cf.kinematics(*dy.animals(sid)).items()}) for sid, n in zip(tr.sids, tr.n)}  # on t + 1
     return dict(example=example(tr, C, fold), pulses=pulses(tr, C, fold, kin, dy.near(C)), events=events(tr, C, kin))
 
 

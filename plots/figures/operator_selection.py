@@ -1,5 +1,5 @@
-"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/dictionary.json)
-and f_8 in f_15's unit in the re-fits (out/analyses/robustness.json); one pdf per panel in out/figures/operator_selection/."""
+"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/dyadic/dictionary.json)
+and f_8 in f_15's unit in the re-fits (out/analyses/dyadic/robustness.json); one pdf per panel in out/figures/operator_selection/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -63,16 +63,16 @@ def engaged_rows(G):
 
 
 def main():
-    G = paths.read_result("dictionary")
+    G = paths.read_result("dyadic/dictionary")
     act, rows, pairs = G["results"]["activation"], engaged_rows(G), G["settings"]["block_pairs"]
-    refits = paths.read_result("robustness")["results"]["f8_in_f15"]
+    refits = paths.read_result("dyadic/robustness")["results"]["f8_in_f15"]
     out = paths.out_dir("figures", "operator_selection")
 
     fig, ax = plt.subplots(figsize=(6, 3.5))
     draw_activation(ax, act)
     ax.set_xticks(range(15), [lb.op(m) for m in act["order"]], rotation=90)
     ax.set_ylabel(r"frames with $c_m\neq0$ (%)")
-    ax.text(9.8, 30, f"gap {lb.fold(act['gap_rank10_rank11'])}", ha="left", va="center")
+    ax.text(9.8, 30, f"gap {lb.fold(act['gap'])}", ha="left", va="center")
     ax.set_title("activation of each operator")
     style.save_panel(fig, out / "activation.pdf")
 

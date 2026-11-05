@@ -1,4 +1,4 @@
-"""The operators in time (Fig 7a-c, e, f), from out/analyses/timecourse.json and decoding.json; one pdf per panel in
+"""The operators in time (Fig 7a-c, e, f), from out/analyses/dyadic/timecourse.json and decoding.json; one pdf per panel in
 out/figures/temporal_dynamics/.  The syllable parts need the keypoint-MoSeq analyses (kpms/analyses/) and are left out without them."""
 
 import matplotlib.pyplot as plt
@@ -316,7 +316,7 @@ def ladders(dc, ds, path):
 
 
 def main():
-    G = paths.read_result("timecourse")
+    G = paths.read_result("dyadic/timecourse")
     S, R = G["settings"], G["results"]
     out = paths.out_dir("figures", "temporal_dynamics")
     x = np.arange(-S["margin"], S["margin"]) / S["fps"]
@@ -327,7 +327,7 @@ def main():
     chase_flee(R["events"], out / "chase_flee_around_f15.pdf")
     investigation(R["bouts"]["investigation"], R["mean_c"], optional_statistics("timecourse_syllables"), S["fps"], S["half_e"],
                   out / "investigation_by_side.pdf")
-    ladders(paths.read_result("decoding")["results"], optional_statistics("decoding_syllables"), out / "decoding_ladders.pdf")
+    ladders(paths.read_result("dyadic/decoding")["results"], optional_statistics("decoding_syllables"), out / "decoding_ladders.pdf")
 
 
 if __name__ == "__main__":

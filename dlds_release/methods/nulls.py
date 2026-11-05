@@ -20,7 +20,9 @@ def p_lower(obs, null):
 
 
 def p_text(p, n_null):
-    return f"< {1 / n_null:g} (the floor)" if p <= (1 + 1e-9) / (n_null + 1) else f"{p:.3f}"
+    if p <= (1 + 1e-9) / (n_null + 1):
+        return f"< {1 / n_null:g} (the floor)"
+    return f"{p:.3f}" if p >= 0.001 else f"{p:.1e}"
 
 
 def report(obs, null, statistic, shifted, tail="upper", seed=SEED, **extra):

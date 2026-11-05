@@ -13,8 +13,9 @@ usage() {
     cat <<'EOF'
 Usage: bash reproduce.sh <target>
 
-  data             once: CalMS21 Task 1 from CaltechDATA (457 MB) -> per-session arrays -> FEATURE27; F_30's coefficients
-                   (derived/), the keypoint-MoSeq fit and the re-fit coefficients (GitHub release, 190 MB)
+  data             once: CalMS21 Task 1 from CaltechDATA (457 MB) and the open-field recordings from Zenodo (288 MB) -> the
+                   features of both datasets; their coefficients (derived/), the keypoint-MoSeq fit and the re-fit coefficients
+                   (GitHub release, 190 MB)
                    [--videos: also the 26 GB CalMS21 videos, for the video frames of Fig 7d, e]
   all              every analysis (out/analyses/, the claims in conclusions.md) and every figure panel (out/figures/), then
                    the comparison with the published results in reproduction/ (about 4 min)
@@ -30,12 +31,14 @@ target="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$target" in
     data)
-        raw=$("$PYTHON" -c "from dlds_release.data import paths; print(paths.RAW_ROOT)")
-        if [ $# -gt 0 ] || ! find "$raw/calms21" -name calms21_task1_train.json 2>/dev/null | grep -q .; then
+        raw=$("$PYTHON" -c "from dlds_release.data import open_field, paths; print(paths.RAW_ROOT, open_field.RAW)")
+        if [ $# -gt 0 ] || ! find "${raw% *}/calms21" -name calms21_task1_train.json 2>/dev/null | grep -q .; then
             bash features/fetch_calms21.sh "$@"
         fi
+        ls "${raw#* }"/*.h5 >/dev/null 2>&1 || bash features/fetch_open_field.sh
         "$PYTHON" features/calms21_to_npy.py
-        "$PYTHON" features/build_feature27_dyadic.py --reuse-existing
+        "$PYTHON" features/build_features.py --dataset calms21
+        "$PYTHON" features/build_features.py --dataset open_field
         "$PYTHON" scripts/data.py
         ;;
     all)

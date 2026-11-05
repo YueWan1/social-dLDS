@@ -1,26 +1,30 @@
-"""The claims of every analysis in one table (conclusions.md); an analysis without its json (not run or failed) is named first."""
+"""The claims of every analysis of both datasets in one table (conclusions.md); an analysis without any json (not run or failed) is
+named first."""
 
 from pathlib import Path
 
 from dlds_release.data import paths
 
 ANALYSES = sorted(p.stem for p in Path(__file__).resolve().parent.glob("*.py") if p.stem != "conclusions")
+DATASETS = ("dyadic", "single")
 
 
 def main():
-    rows, missing = [], []
-    for name in ANALYSES:
-        if (paths.OUT / "analyses" / f"{name}.json").exists():
-            rows += paths.read_result(name).get("claims", [])
-        else:
-            missing.append(name)
-    lines = ["| id | claim | value | test |", "|---|---|---|---|"] + [f"| {c['id']} | {c['claim']} | {c['value']} | {c['test']} |" for c in rows]
+    rows, found = [], set()
+    for ds in DATASETS:
+        for name in ANALYSES:
+            if (paths.OUT / "analyses" / ds / f"{name}.json").exists():
+                found.add(name)
+                rows += [dict(c, dataset=ds) for c in paths.read_result(f"{ds}/{name}").get("claims", [])]
+    lines = ["| dataset | id | claim | value | test |", "|---|---|---|---|---|"] + [
+        f"| {c['dataset']} | {c['id']} | {c['claim']} | {c['value']} | {c['test']} |" for c in rows]
+    missing = [a for a in ANALYSES if a not in found]
+    note = "Not included, no out/analyses/<dataset>/<topic>.json (run analyses/<topic>.py): " + ", ".join(missing) if missing else ""
     if missing:
-        note = "Not included, no out/analyses/<topic>.json (run analyses/<topic>.py): " + ", ".join(missing)
         lines = [note, ""] + lines
     (paths.out_dir("analyses") / "conclusions.md").write_text("\n".join(lines) + "\n")
     for c in rows:
-        print(f"{c['id']}\n    {c['claim']}\n    {c['value']}\n    test: {c['test']}")
+        print(f"{c['dataset']} {c['id']}\n    {c['claim']}\n    {c['value']}\n    test: {c['test']}")
     print(f"{len(rows)} claims -> {paths.out_dir('analyses') / 'conclusions.md'}" + (f"; {note}" if missing else ""))
 
 

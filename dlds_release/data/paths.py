@@ -32,17 +32,16 @@ RAW_ROOT = _root("SOCIAL_DLDS_RAW_ROOT", "raw_data_root", ROOT / "data")
 RESULTS_ROOT = _root("SOCIAL_DLDS_RESULTS_ROOT", "results_root", ROOT / "dLDS" / "results")
 OUT = _root("SOCIAL_DLDS_OUT", "out_root", REPO / "out")
 DERIVED = REPO / "derived"
-DICTIONARY = DERIVED / "dyadic" / "F_universal.npy"  # F_30
-VIDEOS = RAW_ROOT / "calms21" / "task1_videos_mp4" / "train"  # optional: only the video frames need them
-
-# the inputs in results_root that bash reproduce.sh data makes
+# the inputs in results_root that bash reproduce.sh data makes, by dataset
 INPUTS = {
     "calms21_raw": "calms21_raw",
-    "feature27": "feature_inputs_feature27_kp1p0_pose0p5",
-    "dyadic_cs": "universal_feature27_kp1p0_pose0p5_meanF30_cs/M15_l1_0.4_smooth_0.15_Flr_2.0_FlrDecay_0.997_decorr_0.1_D27_iter300_snips350/"
-                 "infer_l1_0.4_smooth_0.15",
-    "moseq_dyadic": "keypoint_moseq/results.h5",
+    "features_calms21": "features/calms21",
+    "features_open_field": "features/open_field",
+    "dyadic_cs": "fits/calms21/coefficients",
+    "moseq_dyadic": "fits/calms21/keypoint_moseq/results.h5",
+    "single_cs": "fits/open_field/coefficients",
 }
+VIDEOS = RAW_ROOT / "calms21" / "task1_videos_mp4" / "train"  # optional: only the video frames need them
 _DATA = "bash reproduce.sh data"
 NEXT_STEP = {"moseq_dyadic": _DATA + " (a GitHub release asset); or bash fit.sh kpms (about 2.5 h)",
              "refits": _DATA + " (a GitHub release asset); or bash fit.sh refits (about 4 min)"}
@@ -82,6 +81,7 @@ def out_dir(*parts: str) -> Path:
 def write_result(name: str, data, group: str = "analyses", **dump) -> Path:
     """out/<group>/<name>.json (group 'analyses' for the analyses, 'statistics/kpms' for the keypoint-MoSeq ones)"""
     path = out_dir(group) / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, **dump))
     print("wrote", path)
     return path

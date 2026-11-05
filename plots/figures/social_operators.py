@@ -1,4 +1,4 @@
-"""The social operators f_9 and f_15 (Fig 6), from out/analyses/action_prediction.json and social.json; one pdf per panel in
+"""The social operators f_9 and f_15 (Fig 6), from out/analyses/dyadic/action_prediction.json and social.json; one pdf per panel in
 out/figures/social_operators/."""
 
 import matplotlib.pyplot as plt
@@ -140,7 +140,7 @@ def prediction_key():
 
 
 def main():
-    A, S = paths.read_result("action_prediction"), paths.read_result("social")
+    A, S = paths.read_result("dyadic/action_prediction"), paths.read_result("dyadic/social")
     s = view(A, S)
     L = scales(s)
     floor = 1 / (S["settings"]["n_shift"] + 1)

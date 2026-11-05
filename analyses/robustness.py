@@ -36,8 +36,8 @@ def bend_substrate(Cp, tr, lat_thr):
     """(result, thresholds): phases on >= 5% of frames whose nose lateral offset from the mean input pose (px, + = left) reaches
     half of F_30's largest left / right offset; lat_thr None: F_30 itself, which sets them"""
     K = dy.self_px()
-    xbar = tr.XI[:, tr.present].mean(1)
-    XO = tr.XO[:, tr.present]
+    xbar = tr.X[dy.SELF][:, tr.mask].mean(1)
+    XO = tr.X_next[dy.SELF][:, tr.mask]
     lat = {}
     for k in range(15):
         for sg in (1, -1):
@@ -77,7 +77,7 @@ def specific_phases(C, tr, near, ig):
         if k == ig:
             continue
         for sg in (1, -1):
-            act_k = tr.present & (sg * C[k] > 0)
+            act_k = tr.mask & (sg * C[k] > 0)
             if (act_k & near).sum() < MIN_NEAR:
                 continue
             r = nulls.circular_shift_enrichment(act_k, tr.labels, near, tr.bounds)
@@ -102,12 +102,12 @@ def specific_phases(C, tr, near, ig):
 def functions(F, C, tr, lat_thr=None):
     """(results per function, bend thresholds (px), slot of the dictionary's gate, its near mask) for F with C pooled as tr;
     lat_thr: the bend thresholds, calibrated on F_30 (None) and passed on to the re-fits"""
-    Cp = C[:, tr.present]
+    Cp = C[:, tr.mask]
     on = Cp != 0
     act = on.mean(1)
-    gate, ig = distance_gate(on, tr.separation[tr.present])
+    gate, ig = distance_gate(on, tr.separation[tr.mask])
     bend, lat_thr = bend_substrate(Cp, tr, lat_thr)
-    near = tr.present & (C[ig] == 0)  # the near frames: the dictionary's own gate exactly zero
+    near = tr.mask & (C[ig] == 0)  # the near frames: the dictionary's own gate exactly zero
     phases, invest = specific_phases(C, tr, near, ig)
     out = dict(hold=forward_hold(F, Cp, on, act), gate=gate, bend=bend, compass=bearing_compass(F, Cp, on, act), investigation_max=invest,
                **phases)
@@ -162,11 +162,12 @@ def claims(counts, iv, f8):
 
 def compute():
     tr = dy.transitions()
-    PR = tr.present
+    PR = tr.mask
     recurrence, tests, f8 = [], {u: {} for u in ("attack", "mount")}, []
     lat_thr = None
-    for kind, seed, rel in [("published", 0, None)] + dy.REFITS:
-        cs_dir = None if rel is None else paths.require(dy.refit(kind, seed, rel)[1], "refits")
+    for kind, seed in [("published", 0)] + dy.REFITS:
+        rel = None if kind == "published" else kind
+        cs_dir = None if rel is None else paths.require(dy.refit(kind, seed)[1], "refits")
         F, C = dy.dictionary(cs_dir), dy.pooled_coefficients(cs_dir)
         out, lat_thr, ig, _ = functions(F, C, tr, lat_thr)
         key = name(kind, seed)
@@ -187,7 +188,7 @@ def compute():
     print("counts over the 14 re-fits:", counts)
     return dict(
         settings=dict(frames="present transitions", threshold=frames.THRESHOLD, n_present=int(PR.sum()), n_transitions=int(PR.size),
-                      dictionaries=[["published", 0, None]] + [list(r) for r in dy.REFITS], diverged_seeds=[6, 12, 13, 16],
+                      dictionaries=[["published", 0]] + [list(r) for r in dy.REFITS], diverged_seeds=[6, 12, 13, 16],
                       criteria=dict(p_floor=P_FLOOR, min_near=MIN_NEAR, min_fold=MIN_FOLD, other_p=OTHER_P),
                       n_shift=nulls.N_SHIFT, seed=nulls.SEED),
         results=dict(bend_threshold_px=list(lat_thr), counts=counts, recurrence=recurrence, investigation_max=iv, f8_in_f15=f8),
@@ -195,7 +196,7 @@ def compute():
 
 
 def main():
-    paths.write_result("robustness", compute())
+    paths.write_result("dyadic/robustness", compute())
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import os
 import runpy
 import subprocess
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -19,15 +20,19 @@ ENDED = {RAN: "ran", SKIPPED: "skipped", MISSING: "missing an input", FAILED: "f
 MOSEQ = {"kpms/figures/syllable_dictionary.py"}  # imports keypoint-MoSeq: run by $MOSEQ_PYTHON, on the CPU
 
 
-def set_aside(script):
-    # a failed analysis must not leave its earlier result behind for the conclusions and the figures
+def set_aside(script, started):
+    # a failed analysis must not leave an earlier result behind for the conclusions and the figures (the ones it wrote stay)
     p = Path(script)
-    if p.parent.name == "analyses" and p.stem != "conclusions" and (result := paths.OUT / "analyses" / f"{p.stem}.json").exists():
-        result.replace(result.with_name(result.name + ".stale"))
-        print(f"    renamed the earlier {result.name} to {result.name}.stale", file=sys.stderr)
+    if p.parent.name != "analyses" or p.stem == "conclusions":
+        return
+    for result in (paths.OUT / "analyses").glob(f"*/{p.stem}.json"):
+        if result.stat().st_mtime < started:
+            result.replace(result.with_name(result.name + ".stale"))
+            print(f"    renamed the earlier {result} to {result.name}.stale", file=sys.stderr)
 
 
 def one(script):
+    started = time.time()
     sys.argv = [script]
     sys.path.insert(0, str(Path(script).resolve().parent))
     try:
@@ -42,16 +47,16 @@ def one(script):
         return SKIPPED
     except paths.MissingInput as e:
         print(f"--- MISSING INPUT ({script}): {e}", file=sys.stderr)
-        set_aside(script)
+        set_aside(script, started)
         return MISSING
     except SystemExit as e:
         if e.code in (0, None):
             return RAN
-        set_aside(script)
+        set_aside(script, started)
         return FAILED
     except Exception:
         traceback.print_exc()
-        set_aside(script)
+        set_aside(script, started)
         return FAILED
     return RAN
 

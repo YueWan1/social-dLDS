@@ -11,8 +11,8 @@ BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 def compute():
     cache = dec.Cache(paths.OUT / "analyses" / "decoding_cache.json")
     tr = dy.transitions()
-    C = dy.pooled_coefficients()[:, tr.present]
-    labels, session = tr.labels[tr.present], tr.session[tr.present]
+    C = dy.pooled_coefficients()[:, tr.mask]
+    labels, session = tr.labels[tr.mask], tr.session[tr.mask]
     results, tests = {}, {}
     rng = np.random.default_rng(dec.PAIRED_SEED)
     for b in BEHAVIOURS:
@@ -21,7 +21,7 @@ def compute():
 
         def evaluate(ops):
             ops = sorted(ops)
-            return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[o - 1 for o in ops]].T, labels, session, b, sessions)
+            return cache.get(f"{name}|" + "+".join(f"f{o}" for o in ops), C[[dy.index(o) for o in ops]].T, labels, session, b, sessions)
 
         print(f"{name}: {len(sessions)} sessions", flush=True)
         rungs = dec.greedy_minimum(evaluate, dy.DECODED)
@@ -56,7 +56,7 @@ def compute():
 
 
 def main():
-    paths.write_result("decoding", compute())
+    paths.write_result("dyadic/decoding", compute())
 
 
 if __name__ == "__main__":

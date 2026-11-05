@@ -1,4 +1,4 @@
-"""f_9+ and f_15+ on the near frames by the intruder's relative heading (Supp. Fig. S4), from out/analyses/social.json; one pdf per
+"""f_9+ and f_15+ on the near frames by the intruder's relative heading (Supp. Fig. S4), from out/analyses/dyadic/social.json; one pdf per
 panel in out/figures/headings/."""
 
 import matplotlib.pyplot as plt
@@ -38,7 +38,7 @@ def heading_key():
 
 
 def main():
-    st = view(paths.read_result("social"))
+    st = view(paths.read_result("dyadic/social"))
     out = paths.out_dir("figures", "headings")
 
     lim = heading_limits(st)

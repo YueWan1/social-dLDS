@@ -1,14 +1,18 @@
-"""The tests of the action predictions of f_2, f_3, f_6, f_9 and f_15 (Supp. Fig. S2b, c), from out/analyses/action_prediction.json;
-one pdf per panel in out/figures/action_prediction_tests/."""
+"""The tests of the action prediction of each pose operator (Fig 2a and Supp. Fig. S2a for the single mouse, S2b, c for the dyadic
+operators), from out/analyses/<dataset>/action_prediction.json; one pdf per panel in out/figures/action_prediction_tests/<dataset>/."""
 
 import matplotlib.pyplot as plt
 
 from dlds_release.data import paths
 from dlds_release.plotting import labels as lb, panels as pn, style
 
-OPS = [("f_2", 2), ("f_3", 3), ("f_6", 6), ("f_9", 9), ("f_15", 15)]
+DATASETS = ("dyadic", "single")
 BLOCK = {"eig2": r"SELF$\leftarrow$SELF, two leading eigenvectors", "eig1": r"SELF$\leftarrow$SELF, leading eigenvector",
          "row": f"SELF output row, {lb.vec('u', 1)}"}  # the block each kind of prediction is read from
+
+
+def ops(G):
+    return [(k, e["op"]) for k, e in G["results"]["operators"].items()]
 
 
 def view(G):
@@ -43,11 +47,11 @@ def untested(e, tag):
     return lb.not_tested(frac=frac) if frac > 0.5 else lb.not_tested(n=e["n"][tag])
 
 
-def main():
-    G = paths.read_result("action_prediction")
+def draw(ds):
+    G = paths.read_result(f"{ds}/action_prediction")
     st = view(G)
     n_shift = G["settings"]["n_shift"]
-    out = paths.out_dir("figures", "action_prediction_tests")
+    out, OPS = paths.out_dir("figures", "action_prediction_tests", ds), ops(G)
 
     fig, axes = plt.subplots(1, len(OPS), figsize=(14, 3.6), layout="constrained")
     for ax, (key, m) in zip(axes, OPS):
@@ -85,6 +89,11 @@ def main():
     fig.suptitle(f"alignment of each phase (red) against {n_shift:,} per-session circular shifts of $c$ (grey); top $c > 0$, "
                  f"bottom $c < 0$")
     style.save_panel(fig, out / "alignment_nulls.pdf")
+
+
+def main():
+    for ds in DATASETS:
+        draw(ds)
 
 
 if __name__ == "__main__":

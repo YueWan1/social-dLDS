@@ -7,7 +7,7 @@ from collections import namedtuple
 
 import numpy as np
 
-from ..data.features import SELF_PARTS
+from ..data import calms21, open_field
 from ..methods.angles import to_page  # noqa: F401  (page coordinates, re-exported for the figure scripts)
 
 Body = namedtuple("Body", "bones nose")  # bones as pairs of keypoint indices; the nose is drawn larger
@@ -17,8 +17,11 @@ def _body(parts, bones):
     return Body(tuple((parts.index(a), parts.index(b)) for a, b in bones), parts.index("nose"))
 
 
-RESIDENT_BODY = _body(SELF_PARTS, (("neck", "nose"), ("neck", "l_ear"), ("neck", "r_ear"), ("neck", "l_hip"), ("neck", "r_hip"),
+RESIDENT_BODY = _body(calms21.PARTS, (("neck", "nose"), ("neck", "l_ear"), ("neck", "r_ear"), ("neck", "l_hip"), ("neck", "r_hip"),
                                    ("l_hip", "tail"), ("r_hip", "tail")))
+SINGLE_BODY = _body(open_field.PARTS, (("spine4", "spine3"), ("spine3", "spine2"), ("spine2", "spine1"), ("spine1", "head"),
+                                   ("head", "nose"), ("head", "r_ear"), ("head", "l_ear")))
+BODIES = {"dyadic": RESIDENT_BODY, "single": SINGLE_BODY}  # the focal animal of each dataset
 RESIDENT, EMPIRICAL, PREDICTED, MEAN_POSE = "#3b6ea8", "#d62728", "#1b9e77", "#9a9a9a"
 INTRUDER, INTRUDER_DOT = "#e67e22", "#f2b98a"  # the other animal, its centre on each frame
 ARROW_GAIN = 1.25

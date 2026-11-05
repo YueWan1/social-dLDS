@@ -3,7 +3,7 @@ the investigation frames, and how fast is the resident in each syllable and each
 
 import numpy as np
 
-from dlds_release.data import dyadic as dy, frames, paths
+from dlds_release.data import calms21, dyadic as dy, frames, paths
 
 from dlds_release.methods import configuration as cf, events as evt, nulls
 
@@ -19,7 +19,7 @@ def investigation_sides(tr, Z, SUB, OMEGA, stack):
     win, inside = {1: {"on": [], "off": []}, -1: {"on": [], "off": []}}, {1: [], -1: []}
     for i, sid, sl in frames.sessions(tr):
         z = Z[sl]
-        for a, e in evt.bouts(tr.labels[sl], dy.INVESTIGATION, tr.present[sl]):
+        for a, e in evt.bouts(tr.labels[sl], dy.INVESTIGATION, tr.mask[sl]):
             side = evt.majority_side(bearing[sl], a, e)
             if side == 0:  # the intruder on both sides equally often (5 bouts): in neither group
                 continue
@@ -43,11 +43,11 @@ def investigation_sides(tr, Z, SUB, OMEGA, stack):
 
 
 def coverage(tr, C, Z, SUB):
-    P = tr.present
+    P = tr.mask
     inv = P & (tr.labels == dy.INVESTIGATION)
-    sub_on = (C[1] != 0) | (C[2] != 0) | (C[5] != 0)
+    sub_on = (C[dy.index(2)] != 0) | (C[dy.index(3)] != 0) | (C[dy.index(6)] != 0)
     cum = np.cumsum(np.sort([np.sum(inv & (Z == s)) for s in SUB])[::-1]) / inv.sum()
-    cov = dict(substrate=float(sub_on[inv].mean()), f3=float((C[2] != 0)[inv].mean()),
+    cov = dict(substrate=float(sub_on[inv].mean()), f3=float((C[dy.index(3)] != 0)[inv].mean()),
                syllables_95=int(np.searchsorted(cum, 0.95) + 1) if cum[-1] >= 0.95 else None, syllables_28=float(cum[-1]))
     units = [(float(nulls.enrichment(Z == s, tr.labels, P)[dy.INVESTIGATION]), int(s), int(np.sum(P & (Z == s))))
              for s in np.unique(Z[P]) if s >= 0 and np.sum(P & (Z == s)) >= MIN_UNIT]
@@ -60,11 +60,11 @@ def coverage(tr, C, Z, SUB):
 
 
 def speeds(tr, C, Z, SUB):
-    speed = np.concatenate([cf.kinematics(*dy.animals(s))["speed"][1:n + 1] for s, n in zip(tr.sids, tr.n)])
-    ok = tr.present & np.isfinite(speed)
+    speed = np.concatenate([cf.kinematics(*dy.animals(s), calms21.NECK, calms21.HIPS, calms21.TAIL)["speed"][1:n + 1] for s, n in zip(tr.sids, tr.n)])
+    ok = tr.mask & np.isfinite(speed)
     sy = sorted(((float(speed[ok & (Z == s)].mean()), int(s)) for s in SUB), reverse=True)
-    ph = sorted(((float(speed[ok & (np.sign(C[m - 1]) == sg)].mean()), f"{m}{'+' if sg > 0 else '-'}")
-                 for m in dy.DECODED for sg in (1, -1) if np.sum(ok & (np.sign(C[m - 1]) == sg)) >= 1000), reverse=True)
+    ph = sorted(((float(speed[ok & (np.sign(C[dy.index(m)]) == sg)].mean()), f"{m}{'+' if sg > 0 else '-'}")
+                 for m in dy.DECODED for sg in (1, -1) if np.sum(ok & (np.sign(C[dy.index(m)]) == sg)) >= 1000), reverse=True)
     print("fastest syllables: " + ", ".join(f"s{s} {v:.0f}" for v, s in sy[:4]) + "; fastest phases: "
           + ", ".join(f"f{n} {v:.0f}" for v, n in ph[:3]))
     return dict(all=float(speed[ok].mean()), attack=float(speed[ok & (tr.labels == dy.ATTACK)].mean()),

@@ -8,7 +8,7 @@ also holds folds 031-070, fitted with the same settings.  Sessions with no more 
 A fold is done when its params.txt exists (written last), so an interrupted run can be restarted; done folds are skipped.
 
 Usage:
-  julia --project=julia julia/loso/fit_loso.jl --input-dir FEATURE27_DIR --output LOSO_ROOT \\
+  julia --project=julia julia/loso/fit_loso.jl --input-dir FEATURES_DIR --output LOSO_ROOT \\
       [--folds 1-30] [--seed 0] [--profile dyadic] [--workers 12] [--sessions 1-70]
 
 Writes LOSO_ROOT/fold_testKKK/{Fs.npy, cs_trainNNN.npy, cs_testKKK.npy, params.txt}.
@@ -29,7 +29,7 @@ include(joinpath(@__DIR__, "ids.jl"))
 
 const HELP = """
 Usage:
-  julia --project=julia julia/loso/fit_loso.jl --input-dir FEATURE27_DIR --output LOSO_ROOT \\
+  julia --project=julia julia/loso/fit_loso.jl --input-dir FEATURES_DIR --output LOSO_ROOT \\
       [--folds 1-30] [--seed 0] [--profile dyadic] [--workers 12] [--sessions 1-70]
 """
 
@@ -40,7 +40,7 @@ function main()
     hp = PROFILES[opt["profile"]]
     seed = parse(Int, opt["seed"])
     candidates = haskey(opt, "sessions") ? parse_ids(opt["sessions"]) : collect(1:999)
-    files = Dict(i => joinpath(opt["input-dir"], @sprintf("FEATURE27_mouse%03d.npy", i)) for i in candidates)
+    files = Dict(i => joinpath(opt["input-dir"], @sprintf("mouse%03d.npy", i)) for i in candidates)
     data = Dict(i => load_features(path) for (i, path) in files if isfile(path))
     for i in sort(collect(keys(data)))
         if size(data[i], 2) <= hp.snippet_length

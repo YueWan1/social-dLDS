@@ -8,7 +8,7 @@ The dLDS model (`src/`, Sai Koukuntla's https://github.com/saikoukunt/dLDS) and 
 | `loso/consensus.jl` | F_30 from the folds: each operator's sign aligned to the first fold, then the mean (`bash fit.sh consensus`) |
 | `fit_joint_sessions.jl` | one dictionary fitted jointly to several sessions, then their coefficients (`bash fit.sh joint`) |
 | `infer_coefficients.jl` | the coefficients of every session for a fixed dictionary (how the published coefficients were made from F_30) |
-| `profiles.jl` | the hyperparameters (`demo`, `dyadic`) and the code the drivers share: loading and normalising the inputs, fitting, inference, naming |
+| `profiles.jl` | the hyperparameters (`demo`, `dyadic`, `single`) and the code the drivers share: loading and normalising the inputs, fitting, inference, naming |
 
 The published dictionary F_30 is the sign-aligned mean of 30 leave-one-session-out fits (Methods; `loso/`); it ships in
 `../derived/dyadic/F_universal.npy` with its fit record `F_universal_params.txt`.  Checks against the published files:
@@ -32,10 +32,12 @@ The drivers were checked with Julia 1.12.1 (the global fit and the inference abo
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `demo` | 10 | 0.30 | 0.10 | 150 | 150 |
 | `dyadic` | 15 | 0.40 | 0.15 | 300 | 350 |
+| `single` | 15 | 0.65 | 0.30 | 300 | 300 |
 
-`dyadic` is the paper's setting; `demo` is a fast check of the install, e.g.
+`dyadic` and `single` are the paper's settings (Table 1; `bash fit.sh single` fits the single-mouse dictionary jointly to the
+five open-field sessions that pass the QC); `demo` is a fast check of the install, e.g.
 `julia --project=julia julia/drivers/fit_joint_sessions.jl --inputs A.npy,B.npy --output DIR --profile demo`. The analyses and
-figures use the published F_30 and its coefficients (`derived/dyadic/`).
+figures use the published dictionaries and their coefficients (`derived/dyadic/`, `derived/single/`).
 
 ## Implementation
 

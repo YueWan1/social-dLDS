@@ -1,5 +1,5 @@
 """The checks of the geometry operators f_4, f_11 and f_10 (Supp. Fig. S3): the level form of each output row and the labels by
-|c_4|, from out/analyses/geometry.json; one pdf per panel in out/figures/geometry_validation/."""
+|c_4|, from out/analyses/dyadic/geometry.json; one pdf per panel in out/figures/geometry_validation/."""
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -48,7 +48,7 @@ def strength_tick_labels(edges):
 
 
 def main():
-    G = paths.read_result("geometry")
+    G = paths.read_result("dyadic/geometry")
     D, R, T = G["display"], G["results"], G["tests"]
     out = paths.out_dir("figures", "geometry_validation")
 

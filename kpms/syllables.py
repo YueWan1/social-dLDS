@@ -18,8 +18,7 @@ FPS = 30.0
 
 def resident_keypoints(sid: int) -> np.ndarray:
     """(T, 7, 2) the resident's keypoints of one session as the fit was given them: interpolated, not smoothed, MARS order"""
-    clean, _ = keypoints.clean(*dy.mars_keypoints(sid))
-    return clean[:, 0].transpose(0, 2, 1)
+    return keypoints.clean(*dy.mars_keypoints(sid))[0][:, 0]
 
 
 @lru_cache(maxsize=None)
@@ -72,7 +71,7 @@ def on_transitions():
 def mean_omega() -> dict[int, float]:
     tr = dy.transitions()
     Z, W = on_transitions()
-    return {s: float(W[tr.present & (Z == s)].mean()) for s in substantive()}
+    return {s: float(W[tr.mask & (Z == s)].mean()) for s in substantive()}
 
 
 def enrichment(behaviour: int, n_shift=nulls.N_SHIFT, seed=nulls.SEED) -> dict[int, dict]:
@@ -80,6 +79,6 @@ def enrichment(behaviour: int, n_shift=nulls.N_SHIFT, seed=nulls.SEED) -> dict[i
     Z, _ = on_transitions()
     out = {}
     for s in substantive():
-        r = nulls.circular_shift_enrichment(tr.present & (Z == s), tr.labels, tr.present, tr.bounds, n_shift=n_shift, seed=seed)
-        out[s] = dict(enrichment=float(r["enrichment"][behaviour]), p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.present & (Z == s))))
+        r = nulls.circular_shift_enrichment(tr.mask & (Z == s), tr.labels, tr.mask, tr.bounds, n_shift=n_shift, seed=seed)
+        out[s] = dict(enrichment=float(r["enrichment"][behaviour]), p=float(r["p_upper"][behaviour]), n=int(np.sum(tr.mask & (Z == s))))
     return out

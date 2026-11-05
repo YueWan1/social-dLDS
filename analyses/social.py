@@ -3,7 +3,7 @@ arrangement of the two animals on the near frames, and how attack depends on the
 
 import numpy as np
 
-from dlds_release.data import dyadic as dy, frames, paths
+from dlds_release.data import calms21, dyadic as dy, frames, paths
 from dlds_release.methods import angles as ang, configuration as cf, curves, nulls, operators as op
 
 PHASES = (("f_9+", 9, 1), ("f_9-", 9, -1), ("f_15+", 15, 1), ("f_15-", 15, -1))
@@ -15,10 +15,10 @@ DIST_EDGES, FOLD_EDGES = np.arange(0, 701, 10), np.arange(50, 201, 25)
 
 
 def enrichment(tr, C, near):
-    P = tr.present
+    P = tr.mask
     results, tests = {}, {}
     for key, m, sg in PHASES:
-        phase = P & (sg * C[m - 1] > 0)
+        phase = P & (sg * C[dy.index(m)] > 0)
         results[key], tests[key] = dict(op=m, sign=sg, n_present=int(phase.sum()), n_near=int((phase & near).sum())), {}
         for ref_name, ref in (("present", P), ("near", near)):
             r = nulls.circular_shift_enrichment(phase & ref, tr.labels, ref, tr.bounds)
@@ -35,8 +35,8 @@ def enrichment(tr, C, near):
 def bearing(tr, F, C):
     out = {}
     for m in (9, 15):
-        b = op.bearing_prediction(F[m - 1][dy.DIRC, dy.INPUT], C[m - 1], tr.X27[dy.INPUT], tr.present, dy.intruder_bearing("next"),
-                                  dy.produced_state()[dy.DIRC])
+        b = op.bearing_prediction(F[dy.index(m)][dy.DIRC, dy.INPUT], C[dy.index(m)], tr.X[dy.INPUT], tr.mask, dy.intruder_bearing("next"),
+                                  tr.X_next[dy.DIRC])
         for tag in ("+", "-"):
             e = out[f"f_{m}{tag}"] = dict(axis=b["axis"], **b[tag])
             print(f"f_{m}{tag}: bearing predicted {e['dirc_pred_deg']:+.1f}, measured {e['dirc_emp_deg']:+.1f}, Delta "
@@ -48,17 +48,17 @@ def scalars(tr, F, C):
     m_hat = dy.mean_pose_direction()
     out = {}
     for m, name, R in ROWS:
-        v = op.row_svd(F[m - 1][R, dy.INPUT], m_hat)[2]
-        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[m - 1], tr.X27[dy.INPUT], tr.present, dy.SELF.stop))
+        v = op.row_svd(F[dy.index(m)][R, dy.INPUT], m_hat)[2]
+        out[f"f_{m} {name}"] = dict(op=m, rows=name, **op.scalar_signs(v, C[dy.index(m)], tr.X[dy.INPUT], tr.mask, dy.SELF.stop))
     return out
 
 
 def headings(tr, C, near):
-    geo = cf.two_animals(*dy.animals_next())
-    global_shape = geo.resident[tr.present].mean(0)
+    geo = cf.two_animals(*dy.animals_next(), calms21.NECK)
+    global_shape = geo.resident[tr.mask].mean(0)
     results, tests, dots = {}, {}, {}
     for key, m, sg in PHASES:
-        phase = near & (sg * C[m - 1] > 0)
+        phase = near & (sg * C[dy.index(m)] > 0)
         h_R = ang.resultant(geo.heading[phase])[0]
         rng = np.random.default_rng(0)
         groups, pts = [], []
@@ -90,9 +90,9 @@ def headings(tr, C, near):
 
 
 def attack_distance(tr, C):
-    P, atk = tr.present, tr.labels == dy.ATTACK
+    P, atk = tr.mask, tr.labels == dy.ATTACK
     dist = np.hypot(*dy.intruder_position("next").T)
-    on = {m: P & (C[m - 1] > 0) for m in BEHIND}
+    on = {m: P & (C[dy.index(m)] > 0) for m in BEHIND}
     every = curves.binned(atk, dist, FOLD_EDGES, P)
     folds = {str(m): [float(a / b) for a, b in zip(curves.binned(atk, dist, FOLD_EDGES, on[m], np.mean, MIN_BIN), every) if a is not None]
              for m in BEHIND}
@@ -151,13 +151,13 @@ def compute():
     tests = dict(enrichment=enr_tests, headings=head_tests)
     return dict(
         settings=dict(frames="present transitions; near = present with c_4 = 0; labels and geometry on x_{t+1}, scalars on x_t",
-                      threshold=frames.THRESHOLD, n_present=int(tr.present.sum()), n_near=int(near.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED,
+                      threshold=frames.THRESHOLD, n_present=int(tr.mask.sum()), n_near=int(near.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED,
                       labels=list(dy.LABELS), groups=list(cf.GROUPS), behind=list(BEHIND), n_dots=N_DOTS, min_bin=MIN_BIN),
         results=results, tests=tests, claims=claims(results, tests), display=dict(dots=dots))
 
 
 def main():
-    paths.write_result("social", compute())
+    paths.write_result("dyadic/social", compute())
 
 
 if __name__ == "__main__":

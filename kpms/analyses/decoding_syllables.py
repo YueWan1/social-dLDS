@@ -12,11 +12,11 @@ BEHAVIOURS = (dy.ATTACK, dy.MOUNT, dy.INVESTIGATION)
 
 
 def compute():
-    dc = paths.read_result("decoding")["results"]
+    dc = paths.read_result("dyadic/decoding")["results"]
     cache = dec.Cache(paths.OUT / "analyses" / "decoding_cache.json")
     tr = dy.transitions()
-    labels, session = tr.labels[tr.present], tr.session[tr.present]
-    Z = syl.on_transitions()[0][tr.present]
+    labels, session = tr.labels[tr.mask], tr.session[tr.mask]
+    Z = syl.on_transitions()[0][tr.mask]
     SUB = list(syl.substantive())
     out = dict(protocol=dec.PROTOCOL, substantive=SUB, behaviours={})
     rng = np.random.default_rng(dec.PAIRED_SEED)

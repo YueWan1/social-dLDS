@@ -1,4 +1,4 @@
-"""Fit one dLDS model jointly to several FEATURE27 sessions.
+"""Fit one dLDS model jointly to several sessions of features/<dataset>/.
 
 The sessions are normalised independently and then fitted together, producing
 one shared operator dictionary plus per-session coefficient trajectories; the
@@ -11,7 +11,7 @@ Usage:
       [--seed 0] [--profile demo|dyadic] [--workers 12] [--overwrite]
 
 The order of the inputs sets the random snippet draws (--input-dir: name order); sessions with no more frames than a snippet are
-left out (mouse036).  `bash fit.sh joint` runs it (e.g. --input-dir FEATURE27_DIR --profile dyadic for all sessions).  Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
+left out (mouse036).  `bash fit.sh joint` runs it (bash fit.sh single is the single-mouse fit of the paper).  Outputs: Fs.npy, cs_<session>.npy (named as the analyses read them, e.g.
 cs_mouse001.npy, cs_<sid>.npy) and params.txt.
 """
 

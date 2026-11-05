@@ -1,4 +1,5 @@
-"""The dyadic dataset: the 69 CalMS21 sessions, the dictionaries, the coefficients, the labels and the transition table."""
+"""The dyadic dataset as the analyses read it: the 69 CalMS21 sessions, the dictionary F_30 and the re-fitted ones, the coefficients,
+the labels and the transition table.  Operator f_m is F[index(m)]."""
 
 from __future__ import annotations
 
@@ -6,10 +7,14 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import frames, keypoints, paths
-from .features import (BLOCK_PAIRS, BLOCKS, DIRC, DIST, DIST_NAMES, DIST_ORDER, INPUT, SELF,  # noqa: F401  (re-exported)
-                       normalise, pixels_per_unit)
+from . import calms21, frames, paths
+from .calms21 import (BLOCK_PAIRS, BLOCKS, DIRC, DIST, DIST_NAMES, DIST_ORDER, INPUT, SELF,  # noqa: F401  (re-exported)
+                      FEATURE_NAMES)
+from .features import normalise, pixels_per_unit
 
+NAME = "dyadic"
+NAMES = tuple(range(1, 16))  # the operators as the paper names them
+FRAMES = "present transitions"
 SUBSTRATE, GEOMETRY, SOCIAL = (2, 3, 6), (4, 11, 10), (9, 15)
 PARTNER_OF = {7: 4, 8: 15}
 PREDICTION_KIND = {2: "eig2", 3: "eig1", 6: "eig2", 9: "row", 15: "row"}
@@ -19,19 +24,32 @@ LABELS = ("attack", "investigation", "mount", "other")  # CalMS21 codes 0..3
 ATTACK, INVESTIGATION, MOUNT, OTHER = range(4)
 DECODED = (4, 2, 3, 6, 9, 15, 11, 10)  # the eight interpreted operators, the candidates of the decoding ladder
 ELIGIBLE = {ATTACK: 0.005, MOUNT: 0.01, INVESTIGATION: 0.02}  # decoding: sessions where the behaviour fills at least this share
+ENGAGED = SUBSTRATE + GEOMETRY + SOCIAL + (7, 8)
+S, D, C = "SELF", "DIST", "DIRC"
+# the output rows the text reads, as (target, source) block pairs; READ_DIRC: the DIRC rows of f_9 / f_15, dashed in the
+# block-profile figure; f_7 and f_8 are read through the rows of their partners f_4 and f_15
+READ_ROWS = {2: [(S, S)], 3: [(S, S)], 6: [(S, S)], 4: [(D, S), (D, D)], 11: [(C, S), (C, D)], 10: [(C, S), (C, D)],
+             9: [(S, S), (S, D)], 15: [(S, S), (S, D)]}
+READ_DIRC = {9: [(C, S), (C, D)], 15: [(C, S), (C, D)]}
+READ_PARTNER = {7: READ_ROWS[4], 8: READ_ROWS[15] + READ_DIRC[15]}
+HEAD = (calms21.NECK, calms21.NOSE)  # the head axis of a phase's mean pose (neck -> nose)
+BODY = [0, 1, 6, 7, 8, 9, 10, 11, 12, 13]  # SELF dimensions of nose, neck, hips and tail base (the ears left out)
+REFITS = [("all_frames", s) for s in (1, 2)] + [("snippets", s) for s in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 15)]
 
-_STAMP = "M15_l1_0.4_smooth_0.15_Flr_2.0_FlrDecay_0.997_decorr_0.1_D27_iter300_snips350/infer_l1_0.4_smooth_0.15"
-REFITS = ([("all_frames", s, f"full_cs/seed{s}") for s in (1, 2)]
-          + [("snippets", s, f"global_cs/seed{s}") for s in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 15)])
+
+def index(m: int) -> int:
+    return m - 1
 
 
-def refit(kind: str, seed: int, rel: str):
-    return paths.DERIVED / "dyadic" / "refits" / f"{kind}_seed{seed}.npy", paths.RESULTS_ROOT / rel / _STAMP
+def refit(kind: str, seed: int):
+    """(the re-fitted dictionary in derived/, the folder of its coefficients in results_root)"""
+    return (paths.DERIVED / "dyadic" / "refits" / f"{kind}_seed{seed}.npy",
+            paths.RESULTS_ROOT / "fits" / "calms21" / "refits" / f"{kind}_seed{seed}")
 
 
 @lru_cache(maxsize=None)
 def dictionary(cs_dir=None) -> np.ndarray:
-    return np.load(paths.DICTIONARY if cs_dir is None else cs_dir / "F_universal.npy")
+    return np.load(paths.DERIVED / "dyadic" / "F_universal.npy" if cs_dir is None else cs_dir / "F_universal.npy")
 
 
 @lru_cache(maxsize=None)
@@ -47,20 +65,23 @@ def pooled_coefficients(cs_dir=None) -> np.ndarray:
     return np.concatenate([coefficients(s, cs_dir) for s in sessions()], 1)
 
 
-def _calms21(sid: int, what: str) -> np.ndarray:
-    return np.load(paths.need("calms21_raw") / f"mouse{sid:03d}_{what}.npy")
+@lru_cache(maxsize=None)
+def features_raw(sid: int) -> np.ndarray:
+    """(27, T) the model input in px"""
+    return np.load(paths.need("features_calms21") / f"mouse{sid:03d}.npy")
 
 
 def mars_keypoints(sid: int):
-    """(T, mouse, xy, keypoint) px, mouse 0 the resident, and the confidences (T, mouse, keypoint)"""
-    return _calms21(sid, "keypoints").astype(float), _calms21(sid, "scores")
+    """(T, mouse, keypoint, xy) px as tracked, mouse 0 the resident, and the confidences (T, mouse, keypoint)"""
+    kp, sc, _ = calms21.load(sid)
+    return kp.astype(float), sc
 
 
 @lru_cache(maxsize=None)
 def animals(sid: int):
-    """the resident's and the intruder's keypoints (T, 7, 2) px of one session, low-confidence samples interpolated and smoothed"""
-    kp = keypoints.smooth(keypoints.clean(*mars_keypoints(sid))[0])
-    return kp[:, 0].transpose(0, 2, 1), kp[:, 1].transpose(0, 2, 1)
+    """the resident's and the intruder's keypoints (T, 7, 2) px of one session, cleaned and smoothed as the model input"""
+    kp = calms21.prepared(sid)[0]
+    return kp[:, 0], kp[:, 1]
 
 
 @lru_cache(maxsize=None)
@@ -69,11 +90,6 @@ def animals_next():
     tr = transitions()
     pairs = [animals(s) for s in tr.sids]
     return tuple(np.concatenate([p[i][1:k + 1] for p, k in zip(pairs, tr.n)]) for i in (0, 1))
-
-
-@lru_cache(maxsize=None)
-def features_raw(sid: int) -> np.ndarray:
-    return np.load(paths.need("feature27") / f"FEATURE27_mouse{sid:03d}.npy")
 
 
 @lru_cache(maxsize=None)
@@ -87,6 +103,7 @@ def absent(sid: int) -> np.ndarray:
 
 
 def present(sid: int, n_transitions: int) -> np.ndarray:
+    """transitions t -> t + 1 with the resident in view on both frames"""
     a = absent(sid)
     return ~(a[:n_transitions] | a[1:n_transitions + 1])
 
@@ -105,26 +122,23 @@ def self_px() -> np.ndarray:
 
 @lru_cache(maxsize=None)
 def transitions():
-    """The transition table of the 69 sessions, the frames of every dyadic statistic: present (resident in view), labels (of
-    t + 1), XI / XO (normalised SELF of t / t + 1), X27 (the normalised state of t), separation (mean of the 11 distances, px)."""
+    """The transition table of the 69 sessions: mask (the resident in view), labels (of t + 1), X / X_next (the normalised state of
+    t / t + 1), separation (mean of the 11 distances on t, px)."""
     sids = sessions()
     n = [coefficients(s).shape[1] for s in sids]
-    XI, XO, X27, sep = [], [], [], []
+    X, X_next, sep, labels = [], [], [], []
     for s, k in zip(sids, n):
         y = features_raw(s)
         x = normalise(y)
-        XI.append(x[SELF, :k])
-        X27.append(x[:, :k])
-        XO.append(x[SELF, 1:k + 1])
+        X.append(x[:, :k])
+        X_next.append(x[:, 1:k + 1])
         sep.append(y[DIST, :k].mean(0))
-    labels = [_calms21(s, "annotations").astype(int)[1:k + 1] for s, k in zip(sids, n)]  # the label of the produced frame t + 1
-    tr = frames.table(sids, n, [present(s, k) for s, k in zip(sids, n)], labels=labels, XI=XI, XO=XO, X27=X27, separation=sep)
-    tr.present = tr.valid
-    return tr
+        labels.append(calms21.load(s)[2].astype(int)[1:k + 1])
+    return frames.table(sids, n, [present(s, k) for s, k in zip(sids, n)], labels=labels, X=X, X_next=X_next, separation=sep)
 
 
 def near(C: np.ndarray) -> np.ndarray:
-    return transitions().present & (C[3] == 0)
+    return transitions().mask & (C[index(4)] == 0)
 
 
 @lru_cache(maxsize=None)
@@ -142,14 +156,8 @@ def intruder_bearing(frame: str = "next") -> np.ndarray:
 
 
 @lru_cache(maxsize=None)
-def produced_state() -> np.ndarray:
-    """(27, N) the normalised state of t + 1"""
-    tr = transitions()
-    return np.concatenate([normalise(features_raw(s))[:, 1:k + 1] for s, k in zip(tr.sids, tr.n)], 1)
-
-
-@lru_cache(maxsize=None)
 def mean_pose_direction() -> np.ndarray:
+    """the unit mean SELF pose of the masked input frames (signs the singular vectors in operators.row_svd)"""
     tr = transitions()
-    v = tr.X27[SELF][:, tr.present].mean(1)
+    v = tr.X[SELF][:, tr.mask].mean(1)
     return v / np.linalg.norm(v)

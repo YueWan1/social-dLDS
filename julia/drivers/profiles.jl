@@ -1,8 +1,7 @@
 # Fitting configurations and helpers shared by the drivers.
 #
-# `dyadic` is the setting reported in the paper's Methods; `demo` is a fast
-# configuration for checking that an install works (fit_joint_sessions.jl
-# --profile demo on two sessions) and is not used for any reported result.
+# `dyadic` and `single` are the settings of the paper's Methods (Table of model fitting settings); `demo` is a fast
+# configuration for checking that an install works (fit_joint_sessions.jl --profile demo on two sessions).
 
 const PROFILES = Dict(
     "demo" => (
@@ -27,6 +26,17 @@ const PROFILES = Dict(
         snippets = 350,
         snippet_length = 200,
     ),
+    "single" => (
+        motifs = 15,
+        l1 = 0.65,
+        smooth = 0.30,
+        F_lr = 2.0,
+        F_lr_decay = 0.996,
+        decorr = 0.16,
+        iterations = 300,
+        snippets = 300,
+        snippet_length = 200,
+    ),
 )
 
 """Per-dimension standardisation followed by a 99th-percentile scale.
@@ -40,28 +50,24 @@ function normalise_features(data::AbstractMatrix{Float64})
     return out
 end
 
-"""Read one FEATURE27 file and return it as `(dims, frames)`."""
+"""Read one feature file (dims, frames) of features/<dataset>/ and normalise it."""
 function load_features(path)
     isfile(path) || error("Feature file not found: $path")
     data = Float64.(npzread(path))
     ndims(data) == 2 || error("Expected a 2-D feature matrix")
-    if size(data, 1) != 27 && size(data, 2) == 27
-        data = permutedims(data)
-    end
-    size(data, 1) == 27 || error("Expected shape (27,T); got $(size(data))")
+    size(data, 1) < size(data, 2) || error("Expected (dims, frames); got $(size(data))")
     all(isfinite, data) || error("Input contains NaN or Inf")
     return normalise_features(data)
 end
 
-"""Name of a session from its feature file, the stem the analyses read: `FEATURE27_mouse001.npy` -> `mouse001`; any other file
-keeps its stem.  Coefficients are written as `cs_<name>.npy`."""
-session_name(path) = replace(basename(path), r"\.npy$" => "", r"^FEATURE27_" => "")
+"""Name of a session from its feature file, `mouse001.npy` -> `mouse001`; coefficients are written as `cs_<name>.npy`."""
+session_name(path) = replace(basename(path), r"\.npy$" => "")
 
-"""Feature files from a comma-separated list, or every FEATURE*.npy of a directory in name order (the order of the sessions sets
-the snippet draws of a fit)."""
+"""Feature files from a comma-separated list, or every .npy of a directory in name order (the order of the sessions sets the
+snippet draws of a fit)."""
 function input_paths(inputs, input_dir)
     !isnothing(inputs) && return abspath.(strip.(split(inputs, ",")))
-    !isnothing(input_dir) && return sort([joinpath(input_dir, f) for f in readdir(input_dir) if startswith(f, "FEATURE") && endswith(f, ".npy")])
+    !isnothing(input_dir) && return sort([joinpath(input_dir, f) for f in readdir(input_dir) if endswith(f, ".npy")])
     error("--inputs or --input-dir is required")
 end
 

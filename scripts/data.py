@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The fits that bash reproduce.sh data puts into results_root: F_30's coefficients from derived/, the keypoint-MoSeq fit and the
-re-fit coefficients from the GitHub release (each checked against its SHA-256; a missing one is reported, not fatal)."""
+"""The fits that bash reproduce.sh data puts into results_root: the coefficients of both datasets from derived/, the keypoint-MoSeq
+fit and the re-fit coefficients from the GitHub release (each checked against its SHA-256; a missing one is reported, not fatal)."""
 
 import hashlib
 import os
@@ -9,17 +9,19 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-from dlds_release.data import dyadic, paths
+from dlds_release.data import paths
 
 RELEASE = os.environ.get("SOCIAL_DLDS_RELEASE_URL", "https://github.com/YueWan1/social-dLDS/releases/download/v0.2.0")
 # archive: (SHA-256, a file it puts into results_root, what needs it)
 ARCHIVES = {
-    "coefficients_F30.tar.xz": ("2b2b391eb53f5b89889ccab38be0f5f10a412f2939302e882b2017080c9779bb",
-                                paths.INPUTS["dyadic_cs"] + "/cs_mouse070.npy", "every analysis"),
-    "keypoint_moseq_fit.tar.xz": ("0be08b17ce0345798423039a5134ba4c837639c4ba62892f8452dbe11bf1ac3c",
+    "coefficients_F30.tar.xz": ("099201a870c7dcf8b21e9c965020d955c619ff590f9545cdfb80f91795ecbb78",
+                                "fits/calms21/coefficients/cs_mouse070.npy", "every dyadic analysis"),
+    "coefficients.tar.xz": ("4e8a72e5db3572a245e09f30944f061b3d4987c26952ded7042f3cf191adce41",
+                            "fits/open_field/coefficients/cs_22_04_26_cage4_1_1.npy", "every single-mouse analysis"),
+    "keypoint_moseq_fit.tar.xz": ("16c4fcb20b5582f6be4cde001393a8f667fec11207bc2ec19a62f3762abf4454",
                                   paths.INPUTS["moseq_dyadic"], "the keypoint-MoSeq comparison (kpms/, Fig 4b, Fig 7e, f)"),
-    "refit_coefficients.tar.xz": ("c959cd45028d4f31662e61e05b692993310b845fbbddd1b828f6923e1dd11c8a",
-                                  f"{dyadic.REFITS[-1][2]}/{dyadic._STAMP}/cs_mouse070.npy", "the 14 re-fits (Supp. Table S7, Fig S1c)"),
+    "refit_coefficients.tar.xz": ("76cc59017533468afdc536d841f7f426f6bbb0d00edcd8304d1921a1a14befd6",
+                                  "fits/calms21/refits/snippets_seed15/cs_mouse070.npy", "the 14 re-fits (Supp. Table S7, Fig S1c)"),
 }
 
 
@@ -32,9 +34,9 @@ def sha256(path: Path) -> str:
 
 
 def fetch(name: str) -> Path:
-    shipped = paths.DERIVED / "dyadic" / name
-    if shipped.exists():
-        return shipped
+    for shipped in (paths.DERIVED / "dyadic" / name, paths.DERIVED / "single" / name):
+        if shipped.exists():
+            return shipped
     path = paths.RAW_ROOT / "release" / name
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)

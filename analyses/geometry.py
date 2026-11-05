@@ -15,11 +15,11 @@ DISPLAY, GRID = 40000, 70  # frames drawn per scatter (display only); bins of th
 
 
 def row_results(F, C, tr, m_hat):
-    X, XO, P, sep = tr.X27, dy.produced_state(), tr.present, tr.separation
+    X, XO, P, sep = tr.X, tr.X_next, tr.mask, tr.separation
     one = np.ones(11) / np.sqrt(11)
     rows, scalars, level, tests, hist = {}, {}, {}, {}, {}
     for m, (name, R) in dy.GEOMETRY_ROWS.items():
-        key, M, c = f"f_{m}", F[m - 1][R, dy.INPUT], C[m - 1]
+        key, M, c = f"f_{m}", F[dy.index(m)][R, dy.INPUT], C[dy.index(m)]
         u, S, v = op.row_svd(M, m_hat)
         rows[key] = dict(op=m, rows=name, output_share=op.output_share(M, c, X[dy.INPUT], P),
                          angle_vs_mean_pose=ang.line_angle(v[:14], m_hat), angle_vd_uniform=ang.line_angle(v[14:], one))
@@ -51,7 +51,7 @@ def row_results(F, C, tr, m_hat):
 
 
 def gate_results(C, tr, pos, rng):
-    P, sep, on4 = tr.present, tr.separation, C[3] != 0
+    P, sep, on4 = tr.mask, tr.separation, C[dy.index(4)] != 0
     octant = np.floor(((ang.angle_deg(pos) + 180 + 22.5) % 360) / 45).astype(int)
     Pg = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), np.mean, MIN_BIN, np.nan) for o in range(8)], float).T
     N = np.array([curves.binned(on4, sep, GATE_EDGES, P & (octant == o), len) for o in range(8)], float).T
@@ -65,7 +65,7 @@ def gate_results(C, tr, pos, rng):
     radius = curves.crossing(ed[:-1] + RADIUS_STEP / 2, np.nan_to_num(pr))
     idx = np.flatnonzero(m4)
     show = np.sort(rng.choice(idx, min(DISPLAY, idx.size), replace=False))
-    c4, lab, sp = np.abs(C[3][P]), tr.labels[P], sep[P]
+    c4, lab, sp = np.abs(C[dy.index(4)][P]), tr.labels[P], sep[P]
     social = lab != dy.OTHER
     edges = np.quantile(c4[c4 > 0], np.linspace(0, 1, N_STRENGTH + 1))
     edges[-1] += 1e-9
@@ -84,9 +84,9 @@ def gate_results(C, tr, pos, rng):
 
 
 def compass_results(F, C, tr, pos, rng):
-    P, X = tr.present, tr.X27
-    on11, on10, s11, s10 = C[10] != 0, C[9] != 0, np.sign(C[10]), np.sign(C[9])
-    axes = {m: op.output_axis(F[m - 1][dy.DIRC, dy.INPUT], C[m - 1], X[dy.INPUT], P) for m in (11, 10)}
+    P, X = tr.mask, tr.X
+    on11, on10, s11, s10 = C[dy.index(11)] != 0, C[dy.index(10)] != 0, np.sign(C[dy.index(11)]), np.sign(C[dy.index(10)])
+    axes = {m: op.output_axis(F[dy.index(m)][dy.DIRC, dy.INPUT], C[dy.index(m)], X[dy.INPUT], P) for m in (11, 10)}
     k_dirc = dy.median_px()[dy.DIRC]
     ax_px = {m: (k_dirc * a / np.linalg.norm(k_dirc * a)) for m, a in axes.items()}
     proj = {m: axes[m] @ X[dy.DIRC] for m in (11, 10)}
@@ -156,7 +156,7 @@ def compute():
     results = dict(rows=rows, scalars=scalars, level_form=level, gate=gate, compass=compass)
     out = dict(
         settings=dict(frames="present transitions; read quantities on x_t, the next pose on x_{t+1}", threshold=frames.THRESHOLD,
-                      n_present=int(tr.present.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_session=op.MIN_SESSION, min_bin=MIN_BIN,
+                      n_present=int(tr.mask.sum()), n_shift=nulls.N_SHIFT, seed=nulls.SEED, min_session=op.MIN_SESSION, min_bin=MIN_BIN,
                       scalar_edges=SCALAR_EDGES.tolist(), gate_edges=GATE_EDGES.tolist(), octants=list(OCTANTS), radius_step=RADIUS_STEP,
                       near_px=NEAR_PX, n_strength=N_STRENGTH),
         results=results, tests=dict(level_form=tests), claims=claims(results, dict(level_form=tests)),
@@ -165,7 +165,7 @@ def compute():
 
 
 def main():
-    paths.write_result("geometry", compute())
+    paths.write_result("dyadic/geometry", compute())
 
 
 if __name__ == "__main__":

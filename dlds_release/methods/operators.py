@@ -13,6 +13,12 @@ MIN_SESSION = 50  # level form: sessions with at least this many active frames
 MIN_FRAMES, MAX_FRAC = 500, 0.95  # a phase is tested on at least MIN_FRAMES transitions and at most MAX_FRAC of them
 
 
+def usage(C):
+    """the share of the pooled coefficient mass sum_t |c_m,t| / sum_j,t |c_j,t| of each operator; C (M, N)"""
+    mass = np.abs(np.asarray(C, float)).sum(1)
+    return mass / mass.sum()
+
+
 def block_profile(f, blocks):
     """mean |entry| of every (target, source) pair of blocks, normalised to sum 1; blocks {name: slice}"""
     raw = np.array([np.abs(f[blocks[r], blocks[s]]).mean() for r in blocks for s in blocks])

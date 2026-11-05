@@ -1,5 +1,5 @@
 """Video frames of two f_15+ events in the attack bouts and two investigation frames (Fig 7d, e), from the CalMS21 videos and
-out/analyses/timecourse.json; one pdf per panel in out/figures/video_frames/."""
+out/analyses/dyadic/timecourse.json; one pdf per panel in out/figures/video_frames/."""
 
 import sys
 
@@ -37,8 +37,7 @@ def frames(sid, idx):
 
 def raw_keypoints(sid):
     """(T, mouse, 7, 2) MARS keypoints as tracked and (T, mouse, 7) confidences"""
-    kp, sc = dy.mars_keypoints(sid)
-    return kp.transpose(0, 1, 3, 2), sc
+    return dy.mars_keypoints(sid)
 
 
 def box(points, shape, aspect=1.0, margin=MARGIN_PX, min_h=200):
@@ -127,7 +126,7 @@ def investigation_photos(path):
 def main():
     if not any(paths.VIDEOS.glob("mouse*_task1_annotator1.mp4")):
         raise paths.Skip("needs the CalMS21 videos (README, Data)")
-    ev = paths.read_result("timecourse")["results"]["events"]["list"]
+    ev = paths.read_result("dyadic/timecourse")["results"]["events"]["list"]
     pick = picked_events(ev)
     out = paths.out_dir("figures", "video_frames")
     attack_events(ev, pick, out / "attack_event_frames.pdf")

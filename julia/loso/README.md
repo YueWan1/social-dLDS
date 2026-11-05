@@ -5,7 +5,7 @@ The published dictionary F_30 is the sign-aligned mean of the leave-one-session-
 `consensus.jl` aligns the sign of every operator to the first fold and averages:
 
 ```bash
-bash fit.sh loso --output LOSO_ROOT [--folds 1-30]               # julia/loso/fit_loso.jl, on FEATURE27
+bash fit.sh loso --output LOSO_ROOT [--folds 1-30]               # julia/loso/fit_loso.jl, on the CalMS21 features
 bash fit.sh consensus --loso-dir LOSO_ROOT --output DIR          # julia/loso/consensus.jl, folds 1-30 by default
 ```
 

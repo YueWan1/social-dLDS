@@ -7,13 +7,14 @@ from types import SimpleNamespace
 import numpy as np
 
 THRESHOLD = 0.0  # an operator is active when its coefficient is exactly non-zero
-POSE_FRAME = "next"  # x_{t+1}
 
 
-def table(sids, n, valid, **per_session):
+def table(sids, n, mask, **per_session):
+    """the per-session arrays pooled over the transitions of the sessions, with their session edges (bounds) and the frames used
+    (mask)"""
     pooled = {k: np.concatenate(v, axis=-1) for k, v in per_session.items()}
     return SimpleNamespace(sids=tuple(sids), n=list(n), bounds=np.r_[0, np.cumsum(n)], session=np.repeat(np.arange(len(sids)), n),
-                           valid=np.concatenate(valid), **pooled)
+                           mask=np.concatenate(mask), **pooled)
 
 
 def sessions(tr):

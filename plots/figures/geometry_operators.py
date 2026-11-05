@@ -1,4 +1,4 @@
-"""The geometry operators f_4, f_11 and f_10 (Fig 5), from out/analyses/geometry.json; one pdf per panel in
+"""The geometry operators f_4, f_11 and f_10 (Fig 5), from out/analyses/dyadic/geometry.json; one pdf per panel in
 out/figures/geometry_operators/."""
 
 import matplotlib.pyplot as plt
@@ -105,7 +105,7 @@ def polar_axes(ax):
 
 
 def main():
-    G = paths.read_result("geometry")
+    G = paths.read_result("dyadic/geometry")
     R = G["results"]
     gate, comp = R["gate"], R["compass"]
     out = paths.out_dir("figures", "geometry_operators")

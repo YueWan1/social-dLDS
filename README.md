@@ -103,7 +103,7 @@ To store data or outputs elsewhere, edit `data_root` or `out_root` in [paths.yml
 The photographs in Fig. 7d and 7e come from . To add those panels after the standard run, download the videos and .
 
 ```bash
-bash reproduce.sh data --videos.  # download the original CalMS21 videos (about 26 GB)
+bash reproduce.sh data --videos  # download the original CalMS21 videos (about 26 GB)
 bash reproduce.sh figures video_frames # redraw selected frames
 ```
 

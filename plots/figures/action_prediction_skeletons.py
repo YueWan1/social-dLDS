@@ -4,8 +4,8 @@ cells are Fig 2b, the dyadic f_2, f_3 and f_6 cells Fig 4e (one pdf in out/figur
 import matplotlib.pyplot as plt
 import numpy as np
 
-from dlds_release.data import paths
-from dlds_release.plotting import labels as lb, panels as pn, skeleton as sk, style
+from social_dlds.data import paths
+from social_dlds.plotting import labels as lb, panels as pn, skeleton as sk, style
 
 DATASETS = ("dyadic", "single")
 

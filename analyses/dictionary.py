@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import dyadic, frames, paths, single
-from dlds_release.methods import nulls, operators
+from social_dlds.data import dyadic, frames, paths, single
+from social_dlds.methods import nulls, operators
 
 
 def family(dataset, operator_number):

@@ -13,7 +13,7 @@ every file in julia/src/ carries a header recording its provenance and, where it
 was modified, what changed and why.
 
 -------------------------------------------------------------------------------
-  everything else (MIT)       analysis/ features/ figures/ dlds_release/ and root
+  everything else (MIT)       analyses/ features/ plots/ social_dlds/ and root
 -------------------------------------------------------------------------------
 
 The Python code never loads the Julia code. The two halves communicate only

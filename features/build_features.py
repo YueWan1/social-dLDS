@@ -10,8 +10,8 @@ import json
 
 import numpy as np
 
-from dlds_release.data import calms21, open_field, paths
-from dlds_release.data.features import encode
+from social_dlds.data import calms21, open_field, paths
+from social_dlds.data.features import encode
 
 
 def sessions(dataset):

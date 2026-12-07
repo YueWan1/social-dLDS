@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import dyadic, paths
-from dlds_release.methods import decoders
+from social_dlds.data import dyadic, paths
+from social_dlds.methods import decoders
 
 BEHAVIOURS = (dyadic.ATTACK, dyadic.MOUNT, dyadic.INVESTIGATION)
 

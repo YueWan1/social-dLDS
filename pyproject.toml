@@ -25,4 +25,4 @@ moseq = [
 ]
 
 [tool.setuptools]
-packages = ["dlds_release", "dlds_release.data", "dlds_release.methods", "dlds_release.plotting", "kpms"]
+packages = ["social_dlds", "social_dlds.data", "social_dlds.methods", "social_dlds.plotting", "kpms"]

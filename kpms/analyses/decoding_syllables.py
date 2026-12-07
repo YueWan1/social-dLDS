@@ -3,8 +3,8 @@ Reads the result of analyses/decoding.py and its cache."""
 
 import numpy as np
 
-from dlds_release.data import dyadic as dy, paths
-from dlds_release.methods import decoders as dec
+from social_dlds.data import dyadic as dy, paths
+from social_dlds.methods import decoders as dec
 
 from kpms import syllables as syl
 

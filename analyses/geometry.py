@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import dyadic, frames, paths
-from dlds_release.methods import angles, curves, nulls, operators
+from social_dlds.data import dyadic, frames, paths
+from social_dlds.methods import angles, curves, nulls, operators
 
 SCALAR_EDGES = np.arange(200, 776, 25)
 GATE_EDGES = np.arange(100, 521, 20)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 from functools import lru_cache
+from pathlib import Path
+import tarfile
 import numpy as np
 from . import calms21, frames, paths
 from .calms21 import (BLOCK_PAIRS, BLOCKS, DIRC, DIST, DIST_NAMES, DIST_ORDER, INPUT, SELF,  
@@ -35,6 +37,21 @@ def index(m: int) -> int:
 def refit(kind: str, seed: int):
     return (paths.DERIVED / "dyadic" / "refits" / f"{kind}_seed{seed}.npy",
             paths.RESULTS_ROOT / "fits" / "calms21" / "refits" / f"{kind}_seed{seed}")
+
+
+def complete_refit_dirs() -> set[Path]:
+    """Refits with the dictionary and all session coefficients used in the analysis."""
+    directories = [refit(*spec)[1] for spec in REFITS]
+    if not any(d.is_dir() for d in directories):
+        return set()
+    core = paths.RESULTS_ROOT / paths.INPUTS["dyadic_cs"]
+    names = [p.name for p in core.glob("cs_mouse*.npy")]
+    if not names:
+        # The main fit ships with the repository and identifies the published sessions.
+        with tarfile.open(paths.DERIVED / "dyadic" / "coefficients_F30.tar.xz") as archive:
+            names = [Path(m.name).name for m in archive if Path(m.name).match("cs_mouse*.npy")]
+    names.append("F_universal.npy")
+    return {d for d in directories if all((d / name).is_file() for name in names)}
 
 
 @lru_cache(maxsize=None)

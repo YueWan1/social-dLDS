@@ -8,8 +8,8 @@ from functools import lru_cache
 import h5py
 import numpy as np
 
-from dlds_release.data import dyadic as dy, keypoints, paths
-from dlds_release.methods import angles as ang, nulls
+from social_dlds.data import dyadic as dy, keypoints, paths
+from social_dlds.methods import angles as ang, nulls
 
 USAGE_MIN = 0.005  # a syllable is substantive at >= 0.5% of all frames
 P_ENRICHED = 0.05  # a syllable is enriched in a behaviour at a circular-shift p (upper tail) below this

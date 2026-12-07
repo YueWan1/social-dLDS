@@ -4,8 +4,8 @@ dictionary), from out/analyses/<dataset>/dictionary.json; out/figures/operator_u
 import matplotlib.pyplot as plt
 import numpy as np
 
-from dlds_release.data import paths, single
-from dlds_release.plotting import labels as lb, panels as pn, style
+from social_dlds.data import paths, single
+from social_dlds.plotting import labels as lb, panels as pn, style
 
 
 def draw_usage(ax, activation, threshold=single.USAGE_MIN):

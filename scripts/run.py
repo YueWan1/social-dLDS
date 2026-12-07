@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Run release scripts one after another, each in its own process, and print how each ended:
-ran, skipped (an optional input or package is absent), missing (an input is not there yet) or failed (traceback above).
+ran, skipped (an optional input is absent), missing (an input is not there yet) or failed (traceback above).
 
     python3 scripts/run.py SCRIPT [SCRIPT ...]
 """
 
-import os
 import runpy
 import subprocess
 import sys
@@ -13,11 +12,10 @@ import time
 import traceback
 from pathlib import Path
 
-from dlds_release.data import paths
+from social_dlds.data import paths
 
 RAN, FAILED, MISSING, SKIPPED = 0, 1, 3, 4
 ENDED = {RAN: "ran", SKIPPED: "skipped", MISSING: "missing an input", FAILED: "failed"}
-MOSEQ = {"kpms/figures/syllable_dictionary.py"}  # imports keypoint-MoSeq: run by $MOSEQ_PYTHON, on the CPU
 
 
 def set_aside(script, started):
@@ -39,11 +37,6 @@ def one(script):
         runpy.run_path(script, run_name="__main__")
     except paths.Skip as e:
         print(f"--- SKIP {script}: {e}")
-        return SKIPPED
-    except ModuleNotFoundError as e:
-        if e.name != "keypoint_moseq":
-            raise
-        print(f"--- SKIP {script}: needs keypoint-MoSeq (pip install -e '.[moseq]')")
         return SKIPPED
     except paths.MissingInput as e:
         print(f"--- MISSING INPUT ({script}): {e}", file=sys.stderr)
@@ -67,12 +60,8 @@ def main(scripts):
     ended = {}
     for script in scripts:
         print(f"--> {script}", flush=True)
-        python, env = sys.executable, dict(os.environ)
-        if script in MOSEQ:
-            python = os.environ.get("MOSEQ_PYTHON", python)
-            env.setdefault("JAX_PLATFORMS", "cpu")
-            env["JAX_SKIP_CUDA_CONSTRAINTS_CHECK"] = "1"
-        ended[script] = ENDED.get(subprocess.call([python, __file__, "--one", script], env=env), "failed")
+        status = subprocess.call([sys.executable, __file__, "--one", script])
+        ended[script] = ENDED.get(status, "failed")
     counts = ", ".join(f"{sum(e == v for e in ended.values())} {v}" for v in ENDED.values())
     print(f"\n===== {counts} =====")
     for v in ("missing an input", "failed", "skipped"):

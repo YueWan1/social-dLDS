@@ -1,10 +1,8 @@
-# Local configuration
-paths.yml
-
 # Regenerated outputs
 out/
 *.pyc
 __pycache__/
+*.egg-info/
 .ipynb_checkpoints/
 
 # Downloaded data
@@ -35,5 +33,5 @@ single_mouse/
 # The keypoint-MoSeq kappa sweep (Supp. Table, parameter sensitivity), kept for the authors
 kpms/kappa_sweep/
 
-# Local development checks: the conventions on synthetic data and the regression runner (reproduce.sh all compares with reproduction/)
+# Local development checks on synthetic data and the regression runner
 tests/

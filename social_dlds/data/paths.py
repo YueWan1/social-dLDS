@@ -39,7 +39,7 @@ INPUTS = {
 VIDEOS = RAW_ROOT / "calms21" / "task1_videos_mp4" / "train"  # optional: only the video frames need them
 _DATA = "bash reproduce.sh data"
 NEXT_STEP = {"moseq_dyadic": _DATA + " (a GitHub release asset); or bash fit.sh kpms (about 2.5 h)",
-             "refits": _DATA + " (a GitHub release asset); or bash fit.sh refits (about 4 min)"}
+             "refits": "bash reproduce.sh refits"}
 
 
 class MissingInput(FileNotFoundError):
@@ -85,5 +85,6 @@ def write_result(name: str, data, group: str = "analyses", **dump) -> Path:
 def read_result(name: str, group: str = "analyses"):
     path = OUT / group / f"{name}.json"
     if not path.exists():
-        raise _missing(path, "bash reproduce.sh all")
+        step = NEXT_STEP["refits"] if name == "dyadic/robustness" else "bash reproduce.sh all"
+        raise _missing(path, step)
     return json.loads(path.read_text())

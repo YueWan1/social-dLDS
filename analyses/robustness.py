@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import calms21, dyadic, frames, paths
-from dlds_release.methods import nulls, operators
+from social_dlds.data import calms21, dyadic, frames, paths
+from social_dlds.methods import nulls, operators
 
 # P_FLOOR: the smallest p of 1,000 circular shifts
 P_FLOOR, MIN_NEAR_TRANSITIONS, MIN_FOLD, MIN_OTHER_LABEL_P = 1 / 1001, 500, 2.0, 0.01

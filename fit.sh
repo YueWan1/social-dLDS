@@ -6,7 +6,7 @@ PYTHON="${PYTHON:-python3}"
 JULIA="${JULIA:-julia}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
-path() { "$PYTHON" -c "from dlds_release.data import paths; print(paths.$1)"; }
+path() { "$PYTHON" -c "from social_dlds.data import paths; print(paths.$1)"; }
 
 usage() {
     cat <<'EOF'
@@ -30,12 +30,12 @@ case "$target" in
     infer) "$JULIA" --project=julia julia/drivers/infer_coefficients.jl "$@" ;;
     joint) "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl "$@" ;;
     single)
-        inputs=$("$PYTHON" -c 'import csv; from dlds_release.data import paths
+        inputs=$("$PYTHON" -c 'import csv; from social_dlds.data import paths
 d = paths.need("features_open_field"); print(",".join(str(d / (r["session"] + ".npy")) for r in csv.DictReader(open(d / "sessions.csv")) if r["passed"] == "True"))')
         "$JULIA" --project=julia julia/drivers/fit_joint_sessions.jl --inputs "$inputs" --profile single "$@"
         ;;
     refits)
-        "$PYTHON" -c 'from dlds_release.data import dyadic as d
+        "$PYTHON" -c 'from social_dlds.data import dyadic as d
 for r in d.REFITS: print(*d.refit(*r))' |
         while read -r dictionary output; do
             "$JULIA" --project=julia julia/drivers/infer_coefficients.jl --dictionary "$dictionary" --output "$output" \

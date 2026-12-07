@@ -4,8 +4,8 @@ not in the paper (one pdf in out/figures/operator_dictionary/<dataset>/)."""
 import matplotlib.pyplot as plt
 import numpy as np
 
-from dlds_release.data import paths
-from dlds_release.plotting import labels as lb, panels as pn, style
+from social_dlds.data import paths
+from social_dlds.plotting import labels as lb, panels as pn, style
 
 
 def view(G):

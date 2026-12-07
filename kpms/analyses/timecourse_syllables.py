@@ -3,9 +3,9 @@ the investigation frames, and how fast is the resident in each syllable and each
 
 import numpy as np
 
-from dlds_release.data import calms21, dyadic as dy, frames, paths
+from social_dlds.data import calms21, dyadic as dy, frames, paths
 
-from dlds_release.methods import configuration as cf, events as evt, nulls
+from social_dlds.methods import configuration as cf, events as evt, nulls
 
 from kpms import syllables as syl
 

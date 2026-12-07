@@ -1,4 +1,4 @@
-"""The methods of the paper, one module each, in the order of the Methods:
+"""The methods of the paper:
 
   operators      Block-wise interpretation of operators: block profiles and their shuffle test (operator selection), the leading
                  modes of a block, the scalars z and s an output row reads, the action prediction and the partner-geometry

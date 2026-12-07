@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dlds_release.data import dyadic as dy, paths
+from social_dlds.data import dyadic as dy, paths
 from kpms import syllables
 
 BODYPARTS = ["nose", "l_ear", "r_ear", "neck", "l_hip", "r_hip", "tail"]  # MARS order

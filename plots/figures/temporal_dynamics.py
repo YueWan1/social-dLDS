@@ -8,8 +8,8 @@ from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from dlds_release.data import paths
-from dlds_release.plotting import labels as lb, skeleton as sk, style
+from social_dlds.data import paths
+from social_dlds.plotting import labels as lb, skeleton as sk, style
 
 COL = dict(c9="#2c8c3c", c15="#d62728", a4=style.OPERATOR_COLOUR[4], c2="#8c6bb1", c6="#1b9e77", fold="#d62728", neck="#f39c12",
            tail="#7d3c98", chase=sk.RESIDENT, flee=sk.INTRUDER, ops="#16365c", all8="#c55a11", syl="#6f6f6f", other="#b5b8bc")

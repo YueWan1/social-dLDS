@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from dlds_release.data import calms21, paths
+from social_dlds.data import calms21, paths
 
 
 def parse_args(argv=None) -> argparse.Namespace:

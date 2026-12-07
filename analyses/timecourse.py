@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import numpy as np
-from dlds_release.data import calms21, dyadic, frames, paths
-from dlds_release.methods import configuration, events
+from social_dlds.data import calms21, dyadic, frames, paths
+from social_dlds.methods import configuration, events
 
 INVESTIGATION_HALF_WINDOW = 30  # +-1 s
 EXAMPLE_MOUNT_BOUT = (1, 4147, 4635)  

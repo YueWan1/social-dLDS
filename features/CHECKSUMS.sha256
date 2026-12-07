@@ -1,8 +1,10 @@
 # SHA-256 checksums for public files verified during release preparation.
-# Paths are relative to `raw_data_root` in paths.yml. Check them with:
+# Paths are relative to the raw download directory (default ./data_root/data).
+# Run these commands from the repository root after downloading the data.
 #
-#     cd "$(sed -n 's/^raw_data_root: *//p' paths.yml)"
-#     sha256sum -c /path/to/social-dLDS/features/CHECKSUMS.sha256
+#     raw_root=$(python3 -c 'from social_dlds.data.paths import RAW_ROOT; print(RAW_ROOT)')
+#     checksum_file="$PWD/features/CHECKSUMS.sha256"
+#     (cd "$raw_root" && sha256sum -c "$checksum_file")
 #
 # The fetch scripts also verify downloads against the MD5 values published by
 # Zenodo and CaltechDATA.
@@ -26,7 +28,7 @@ e2d2c7945a92579a8efeeb6b4a2eddf87de31567cc5c62a2b781f813fad2b56d  calms21/readme
 
 # To record local SHA-256 values after downloading:
 #
-#     cd "$RAW_ROOT"
+#     cd "$raw_root"
 #     sha256sum keypoint_moseq_zenodo_15171335/open_field_2D.zip \
 #               calms21/readme.md \
 #               calms21/calms21_convert_to_npy.py \

@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import dyadic, frames, paths, single
-from dlds_release.methods import angles, nulls, operators
+from social_dlds.data import dyadic, frames, paths, single
+from social_dlds.methods import angles, nulls, operators
 
 BLOCK_DESCRIPTION = {"eig1": "SELF<-SELF, leading eigenvector", "eig2": "SELF<-SELF, two leading eigenvectors", "row": "SELF output row, u_1"}
 

@@ -10,7 +10,7 @@ from matplotlib.collections import LineCollection
 # keypoint-MoSeq's own recipe for the trajectories, from the package the baseline was fitted with
 from keypoint_moseq.util import get_typical_trajectories
 
-from dlds_release.data.paths import need, out_dir
+from social_dlds.data.paths import need, out_dir
 from kpms.syllables import resident_keypoints
 
 KPMS = need("moseq_dyadic")

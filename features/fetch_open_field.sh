@@ -14,7 +14,7 @@ API="https://zenodo.org/api/records/${RECORD}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 raw_root() {
-  PYTHONPATH="$REPO" python3 -c 'from dlds_release.data.paths import RAW_ROOT; print(RAW_ROOT)'
+  PYTHONPATH="$REPO" python3 -c 'from social_dlds.data.paths import RAW_ROOT; print(RAW_ROOT)'
 }
 
 DRY_RUN=0

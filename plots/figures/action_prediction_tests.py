@@ -3,8 +3,8 @@ operators), from out/analyses/<dataset>/action_prediction.json; one pdf per pane
 
 import matplotlib.pyplot as plt
 
-from dlds_release.data import paths
-from dlds_release.plotting import labels as lb, panels as pn, style
+from social_dlds.data import paths
+from social_dlds.plotting import labels as lb, panels as pn, style
 
 DATASETS = ("dyadic", "single")
 BLOCK = {"eig2": r"SELF$\leftarrow$SELF, two leading eigenvectors", "eig1": r"SELF$\leftarrow$SELF, leading eigenvector",

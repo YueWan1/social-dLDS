@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LogNorm
 
-from dlds_release.data import dyadic as dy, paths
-from dlds_release.plotting import labels as lb, panels as pn, style
+from social_dlds.data import dyadic as dy, paths
+from social_dlds.plotting import labels as lb, panels as pn, style
 
 OPS = [("f_4", 4), ("f_11", 11), ("f_10", 10)]
 COL = style.OPERATOR_COLOUR

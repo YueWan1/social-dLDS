@@ -1,12 +1,13 @@
-"""Operator selection (Supp. Fig. S1): the activation and block-pair profile of the operators (out/analyses/dyadic/dictionary.json)
-and f_8 in f_15's unit in the re-fits (out/analyses/dyadic/robustness.json); one pdf per panel in out/figures/operator_selection/."""
+"""Draw panels S1a and S1b from the dyadic dictionary. Use --refits to draw both parts of S1c."""
+
+import argparse
 
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
 
-from dlds_release.data import dyadic as dy, paths
-from dlds_release.plotting import labels as lb, panels as pn, style
+from social_dlds.data import dyadic as dy, paths
+from social_dlds.plotting import labels as lb, panels as pn, style
 
 GREY = "#8a8a8a"
 SOCIAL = style.FAMILY_COLOUR["social"]
@@ -62,11 +63,8 @@ def engaged_rows(G):
     return [dict(R[f"f_{m}"], share=T[f"f_{m}"]["obs"], p=T[f"f_{m}"]["p"]) for m in G["settings"]["engaged"]]
 
 
-def main():
-    G = paths.read_result("dyadic/dictionary")
+def draw_s1ab(G, out):
     act, rows, pairs = G["results"]["activation"], engaged_rows(G), G["settings"]["block_pairs"]
-    refits = paths.read_result("dyadic/robustness")["results"]["f8_in_f15"]
-    out = paths.out_dir("figures", "operator_selection")
 
     fig, ax = plt.subplots(figsize=(6, 3.5))
     draw_activation(ax, act)
@@ -87,7 +85,10 @@ def main():
     ax.set_title("block-pair profile $\\pi$; share of $\\pi$ in the boxes, shuffle-test $p$")
     style.save_panel(fig, out / "block_profile.pdf")
 
-    R4, R7, vmax = dist_rows(G["display"]["matrices"])
+
+def draw_s1c(refits, out):
+    dictionary = dy.dictionary()
+    R4, R7, vmax = dist_rows({f"f_{m}": dictionary[dy.index(m)] for m in (4, 7)})
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.2))
     for ax, Rm, m in zip(axes, (R4, R7), (4, 7)):
         pn.operator_matrix(ax, Rm, vmax=vmax)
@@ -106,5 +107,16 @@ def main():
     style.save_panel(fig, out / "f8_in_f15.pdf")
 
 
+def main(refits=False):
+    out = paths.out_dir("figures", "operator_selection")
+    if refits:
+        rows = paths.read_result("dyadic/robustness")["results"]["f8_in_f15"]
+        draw_s1c(rows, out)
+    else:
+        draw_s1ab(paths.read_result("dyadic/dictionary"), out)
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refits", action="store_true", help="draw panel S1c from the robustness results")
+    main(refits=parser.parse_args().refits)

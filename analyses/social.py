@@ -1,6 +1,6 @@
 import numpy as np
-from dlds_release.data import calms21, dyadic, frames, paths
-from dlds_release.methods import angles, configuration, curves, nulls, operators
+from social_dlds.data import calms21, dyadic, frames, paths
+from social_dlds.methods import angles, configuration, curves, nulls, operators
 
 PHASES = (("f_9+", 9, 1), ("f_9-", 9, -1), ("f_15+", 15, 1), ("f_15-", 15, -1))
 TESTED_GROUP_LABEL = {"f_9+": dyadic.MOUNT, "f_15+": dyadic.ATTACK}  

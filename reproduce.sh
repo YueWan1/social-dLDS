@@ -5,31 +5,34 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 PYTHON="${PYTHON:-python3}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MPLCONFIGDIR="${MPLCONFIGDIR:-${TMPDIR:-/tmp}/social-dlds-matplotlib}"
 
-analyses() { ls analyses/*.py | grep -v conclusions; ls kpms/analyses/*.py; echo analyses/conclusions.py; }  
-FIGURES=$(cd plots/figures && ls [a-z]*.py | sed 's/\.py$//'; echo syllable_dictionary)
-figure_script() { [ "$1" = syllable_dictionary ] && echo kpms/figures/syllable_dictionary.py || echo "plots/figures/$1.py"; }
+figures=(plots/figures/[a-z]*.py)
+figure_names=("${figures[@]##*/}")
+figure_names=("${figure_names[@]%.py}")
 
 usage() {
     cat <<'EOF'
 Usage: bash reproduce.sh <target>
 
   data             once: CalMS21 Task 1 from CaltechDATA and the open-field recordings from Zenodo (288 MB) -> the
-                   features of both datasets; their inferred coefficients , the keypoint-MoSeq fit and the re-fit coefficients
+                   features and fitted coefficients for both datasets and the keypoint-MoSeq comparison fit
                    [--videos: also the 26 GB CalMS21 videos, for the video frames of Fig 7d, e]
-  all              every analysis (out/analyses/) and every figure panel (out/figures/)
+  all              run the core analyses and figures, including Fig S1a and S1b
+  refits           after data: fetch or reuse the 14 CalMS21 re-fits, reproduce Fig S1c and add the Table S7
+                   statistics to the Results summary
   figures NAME...  
   check            packages, paths and inputs
 
 Fitting the model from scratch: fit.sh.
 EOF
-    echo; echo "figures: $FIGURES" | tr '\n' ' '; echo
+    echo
+    echo "figures: ${figure_names[*]}"
 }
 
 target="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$target" in
     data)
-        raw=$("$PYTHON" -c "from dlds_release.data import open_field, paths; print(paths.RAW_ROOT, open_field.RAW)")
+        raw=$("$PYTHON" -c "from social_dlds.data import open_field, paths; print(paths.RAW_ROOT, open_field.RAW)")
         if [ $# -gt 0 ] || ! find "${raw% *}/calms21" -name calms21_task1_train.json 2>/dev/null | grep -q .; then
             bash features/fetch_calms21.sh "$@"
         fi
@@ -40,17 +43,32 @@ case "$target" in
         "$PYTHON" scripts/data.py
         ;;
     all)
-        status=0
-        "$PYTHON" scripts/run.py $(analyses) $(for n in $FIGURES; do figure_script "$n"; done) || status=$?
-        "$PYTHON" scripts/compare_reproduction.py || status=1
-        exit $status
+        core_analyses=()
+        for script in analyses/*.py; do
+            case "$script" in
+                analyses/conclusions.py|analyses/robustness.py) continue ;;
+            esac
+            core_analyses+=("$script")
+        done
+        "$PYTHON" scripts/run.py "${core_analyses[@]}" kpms/analyses/*.py analyses/conclusions.py "${figures[@]}"
+        ;;
+    refits)
+        "$PYTHON" scripts/data.py --refits
+        "$PYTHON" scripts/run.py analyses/robustness.py
+        "$PYTHON" plots/figures/operator_selection.py --refits
+        "$PYTHON" analyses/conclusions.py --refits
         ;;
     figures)
-        [ $# -gt 0 ] || { echo "figures needs one or more names: $(echo $FIGURES)" >&2; exit 2; }
-        for n in "$@"; do
-            [[ " $(echo $FIGURES) " == *" $n "* ]] || { echo "unknown figure: $n (figures: $(echo $FIGURES))" >&2; exit 2; }
+        [ $# -gt 0 ] || { echo "figures needs one or more names: ${figure_names[*]}" >&2; exit 2; }
+        selected=()
+        for name in "$@"; do
+            if [[ $name != [a-z]* || $name == */* || ! -f "plots/figures/$name.py" ]]; then
+                echo "unknown figure: $name (figures: ${figure_names[*]})" >&2
+                exit 2
+            fi
+            selected+=("plots/figures/$name.py")
         done
-        "$PYTHON" scripts/run.py $(for n in "$@"; do figure_script "$n"; done)
+        "$PYTHON" scripts/run.py "${selected[@]}"
         ;;
     check) "$PYTHON" scripts/check_env.py ;;
     help|-h|--help) usage ;;

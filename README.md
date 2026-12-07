@@ -77,16 +77,15 @@ social-dLDS/
 ```
 
 
-## Read a result in `out/analyses/conclusions.md` 
 ## Redraw a panel
 
-The `figures` command takes a filename from `plots/figures/`. For example, this command redraws Fig. 7f along with the other panels produced by `temporal_dynamics.py`.
+For example, this command redraws Fig. 7f along with the other panels produced by `temporal_dynamics.py`.
 
 ```bash
 bash reproduce.sh figures temporal_dynamics
 ```
 
-## Data and published fits
+## Data and paper fits
 
 | Input | Get it from |
 | --- | --- |
@@ -100,14 +99,12 @@ To store data or outputs elsewhere, edit `data_root` or `out_root` in [paths.yml
 
 ### Optional video frames
 
-The photographs in Fig. 7d and 7e come from . To add those panels after the standard run, download the videos and .
-
 ```bash
 bash reproduce.sh data --videos  # download the original CalMS21 videos (about 26 GB)
 bash reproduce.sh figures video_frames # redraw selected frames
 ```
 
-### Get 14 additional CalMS21 refits dictionaries and coefficiant traces
+### 14 additional CalMS21 refits
 
 ```bash
 bash reproduce.sh refits # Fig. S1c and Table S7 
